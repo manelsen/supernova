@@ -118,7 +118,8 @@ Commit: `feat(custo): o uso que o Gemini devolve, com o cache (PRD-T, T-01)`
   que não é texto da pessoa.
 - O histórico guarda a mensagem sem esse bloco (como hoje: o registro usa o
   conteúdo original).
-- A orientação do system diz onde a hora e o estado estão agora.
+- O próprio bloco diz o que é. A orientação (`priv/constellation/
+  agent_guidance.md`) é conteúdo do mantenedor e não muda.
 
 Aceite: teste de que o system de dois turnos seguidos é idêntico quando só
 a hora e o humor mudaram; teste de que a mensagem atual leva o bloco e o

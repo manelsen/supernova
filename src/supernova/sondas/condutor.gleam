@@ -151,14 +151,16 @@ pub fn run(
             }
         }
       }),
-      on_llm_usage: Some(fn(call_id, provider_name, model, prompt, completion) {
-        ffi_spent_add(costing.cost(model, prompt, completion))
-        case base.on_llm_usage {
-          Some(record) ->
-            record(call_id, provider_name, model, prompt, completion)
-          None -> Nil
-        }
-      }),
+      on_llm_usage: Some(
+        fn(call_id, provider_name, model, prompt, cached, completion) {
+          ffi_spent_add(costing.cost(model, prompt, completion))
+          case base.on_llm_usage {
+            Some(record) ->
+              record(call_id, provider_name, model, prompt, cached, completion)
+            None -> Nil
+          }
+        },
+      ),
     )
   let messages = [
     provider.system_message(prompt(kind, hands.folder)),

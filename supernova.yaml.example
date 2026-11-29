@@ -230,6 +230,13 @@ pricing:
   #   "openrouter/some-model":
   #     input_per_mtok: 0.5
   #     output_per_mtok: 1.5
+  #   # Google's table until 2026-12-31 (it doubles on 2027-01-01).
+  #   # cached_input_per_mtok: what an input token served from the
+  #   # provider's cache costs; without it, the full input price.
+  #   "gemini-3.8-flash":
+  #     input_per_mtok: 0.75
+  #     cached_input_per_mtok: 0.075
+  #     output_per_mtok: 3.75
 
 # Instance-wide daily cap (-1 = no cap)
 instance_budget:

@@ -936,6 +936,7 @@ fn send_usage(
         "mock",
         "m",
         prompt_tokens,
+        0,
         completion_tokens,
       )
     None -> Nil
@@ -1134,9 +1135,18 @@ pub fn audit_principal_filter_test() {
 
 pub fn admission_uses_routed_model_price_test() {
   let base = config_with_access(["telegram:1"], ["telegram:123"], [])
-  let cheap = config.PricingEntry(input_per_mtok: 0.01, output_per_mtok: 0.01)
+  let cheap =
+    config.PricingEntry(
+      input_per_mtok: 0.01,
+      output_per_mtok: 0.01,
+      cached_input_per_mtok: option.None,
+    )
   let expensive =
-    config.PricingEntry(input_per_mtok: 1000.0, output_per_mtok: 2000.0)
+    config.PricingEntry(
+      input_per_mtok: 1000.0,
+      output_per_mtok: 2000.0,
+      cached_input_per_mtok: option.None,
+    )
   let provider = fn(model: String) {
     config.ProviderConfig(
       provider: config.OpenAI,
@@ -1180,7 +1190,11 @@ pub fn admission_uses_routed_model_price_test() {
 
 pub fn admission_reserves_routed_model_estimate_test() {
   let expensive =
-    config.PricingEntry(input_per_mtok: 1000.0, output_per_mtok: 2000.0)
+    config.PricingEntry(
+      input_per_mtok: 1000.0,
+      output_per_mtok: 2000.0,
+      cached_input_per_mtok: option.None,
+    )
   let config =
     config.Config(
       ..config_with_access(["telegram:1"], ["telegram:123"], []),
@@ -1201,6 +1215,7 @@ pub fn admission_reserves_routed_model_estimate_test() {
         default: config.PricingEntry(
           input_per_mtok: 0.01,
           output_per_mtok: 0.01,
+          cached_input_per_mtok: None,
         ),
         models: dict.from_list([#("expensive-model", expensive)]),
       ),
@@ -1223,7 +1238,11 @@ pub fn admission_reserves_routed_model_estimate_test() {
     ledger_actor.try_get_open_reservations_total(runtime.ledger)
     |> should.equal(
       Ok(pricing.cost_usd(
-        pricing.Price(input_per_mtok: 1000.0, output_per_mtok: 2000.0),
+        pricing.Price(
+          input_per_mtok: 1000.0,
+          output_per_mtok: 2000.0,
+          cached_input_per_mtok: option.None,
+        ),
         100,
         1000,
       )),
@@ -1338,6 +1357,7 @@ pub fn retry_second_attempt_can_be_denied_by_cap_test() {
         default: config.PricingEntry(
           input_per_mtok: 0.01,
           output_per_mtok: 0.01,
+          cached_input_per_mtok: None,
         ),
         models: dict.new(),
       ),

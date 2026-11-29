@@ -141,6 +141,7 @@ pub type LedgerMessage {
     provider: String,
     model: String,
     prompt_tokens: Int,
+    cached_tokens: Int,
     completion_tokens: Int,
     cost_usd: Float,
     call_id: String,
@@ -467,6 +468,7 @@ fn handle_message(
       provider,
       model,
       prompt_tokens,
+      cached_tokens,
       completion_tokens,
       cost_usd,
       call_id,
@@ -484,6 +486,7 @@ fn handle_message(
               provider: provider,
               model: model,
               prompt_tokens: prompt_tokens,
+              cached_tokens: cached_tokens,
               completion_tokens: completion_tokens,
               cost_usd: cost_usd,
               timestamp: timestamp,
@@ -925,6 +928,32 @@ pub fn try_record_llm_usage_with_call_id(
   cost_usd: Float,
   call_id: String,
 ) -> Result(Nil, String) {
+  try_record_llm_call(
+    ledger,
+    principal_id,
+    provider,
+    model,
+    prompt_tokens,
+    0,
+    completion_tokens,
+    cost_usd,
+    call_id,
+  )
+}
+
+/// Record an LLM call with how many of its prompt tokens the provider
+/// served from its cache (PRD-T, T-01).
+pub fn try_record_llm_call(
+  ledger: ResourceLedger,
+  principal_id: String,
+  provider: String,
+  model: String,
+  prompt_tokens: Int,
+  cached_tokens: Int,
+  completion_tokens: Int,
+  cost_usd: Float,
+  call_id: String,
+) -> Result(Nil, String) {
   case
     safe_call.call(ledger, 1500, RecordLLMUsage(
       _,
@@ -932,6 +961,7 @@ pub fn try_record_llm_usage_with_call_id(
       provider,
       model,
       prompt_tokens,
+      cached_tokens,
       completion_tokens,
       cost_usd,
       call_id,

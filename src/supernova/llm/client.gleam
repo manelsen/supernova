@@ -190,6 +190,7 @@ fn mock_chat_success(
         content: "vi " <> int.to_string(seen_images) <> " imagem(ns)",
         tool_calls: None,
         reasoning_content: None,
+        usage: None,
       ))
     False -> mock_chat_answer(messages, config, tools)
   }
@@ -207,6 +208,7 @@ fn mock_chat_answer(
         content: content,
         tool_calls: None,
         reasoning_content: None,
+        usage: None,
       ))
     None -> mock_chat_default(messages, config, tools)
   }
@@ -263,6 +265,7 @@ fn mock_chat_default(
           ),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     _, False, MockToolFake(name, ms) ->
       Ok(provider.ChatResponse(
@@ -276,6 +279,7 @@ fn mock_chat_default(
           ),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     _, False, MockToolProbeCeiling(ceiling, kind, instructions) ->
       Ok(provider.ChatResponse(
@@ -296,6 +300,7 @@ fn mock_chat_default(
           ),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     _, False, MockToolScreen(reason) ->
       Ok(provider.ChatResponse(
@@ -314,6 +319,7 @@ fn mock_chat_default(
           ),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     _, False, MockToolLogin(site) ->
       Ok(provider.ChatResponse(
@@ -332,6 +338,7 @@ fn mock_chat_default(
           ),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     _, False, MockToolFile(path) ->
       Ok(provider.ChatResponse(
@@ -351,6 +358,7 @@ fn mock_chat_default(
           ),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     _, False, MockToolClick(selector) ->
       Ok(provider.ChatResponse(
@@ -369,6 +377,7 @@ fn mock_chat_default(
           ),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     _, False, MockToolSite(site) ->
       Ok(provider.ChatResponse(
@@ -388,6 +397,7 @@ fn mock_chat_default(
           ),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     _, False, MockToolProbe(kind, instructions) ->
       Ok(provider.ChatResponse(
@@ -407,6 +417,7 @@ fn mock_chat_default(
           ),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     _, False, MockToolTask(tool, ms) ->
       Ok(provider.ChatResponse(
@@ -427,6 +438,7 @@ fn mock_chat_default(
           ),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     _, False, MockToolMany(count) ->
       Ok(provider.ChatResponse(
@@ -447,6 +459,7 @@ fn mock_chat_default(
           }),
         ),
         reasoning_content: None,
+        usage: None,
       ))
     _, False, MockToolNone ->
       Ok(provider.ChatResponse(
@@ -454,6 +467,7 @@ fn mock_chat_default(
         content: "Mock response",
         tool_calls: None,
         reasoning_content: None,
+        usage: None,
       ))
     [], _, _ ->
       Ok(provider.ChatResponse(
@@ -461,6 +475,7 @@ fn mock_chat_default(
         content: "Mock response",
         tool_calls: None,
         reasoning_content: None,
+        usage: None,
       ))
     _, True, _ ->
       Ok(provider.ChatResponse(
@@ -475,6 +490,7 @@ fn mock_chat_default(
         },
         tool_calls: None,
         reasoning_content: None,
+        usage: None,
       ))
     [first_tool, ..], False, _ -> {
       let #(tool_name, tool_arguments) = case tool_mode {
@@ -498,6 +514,7 @@ fn mock_chat_default(
           ),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     }
   }
