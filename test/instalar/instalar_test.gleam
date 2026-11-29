@@ -151,3 +151,103 @@ pub fn no_code_once_there_is_an_admin_test() {
   out |> string.contains("já tem admin") |> should.be_true
   out |> string.contains("/acesso codigo") |> should.be_true
 }
+
+// PRD-W, W-07: the same installation without questions, from a respostas
+// file. The host side reads only INSTALAR_SUDO and INSTALAR_COMPUTADOR
+// from it; the questions get the file through docker run --env-file.
+
+fn respostas_file(content: String) -> #(String, String) {
+  let dir = sandbox.new_dir()
+  #(dir, sandbox.write_file(dir, "respostas.env", content))
+}
+
+pub fn without_questions_the_answers_go_to_the_image_test() {
+  let #(dir, file) =
+    respostas_file(
+      "INSTALAR_CHAVE=x\nINSTALAR_TELEGRAM=y\nINSTALAR_CONFIRMO=sim\n",
+    )
+  let #(status, _, log) =
+    sandbox.command(
+      host(),
+      "instalar",
+      [#("FAKE_READY", "1"), #("INSTALAR_RESPOSTAS", file)],
+      "",
+    )
+  sandbox.cleanup(dir)
+  status |> should.equal(0)
+  log |> string.contains("--env-file " <> file) |> should.be_true
+  log
+  |> string.contains("SUPERNOVA_INSTALAR_MODO=nao-interativo")
+  |> should.be_true
+  // No terminal to attach.
+  log |> string.contains(" -t ") |> should.be_false
+}
+
+pub fn without_questions_sudo_needs_a_yes_in_the_file_test() {
+  let fresh = sandbox.Host(..host(), runsc: False, firewall: False)
+  let #(dir, file) = respostas_file("INSTALAR_CHAVE=x\n")
+  let #(_, out, log) =
+    sandbox.command(
+      fresh,
+      "instalar",
+      [#("FAKE_READY", "1"), #("INSTALAR_RESPOSTAS", file)],
+      "",
+    )
+  sandbox.cleanup(dir)
+  log |> string.contains("sudo") |> should.be_false
+  out |> string.contains("computador fica desligado") |> should.be_true
+
+  let #(dir, file) = respostas_file("INSTALAR_SUDO=sim\n")
+  let #(_, out, log) =
+    sandbox.command(
+      fresh,
+      "instalar",
+      [#("FAKE_READY", "1"), #("INSTALAR_RESPOSTAS", file)],
+      "",
+    )
+  sandbox.cleanup(dir)
+  log |> string.contains("sudo runsc install") |> should.be_true
+  out |> string.contains("INSTALAR_SUDO=sim") |> should.be_true
+}
+
+pub fn without_questions_the_computer_can_stay_off_test() {
+  let #(dir, file) = respostas_file("INSTALAR_COMPUTADOR=nao\n")
+  let #(_, _, log) =
+    sandbox.command(
+      sandbox.Host(..host(), runsc: False),
+      "instalar",
+      [#("FAKE_READY", "1"), #("INSTALAR_RESPOSTAS", file)],
+      "",
+    )
+  sandbox.cleanup(dir)
+  log
+  |> string.contains("SUPERNOVA_INSTALAR_COMPUTADOR=desligado")
+  |> should.be_true
+  log |> string.contains("sudo") |> should.be_false
+}
+
+pub fn a_missing_respostas_file_stops_test() {
+  let #(status, out, _) =
+    sandbox.command(
+      host(),
+      "instalar",
+      [#("INSTALAR_RESPOSTAS", "/nao/existe.env")],
+      "",
+    )
+  status |> should.equal(1)
+  out |> string.contains("/nao/existe.env") |> should.be_true
+}
+
+pub fn the_answers_file_can_come_as_an_argument_test() {
+  let #(dir, file) = respostas_file("INSTALAR_CONFIRMO=sim\n")
+  let #(status, _, log) =
+    sandbox.command_args(
+      host(),
+      ["--respostas", file],
+      [#("FAKE_READY", "1")],
+      "",
+    )
+  sandbox.cleanup(dir)
+  status |> should.equal(0)
+  log |> string.contains("--env-file " <> file) |> should.be_true
+}

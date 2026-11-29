@@ -106,6 +106,12 @@ const provedores = [
   Provedor("anthropic", "Anthropic, o Claude", "claude-sonnet-4-20260217"),
 ]
 
+/// The default model of a provider this installer offers.
+pub fn modelo_padrao(provedor: String) -> Result(String, Nil) {
+  list.find(provedores, fn(p) { p.nome == provedor })
+  |> result.map(fn(p) { p.modelo })
+}
+
 /// Ask everything, in order.
 pub fn perguntar(
   io: Io,
@@ -448,7 +454,7 @@ fn tela_endereco(io: Io, token: String) -> Result(Tela, Erro) {
 /// A Cloudflare tunnel token is base64 of a JSON object with the account
 /// (a), the tunnel (t) and the secret (s). Checked here, without a call:
 /// the token is not an API key, and cloudflared refuses a wrong one.
-fn token_de_tunel(token: String) -> Bool {
+pub fn token_de_tunel(token: String) -> Bool {
   let campos = {
     use a <- decode.field("a", decode.string)
     use t <- decode.field("t", decode.string)

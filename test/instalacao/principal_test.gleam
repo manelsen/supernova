@@ -130,3 +130,100 @@ pub fn conferencia_is_used_for_real_keys_test() {
   conferencia.bases_reais().telegram
   |> should.equal("https://api.telegram.org")
 }
+
+// PRD-W, W-07: without questions. The same summary, the same files; the
+// yes is INSTALAR_CONFIRMO=sim.
+
+const respostas = [
+  #("INSTALAR_PROVEDOR", "gemini"),
+  #("INSTALAR_CHAVE", "chave"),
+  #("INSTALAR_TELEGRAM", "tg"),
+]
+
+fn sem_perguntas(
+  ambiente: List(#(String, String)),
+  confere: perguntas.Conferir,
+) -> Ran {
+  let outbox = process.new_subject()
+  let written = process.new_subject()
+  let io =
+    perguntas.Io(diga: fn(line) { process.send(outbox, line) }, pergunte: fn(_) {
+      panic as "no question without questions"
+    })
+  let code =
+    instalacao_main.executar_sem_perguntas(
+      io,
+      confere,
+      perguntas.Maquina(computador: True, vagas: 4, motivo: ""),
+      ambiente,
+      fn(name, private, content) {
+        process.send(written, #(name, private, content))
+        Ok(Nil)
+      },
+    )
+  Ran(code, drain(outbox, []), drain(written, []))
+}
+
+pub fn without_questions_and_with_a_yes_test() {
+  let ran =
+    sem_perguntas(
+      list.append(respostas, [#("INSTALAR_CONFIRMO", "sim")]),
+      checks(),
+    )
+  ran.code |> should.equal(0)
+  list.map(ran.files, fn(f) { f.0 }) |> should.equal(["supernova.yaml", ".env"])
+  string.join(ran.out, "\n")
+  |> string.contains("Resumo do que vai ligar:")
+  |> should.be_true
+}
+
+pub fn without_questions_nothing_without_the_yes_test() {
+  let ran = sem_perguntas(respostas, checks())
+  ran.code |> should.equal(3)
+  ran.files |> should.equal([])
+  string.join(ran.out, "\n")
+  |> string.contains("INSTALAR_CONFIRMO=sim")
+  |> should.be_true
+}
+
+pub fn without_questions_wrong_answers_stop_test() {
+  let ran = sem_perguntas([#("INSTALAR_CONFIRMO", "sim")], checks())
+  ran.code |> should.equal(1)
+  ran.files |> should.equal([])
+  string.join(ran.out, "\n")
+  |> string.contains("INSTALAR_CHAVE")
+  |> should.be_true
+}
+
+pub fn without_questions_a_refused_key_stops_test() {
+  let refuse =
+    perguntas.Conferir(..checks(), telegram: fn(_) {
+      Error(conferencia.ChaveRecusada("Unauthorized"))
+    })
+  let ran =
+    sem_perguntas(
+      list.append(respostas, [#("INSTALAR_CONFIRMO", "sim")]),
+      refuse,
+    )
+  ran.code |> should.equal(1)
+  ran.files |> should.equal([])
+}
+
+pub fn the_checks_can_be_turned_off_for_the_smoke_test_test() {
+  let refuse =
+    perguntas.Conferir(..checks(), telegram: fn(_) {
+      Error(conferencia.ChaveRecusada("Unauthorized"))
+    })
+  let ran =
+    sem_perguntas(
+      list.append(respostas, [
+        #("INSTALAR_CONFIRMO", "sim"),
+        #("INSTALAR_CONFERIR", "nao"),
+      ]),
+      refuse,
+    )
+  ran.code |> should.equal(0)
+  string.join(ran.out, "\n")
+  |> string.contains("sem conferir as chaves")
+  |> should.be_true
+}

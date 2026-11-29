@@ -179,3 +179,20 @@ pub fn per_agent_budgets_override_the_default_test() {
   agent.max_recursion_depth |> should.equal(2)
   agent.max_sub_agents |> should.equal(1)
 }
+
+// PRD-W, W-07: the installer's smoke test points the Telegram channel at a
+// fake Bot API on the container's loopback; a self-hosted Bot API server
+// can be set the same way.
+pub fn the_telegram_api_address_comes_from_the_environment_test() {
+  use <- with_env([#("SUPERNOVA_TELEGRAM_BASE_URL", "http://127.0.0.1:8081")])
+  let cfg = config.apply_env_overrides(yaml("telegram:\n  enabled: true\n"))
+  cfg.telegram.base_url |> should.equal(Some("http://127.0.0.1:8081"))
+}
+
+pub fn without_it_the_yaml_address_stays_test() {
+  let cfg =
+    config.apply_env_overrides(yaml(
+      "telegram:\n  enabled: true\n  base_url: \"https://bot.exemplo.org\"\n",
+    ))
+  cfg.telegram.base_url |> should.equal(Some("https://bot.exemplo.org"))
+}

@@ -15,12 +15,15 @@
 //// 1 cancelled or failed, nothing started.
 
 import envoy
+import gleam/dict
 import gleam/int
 import gleam/io
 import gleam/list
 import gleam/result
+import gleam/string
 import supernova/instalacao/arquivos
 import supernova/instalacao/conferencia
+import supernova/instalacao/nao_interativo
 import supernova/instalacao/perguntas.{type Conferir, type Io, type Maquina}
 
 pub const confirmado = 0
@@ -44,12 +47,11 @@ fn halt(code: Int) -> Nil
 pub fn main() -> Nil {
   let dir = envoy.get("SUPERNOVA_INSTALAR_DIR") |> result.unwrap("/instalacao")
   let ambiente =
-    [
-      "SUPERNOVA_INSTALAR_COMPUTADOR", "SUPERNOVA_INSTALAR_VAGAS",
-      "SUPERNOVA_INSTALAR_MOTIVO",
-    ]
-    |> list.filter_map(fn(nome) {
-      envoy.get(nome) |> result.map(fn(valor) { #(nome, valor) })
+    envoy.all()
+    |> dict.to_list
+    |> list.filter(fn(par) {
+      string.starts_with(par.0, "SUPERNOVA_INSTALAR_")
+      || string.starts_with(par.0, "INSTALAR_")
     })
   let io = perguntas.Io(diga: io.println, pergunte: read_line)
   let gravar = fn(nome, privado, conteudo) {
@@ -58,12 +60,12 @@ pub fn main() -> Nil {
       False -> write_public(dir <> "/" <> nome, conteudo)
     }
   }
-  executar(
-    io,
-    perguntas.conferir(conferencia.bases_reais()),
-    maquina(ambiente),
-    gravar,
-  )
+  let conferir = perguntas.conferir(conferencia.bases_reais())
+  case list.key_find(ambiente, "SUPERNOVA_INSTALAR_MODO") {
+    Ok("nao-interativo") ->
+      executar_sem_perguntas(io, conferir, maquina(ambiente), ambiente, gravar)
+    _ -> executar(io, conferir, maquina(ambiente), gravar)
+  }
   |> halt
 }
 
@@ -122,6 +124,51 @@ pub fn executar(
           recusado
         }
         Ok(True) -> grava(io, respostas, maquina, gravar)
+      }
+    }
+  }
+}
+
+/// W-07: the answers from the environment (a respostas file), with the
+/// same rules and checks. INSTALAR_CONFIRMO=sim is the yes;
+/// INSTALAR_CONFERIR=nao skips the key checks (the CI's smoke test, with
+/// fake keys).
+pub fn executar_sem_perguntas(
+  io: Io,
+  conferir: Conferir,
+  maquina: Maquina,
+  ambiente: List(#(String, String)),
+  gravar: fn(String, Bool, String) -> Result(Nil, String),
+) -> Int {
+  let valor = fn(nome) { list.key_find(ambiente, nome) |> result.unwrap("") }
+  let respostas = case nao_interativo.respostas(ambiente, maquina) {
+    Error(erros) -> Error(erros)
+    Ok(respostas) ->
+      case valor("INSTALAR_CONFERIR") {
+        "nao" | "não" -> {
+          io.diga("Atenção: sem conferir as chaves (INSTALAR_CONFERIR=nao).")
+          Ok(respostas)
+        }
+        _ -> {
+          io.diga("Conferindo as chaves.")
+          nao_interativo.conferir(respostas, conferir)
+        }
+      }
+  }
+  case respostas {
+    Error(erros) -> {
+      io.diga("As respostas têm problemas; nada foi gravado:")
+      list.each(erros, fn(erro) { io.diga("  " <> erro) })
+      falhou
+    }
+    Ok(respostas) -> {
+      list.each(perguntas.resumo(respostas, maquina), io.diga)
+      case valor("INSTALAR_CONFIRMO") {
+        "sim" -> grava(io, respostas, maquina, gravar)
+        _ -> {
+          io.diga("Sem INSTALAR_CONFIRMO=sim, nada foi gravado e nada subiu.")
+          recusado
+        }
       }
     }
   }

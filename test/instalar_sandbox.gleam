@@ -270,6 +270,16 @@ pub fn command(
   extra: List(#(String, String)),
   answers: String,
 ) -> #(Int, String, String) {
+  command_args(host, [name], extra, answers)
+}
+
+/// instalar.sh with these arguments.
+pub fn command_args(
+  host: Host,
+  args: List(String),
+  extra: List(#(String, String)),
+  answers: String,
+) -> #(Int, String, String) {
   let #(dir, env) = prepare(host)
   let _ = write_file(dir, "opt/.mantem", "")
   let env =
@@ -284,7 +294,7 @@ pub fn command(
       #("INSTALAR_ESPERA", "2"),
       ..extra
     ])
-  let #(status, out) = run(dir, [name], env, answers)
+  let #(status, out) = run(dir, args, env, answers)
   let log = read_log(dir <> "/files/log")
   cleanup(dir)
   #(status, out, log)

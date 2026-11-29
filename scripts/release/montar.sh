@@ -35,6 +35,12 @@ imagem_de() {
 referencia() {
   local imagem digest
   imagem="$(imagem_de "$1")"
+  # Only for the CI's installation test: images built on the runner, which
+  # have no registry digest.
+  if [ -n "${MONTAR_SEM_DIGEST:-}" ]; then
+    echo "$registro/$imagem:$versao"
+    return
+  fi
   digest="$(tr -d ' \n' < "$digests/$imagem")"
   case "$digest" in
     sha256:*) ;;

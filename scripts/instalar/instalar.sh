@@ -6,6 +6,9 @@
 #   bash instalar.sh detectar   só confere a máquina, sem mudar nada
 #   bash instalar.sh preparar   confere e prepara o computador das agentes
 #   bash instalar.sh codigo     um código novo para o primeiro admin
+#   bash instalar.sh --respostas respostas.env
+#                               instala sem perguntas (W-07); o modelo do
+#                               arquivo está em docs/operations/INSTALAR.md
 #
 # O texto é simples, uma informação por linha, para ser lido por leitor de
 # tela (W2). Nada roda com sudo sem mostrar o comando e pedir confirmação.
@@ -24,6 +27,13 @@ REPOSITORIO="${INSTALAR_REPOSITORIO-__REPOSITORIO__}"
 IMAGEM="${INSTALAR_IMAGEM-__IMAGEM_SUPERNOVA__}"
 DIR="${INSTALAR_DIR:-/opt/supernova}"
 ESPERA="${INSTALAR_ESPERA:-180}"
+# Sem perguntas: as respostas num arquivo KEY=valor. O Docker o lê para as
+# perguntas (--env-file); aqui, só INSTALAR_SUDO e INSTALAR_COMPUTADOR.
+RESPOSTAS="${INSTALAR_RESPOSTAS:-}"
+# Só para o teste de instalação do CI (scripts/instalar/teste-instalacao.sh):
+# a versão vem de uma pasta local, e as imagens já estão nesta máquina.
+PACOTE="${INSTALAR_PACOTE:-}"
+SEM_PULL="${INSTALAR_SEM_PULL:-}"
 
 COMPOSE_MINIMO="2.33.1"
 DOCKER_MINIMO="28.0.0"
@@ -258,8 +268,23 @@ desliga_computador() {
   diga "  Para ligá-lo depois, rode este instalador de novo."
 }
 
+# Uma resposta do arquivo de respostas, lida sem executar o arquivo.
+resposta() {
+  [ -n "$RESPOSTAS" ] || return 0
+  sed -n "s/^$1=//p" "$RESPOSTAS" | tail -n 1 | tr -d "\"'"
+}
+
 # Pergunta sim ou não. Padrão: não. Sem resposta (fim da entrada), não.
+# Sem perguntas, o sim para os passos com sudo é INSTALAR_SUDO=sim.
 confirma() {
+  if [ -n "$RESPOSTAS" ]; then
+    if [ "$(resposta INSTALAR_SUDO)" = sim ]; then
+      diga "$1 Sim, por INSTALAR_SUDO=sim nas respostas."
+      return 0
+    fi
+    diga "$1 Não: sem INSTALAR_SUDO=sim nas respostas, nada roda com sudo."
+    return 1
+  fi
   local resposta=""
   diga "$1 Responda s para sim ou n para não. Padrão: n."
   read -r resposta || resposta=""
@@ -454,6 +479,10 @@ conferir_firewall() {
 }
 
 preparar_computador() {
+  if [ "$(resposta INSTALAR_COMPUTADOR)" = nao ]; then
+    desliga_computador "as respostas pedem INSTALAR_COMPUTADOR=nao."
+    return 0
+  fi
   if [ "$VAGAS" -eq 0 ]; then
     desliga_computador "esta máquina tem menos de 3 GB de memória."
     return 0
@@ -515,8 +544,13 @@ baixar() {
   diga "Baixando a versão $VERSAO e conferindo o sha256 dela."
   (
     cd "$DIR" || exit 1
-    curl -fsSL -o "$pacote" "$base/$pacote" || exit 1
-    curl -fsSL -o SHA256SUMS "$base/SHA256SUMS" || exit 1
+    if [ -n "$PACOTE" ]; then
+      cat "$PACOTE/$pacote" > "$pacote" || exit 1
+      cat "$PACOTE/SHA256SUMS" > SHA256SUMS || exit 1
+    else
+      curl -fsSL -o "$pacote" "$base/$pacote" || exit 1
+      curl -fsSL -o SHA256SUMS "$base/SHA256SUMS" || exit 1
+    fi
     grep -q " $pacote\$" SHA256SUMS || exit 1
     sha256sum --ignore-missing -c SHA256SUMS >/dev/null || exit 1
     tar -xzf "$pacote" || exit 1
@@ -530,6 +564,7 @@ baixar() {
   if [ "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" != "$DIR/instalar.sh" ]; then
     cat "$0" > "$DIR/instalar.sh"
   fi
+  [ -n "$SEM_PULL" ] && return 0
   diga "Baixando a imagem da Supernova. Pode levar alguns minutos."
   if ! docker pull "$IMAGEM" >/dev/null; then
     diga "Não consegui baixar a imagem $IMAGEM."
@@ -540,9 +575,13 @@ baixar() {
 # As perguntas rodam dentro da imagem, como o seu usuário, e só enxergam a
 # pasta da instalação. Saída 0: sim, arquivos gravados; 3: não; 1: falhou.
 perguntas() {
-  local tty=()
-  [ -t 0 ] && tty=(-t)
-  docker run --rm -i "${tty[@]}" --user "$(id -u):$(id -g)" \
+  local extra=()
+  if [ -n "$RESPOSTAS" ]; then
+    extra=(--env-file "$RESPOSTAS" -e SUPERNOVA_INSTALAR_MODO=nao-interativo)
+  elif [ -t 0 ]; then
+    extra=(-t)
+  fi
+  docker run --rm -i "${extra[@]}" --user "$(id -u):$(id -g)" \
     -e HOME=/tmp \
     -e "SUPERNOVA_INSTALAR_COMPUTADOR=$COMPUTADOR" \
     -e "SUPERNOVA_INSTALAR_VAGAS=$VAGAS" \
@@ -555,7 +594,13 @@ perguntas() {
 subir() {
   diga ""
   diga "Subindo a Supernova. Na primeira vez, as imagens levam alguns minutos."
-  (cd "$DIR" && docker compose pull --quiet && docker compose up -d) || {
+  local puxa=(docker compose pull --quiet)
+  local sobe=(docker compose up -d)
+  if [ -n "$SEM_PULL" ]; then
+    puxa=(true)
+    sobe=(docker compose up -d --pull never)
+  fi
+  (cd "$DIR" && "${puxa[@]}" && "${sobe[@]}") || {
     diga "O Docker não conseguiu subir os serviços. Veja: cd $DIR && docker compose ps"
     return 1
   }
@@ -608,6 +653,17 @@ codigo() {
 }
 
 instalar() {
+  if [ -n "$RESPOSTAS" ]; then
+    case "$RESPOSTAS" in
+      /*) ;;
+      *) RESPOSTAS="$PWD/$RESPOSTAS" ;;
+    esac
+    if ! [ -r "$RESPOSTAS" ]; then
+      diga "Não consegui ler o arquivo de respostas: $RESPOSTAS"
+      return 1
+    fi
+    diga "Sem perguntas: as respostas vêm de $RESPOSTAS."
+  fi
   if ! veio_de_uma_versao; then
     diga "Este instalador não veio da página de uma versão publicada."
     diga "  Baixe o instalar.sh da página da versão, no GitHub, e confira o sha256 dele."
@@ -633,6 +689,20 @@ instalar() {
 }
 
 principal() {
+  local comando=""
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --respostas)
+        RESPOSTAS="${2:-}"
+        shift 2 || shift
+        ;;
+      *)
+        [ -z "$comando" ] && comando="$1"
+        shift
+        ;;
+    esac
+  done
+  set -- "$comando"
   case "${1:-instalar}" in
     detectar) detectar ;;
     preparar) preparar ;;
