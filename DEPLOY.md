@@ -12,13 +12,15 @@ docker compose up
 
 ## Container Images (GHCR)
 
-CI publishes the container image to `ghcr.io/<owner>/supernova` **only on `v*` tags**:
+CI (`.github/workflows/release.yml`) publishes the four images Supernova builds **only on `v*` tags**, amd64 and arm64: `ghcr.io/<owner>/supernova`, `supernova-computador`, `supernova-despachante` and `supernova-saida`.
 
 | Git tag | Image tags |
 |---------|------------|
 | `v0.3.0` | `0.3.0`, `0.3` |
 
-The moving `:master` tag is **no longer published**, and commit-SHA tags are gone as well. A push to `master` no longer triggers a build, and pull requests targeting `master` only verify the build (no push).
+The same run opens the release page with `docker-compose.yml` pointing at those images by version and digest, `supernova-<version>.tar.gz` (the compose and the files it mounts) and `SHA256SUMS`.
+
+The moving `:master` tag is **not published**, and there are no commit-SHA tags. A push to `master` triggers no build. Pull requests that touch the release (the workflow, the Dockerfiles, `docker-compose.yml`) and `workflow_dispatch` build the same images and assemble the same files without publishing; the files are kept as the run's artifact.
 
 ```bash
 docker pull ghcr.io/<owner>/supernova:0.3.0

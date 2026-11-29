@@ -41,6 +41,10 @@ jobs:
       - name: Remove compiled project artefacts
         run: rm -rf build/dev/erlang/supernova build/test/erlang/supernova
 
+      # The scripts a volunteer runs with sudo (PRD-W).
+      - name: Shellcheck
+        run: shellcheck scripts/release/*.sh
+
       - name: Check formatting
         run: gleam format --check src test
 
