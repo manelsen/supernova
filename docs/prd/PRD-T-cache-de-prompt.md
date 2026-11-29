@@ -133,6 +133,8 @@ Commit: `feat(cache): o fixo no system, o variável no fim (PRD-T, T-02)`
   (D3), ainda abrindo com uma mensagem da pessoa.
 - Os ids das chamadas de ferramenta reconstruídas do histórico continuam
   pela posição na janela, que agora só muda nos cortes.
+- Depois de um reinício, a janela recomeça das últimas `limit` mensagens do
+  disco: é um corte a mais, e só.
 
 Aceite: teste de que, entre dois cortes, a lista só cresce no fim (o começo
 é o mesmo); teste do tamanho depois do corte.

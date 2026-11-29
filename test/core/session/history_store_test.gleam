@@ -65,13 +65,16 @@ pub fn the_conversation_keeps_only_the_most_recent_messages_test() {
     let assert Ok(Nil) = server.append_messages(session, exchange(n))
     Nil
   })
-  let expected = ["pergunta 6", "resposta 6", "pergunta 7", "resposta 7"]
-  contents(server.get_history(session)) |> should.equal(expected)
+  // In memory the window cuts in blocks (PRD-T, T-03): past 4 it keeps the
+  // last 3, opening with the person, so after the 7th exchange only it is
+  // left.
+  contents(server.get_history(session))
+  |> should.equal(["pergunta 7", "resposta 7"])
 
-  // A reload gives the same window.
+  // A reload starts again from the last `limit` messages on disk.
   history_store.load(store, session_id)
   |> list.map(fn(message) { message.content })
-  |> should.equal(expected)
+  |> should.equal(["pergunta 6", "resposta 6", "pergunta 7", "resposta 7"])
 }
 
 pub fn an_odd_limit_still_opens_with_the_person_test() {
@@ -187,3 +190,40 @@ fn read_text(path: String) -> Result(String, String)
 
 @external(erlang, "supernova_file_system_ffi", "write_file")
 fn write_text(path: String, content: String) -> Result(Nil, String)
+
+// PRD-T, T-03: the window cuts in blocks.
+
+fn say(history: List(Int), next: Int, limit: Int) -> List(Int) {
+  history_store.window(list.append(history, [next]), limit)
+}
+
+pub fn under_the_limit_nothing_is_cut_test() {
+  history_store.window([1, 2, 3], 100) |> should.equal([1, 2, 3])
+}
+
+pub fn past_the_limit_it_cuts_to_three_quarters_test() {
+  let messages = numbers(101)
+  let kept = history_store.window(messages, 100)
+  list.length(kept) |> should.equal(75)
+  list.last(kept) |> should.equal(Ok(101))
+}
+
+pub fn between_two_cuts_the_start_stays_put_test() {
+  // 300 messages, one at a time: the start moves only at a cut, and a cut
+  // happens once every 25 messages, not on every one.
+  let #(_, cuts) =
+    numbers(300)
+    |> list.fold(#([], 0), fn(acc, next) {
+      let #(history, cuts) = acc
+      let after = say(history, next, 100)
+      case list.first(history), list.first(after) {
+        Ok(a), Ok(b) if a != b -> #(after, cuts + 1)
+        _, _ -> #(after, cuts)
+      }
+    })
+  cuts |> should.equal(8)
+}
+
+fn numbers(count: Int) -> List(Int) {
+  list.repeat(Nil, count) |> list.index_map(fn(_, i) { i + 1 })
+}
