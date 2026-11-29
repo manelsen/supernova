@@ -22,7 +22,6 @@ DISCO_MINIMO_GB=10
 ARQUITETURA=""
 VAGAS=0
 RUNSC="falta"
-TEM_KVM=0
 FALTAS=0
 
 diga() { printf '%s\n' "$*"; }
@@ -166,7 +165,6 @@ detectar_docker() {
 
 detectar_kvm() {
   if [ -e "$KVM" ]; then
-    TEM_KVM=1
     certo "KVM disponível: o gVisor fica mais rápido."
   else
     aviso "sem KVM. O gVisor funciona sem ele, só um pouco mais devagar."
@@ -236,7 +234,9 @@ detectar() {
 # Passos com sudo (W3): mostra os comandos, explica, pede confirmação, roda e
 # confere. Sem gVisor funcionando e sem firewall, o computador fica desligado.
 
+# O que os passos seguintes (o wizard, na imagem) recebem da máquina.
 COMPUTADOR="ligado"
+export COMPUTADOR VAGAS
 
 desliga_computador() {
   COMPUTADOR="desligado"
@@ -343,7 +343,7 @@ conferir_gvisor() {
 # O script de firewall que fica na máquina e roda a cada boot, depois do
 # Docker: as regras de docs/operations/COMPUTADOR.md, sem repetir as que já
 # existem.
-# shellcheck disable=SC2016
+# shellcheck disable=SC2016,SC2089
 FIREWALL_SCRIPT='#!/bin/sh
 # Supernova (PRD-W): os computadores das agentes não abrem conexões com esta
 # máquina nem com redes privadas. Instalado por instalar.sh.
@@ -369,6 +369,7 @@ RemainAfterExit=yes
 
 [Install]
 WantedBy=multi-user.target'
+# shellcheck disable=SC2090
 export FIREWALL_SCRIPT UNIDADE
 
 FIREWALL_UNIDADE_ARQUIVO=/etc/systemd/system/supernova-firewall.service
