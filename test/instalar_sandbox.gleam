@@ -110,7 +110,15 @@ case \"$1 $2\" in
         else echo '[    0.000000] Linux version 6.8.0'; fi ;;
       *dev/tcp*) [ \"$FAKE_REACH\" = 1 ] ;;
       *instalacao_main*) exit \"${FAKE_WIZARD:-0}\" ;;
-      *health/ready*) [ \"$FAKE_READY\" = 1 ] ;;
+      *health/ready*)
+        [ \"$FAKE_READY\" = 1 ] || exit 1
+        if [ -n \"$FAKE_QUEBRADA\" ] && grep -q \":$FAKE_QUEBRADA\" docker-compose.yml 2>/dev/null; then
+          exit 1
+        fi ;;
+      *'volume ls'*label=com.docker.compose.project*) echo supernova_supernova_data ;;
+      *'volume ls'*label=supernova.despachante*) echo computador-abc ;;
+      *'tar -C /backup -cf'*) echo 'dados do backup' ;;
+      *'tar -C /backup -xf'*) cat > /dev/null ;;
       *primeiro_admin_main*)
         if [ \"${FAKE_ADMIN:-0}\" = 1 ]; then
           echo 'esta instância já tem admin'; exit 2
@@ -122,13 +130,49 @@ esac
 
 const fake_runsc = "echo \"runsc $*\" >> \"$FAKE_LOG\""
 
+/// mkdir makes directories only inside the sandbox.
+const fake_mkdir =
+  "
+echo \"mkdir $*\" >> \"$FAKE_LOG\"
+for a in \"$@\"; do
+  case \"$a\" in
+    \"$FAKE_ROOT\"/*) /bin/mkdir -p \"$a\" ;;
+  esac
+done
+"
+
+/// Unpacking a release writes the compose of its version.
+const fake_tar =
+  "
+echo \"tar $*\" >> \"$FAKE_LOG\"
+if [ \"$1\" = -xzf ]; then
+  versao=\"${2##*/}\"
+  versao=\"${versao#supernova-}\"
+  versao=\"${versao%.tar.gz}\"
+  echo \"image: supernova:$versao\" > docker-compose.yml
+fi
+"
+
+/// zstd -q -o FILE keeps what it reads; zstd -dc FILE gives it back.
+const fake_zstd =
+  "
+echo \"zstd $*\" >> \"$FAKE_LOG\"
+case \"$1\" in
+  -q) cat > \"$3\" ;;
+  -dc) cat \"$2\" ;;
+esac
+"
+
 /// Downloads write a sums file that names the release's package.
 const fake_curl =
   "
 echo \"curl $*\" >> \"$FAKE_LOG\"
+case \"$*\" in
+  *releases/latest*) echo '{\"tag_name\": \"v1.2.4\", \"name\": \"x\"}' ;;
+esac
 while [ \"$#\" -gt 0 ]; do
   if [ \"$1\" = -o ]; then
-    echo '0000  supernova-1.2.3.tar.gz' > \"$2\"
+    echo \"0000  supernova-${FAKE_VERSAO_NOVA:-1.2.3}.tar.gz\" > \"$2\"
     shift
   fi
   shift
@@ -167,9 +211,14 @@ const fake_logging = [
   #("gpg", "echo \"gpg $*\" >> \"$FAKE_LOG\""),
   #("tee", "cat > /dev/null; echo \"tee $*\" >> \"$FAKE_LOG\""),
   #("chmod", "echo \"chmod $*\" >> \"$FAKE_LOG\""),
-  #("sha256sum", "echo \"sha256sum $*\" >> \"$FAKE_LOG\""),
-  #("tar", "echo \"tar $*\" >> \"$FAKE_LOG\""),
-  #("mkdir", "echo \"mkdir $*\" >> \"$FAKE_LOG\""),
+  #(
+    "sha256sum",
+    "echo \"sha256sum $*\" >> \"$FAKE_LOG\"; [ \"${FAKE_SHA_RUIM:-0}\" != 1 ]",
+  ),
+  #("tar", fake_tar),
+  #("zstd", fake_zstd),
+  #("ls", "/bin/ls \"$@\""),
+  #("mkdir", fake_mkdir),
   #("chown", "echo \"chown $*\" >> \"$FAKE_LOG\""),
   #("rm", "echo \"rm $*\" >> \"$FAKE_LOG\""),
   #("systemctl", fake_systemctl),
@@ -234,6 +283,7 @@ pub fn prepare(host: Host) -> #(String, List(#(String, String))) {
     #("INSTALAR_KVM", kvm),
     #("FAKE_LOG", log),
     #("FAKE_BIN", dir <> "/bin"),
+    #("FAKE_ROOT", dir),
     #("FAKE_ARCH", host.arch),
     #("FAKE_DAEMON", bool(host.daemon)),
     #("FAKE_ENGINE", host.engine),
@@ -280,8 +330,26 @@ pub fn command_args(
   extra: List(#(String, String)),
   answers: String,
 ) -> #(Int, String, String) {
+  let #(status, out, log, _) = installed(host, args, extra, answers, [], [])
+  #(status, out, log)
+}
+
+/// instalar.sh on an installation directory that already holds these
+/// files; gives back the named files as they are afterwards.
+pub fn installed(
+  host: Host,
+  args: List(String),
+  extra: List(#(String, String)),
+  answers: String,
+  files: List(#(String, String)),
+  read_back: List(String),
+) -> #(Int, String, String, List(#(String, String))) {
   let #(dir, env) = prepare(host)
   let _ = write_file(dir, "opt/.mantem", "")
+  list.each(files, fn(file) {
+    let _ = write_file(dir, "opt/" <> file.0, file.1)
+    Nil
+  })
   let env =
     list.append(env, [
       #("INSTALAR_DIR", dir <> "/files/opt"),
@@ -296,8 +364,12 @@ pub fn command_args(
     ])
   let #(status, out) = run(dir, args, env, answers)
   let log = read_log(dir <> "/files/log")
+  let back =
+    list.map(read_back, fn(name) {
+      #(name, read_log(dir <> "/files/opt/" <> name))
+    })
   cleanup(dir)
-  #(status, out, log)
+  #(status, out, log, back)
 }
 
 @external(erlang, "instalar_test_ffi", "read_log")

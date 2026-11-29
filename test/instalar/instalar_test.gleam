@@ -34,7 +34,7 @@ pub fn a_full_installation_test() {
     "curl -fsSL -o supernova-1.2.3.tar.gz https://github.com/dono/supernova/releases/download/v1.2.3/supernova-1.2.3.tar.gz",
     "curl -fsSL -o SHA256SUMS https://github.com/dono/supernova/releases/download/v1.2.3/SHA256SUMS",
     "sha256sum --ignore-missing -c SHA256SUMS",
-    "tar -xzf supernova-1.2.3.tar.gz",
+    "tar -xzf versoes/1.2.3/supernova-1.2.3.tar.gz",
     "docker pull ghcr.io/dono/supernova:1.2.3@sha256:",
     "docker run --rm -i",
     "instalacao_main",

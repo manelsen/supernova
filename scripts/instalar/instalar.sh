@@ -6,6 +6,8 @@
 #   bash instalar.sh detectar   só confere a máquina, sem mudar nada
 #   bash instalar.sh preparar   confere e prepara o computador das agentes
 #   bash instalar.sh codigo     um código novo para o primeiro admin
+#   bash instalar.sh atualizar [versão]
+#                               atualiza, com backup antes e volta se falhar
 #   bash instalar.sh --respostas respostas.env
 #                               instala sem perguntas (W-07); o modelo do
 #                               arquivo está em docs/operations/INSTALAR.md
@@ -537,33 +539,56 @@ preparar_pasta() {
   fi
 }
 
-baixar() {
-  local base="https://github.com/$REPOSITORIO/releases/download/v$VERSAO"
-  local pacote="supernova-$VERSAO.tar.gz"
-  diga ""
-  diga "Baixando a versão $VERSAO e conferindo o sha256 dela."
+# Uma versão, em versoes/<versão>/: o pacote, o instalar.sh e os sha256,
+# conferidos. Fica guardada: é dela que se volta se uma atualização falhar.
+baixar_pacote() {
+  local versao="$1"
+  local base="https://github.com/$REPOSITORIO/releases/download/v$versao"
+  local pacote="supernova-$versao.tar.gz"
+  local pasta="$DIR/versoes/$versao"
+  if [ -r "$pasta/$pacote" ]; then
+    return 0
+  fi
+  mkdir -p "$pasta"
   (
-    cd "$DIR" || exit 1
+    cd "$pasta" || exit 1
     if [ -n "$PACOTE" ]; then
       cat "$PACOTE/$pacote" > "$pacote" || exit 1
       cat "$PACOTE/SHA256SUMS" > SHA256SUMS || exit 1
+      cat "$PACOTE/instalar.sh" > instalar.sh || exit 1
     else
       curl -fsSL -o "$pacote" "$base/$pacote" || exit 1
       curl -fsSL -o SHA256SUMS "$base/SHA256SUMS" || exit 1
+      curl -fsSL -o instalar.sh "$base/instalar.sh" || exit 1
     fi
     grep -q " $pacote\$" SHA256SUMS || exit 1
     sha256sum --ignore-missing -c SHA256SUMS >/dev/null || exit 1
-    tar -xzf "$pacote" || exit 1
   ) || {
-    diga "Não consegui baixar ou conferir a versão $VERSAO."
-    diga "  Confira a internet desta máquina e rode o instalador de novo."
+    diga "Não consegui baixar ou conferir a versão $versao."
+    diga "  Confira a internet desta máquina e tente de novo."
+    return 1
+  }
+}
+
+# Os arquivos da versão (o compose e o que ele monta) vão para a pasta da
+# instalação; o supernova.yaml e o .env ficam como estão.
+extrair() {
+  local versao="$1"
+  (cd "$DIR" && tar -xzf "versoes/$versao/supernova-$versao.tar.gz") || return 1
+  if [ -r "$DIR/versoes/$versao/instalar.sh" ]; then
+    cat "$DIR/versoes/$versao/instalar.sh" > "$DIR/instalar.sh"
+  fi
+}
+
+baixar() {
+  diga ""
+  diga "Baixando a versão $VERSAO e conferindo o sha256 dela."
+  baixar_pacote "$VERSAO" || return 1
+  extrair "$VERSAO" || {
+    diga "Não consegui abrir o pacote da versão $VERSAO."
     return 1
   }
   certo "versão $VERSAO baixada e conferida."
-  # O instalador fica junto da instalação, para os comandos de depois.
-  if [ "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" != "$DIR/instalar.sh" ]; then
-    cat "$0" > "$DIR/instalar.sh"
-  fi
   [ -n "$SEM_PULL" ] && return 0
   diga "Baixando a imagem da Supernova. Pode levar alguns minutos."
   if ! docker pull "$IMAGEM" >/dev/null; then
@@ -601,7 +626,8 @@ subir() {
     sobe=(docker compose up -d --pull never)
   fi
   (cd "$DIR" && "${puxa[@]}" && "${sobe[@]}") || {
-    diga "O Docker não conseguiu subir os serviços. Veja: cd $DIR && docker compose ps"
+    diga "O Docker não conseguiu subir os serviços. Veja, na pasta $DIR:"
+    diga "  docker compose ps"
     return 1
   }
   diga "Esperando a Supernova ficar pronta (até $ESPERA segundos)."
@@ -616,7 +642,123 @@ subir() {
     sleep 2
   done
   diga "A Supernova não ficou pronta em $ESPERA segundos."
-  diga "  Veja o que ela diz: cd $DIR && docker compose logs supernova"
+  diga "  Veja o que ela diz, na pasta $DIR:"
+  diga "  docker compose logs supernova"
+  return 1
+}
+
+# --------------------------------------------------------------------------
+# Atualizar (W-08, W8): a versão nova, conferida; o backup dos dados e dos
+# computadores; a subida; pronta, ou de volta à versão anterior com os
+# dados de antes.
+
+versao_instalada() {
+  [ -r "$DIR/versao" ] && tr -d ' \n' < "$DIR/versao"
+}
+
+ultima_versao() {
+  curl -fsSL "https://api.github.com/repos/$REPOSITORIO/releases/latest" \
+    | sed -n 's/.*"tag_name": *"v\{0,1\}\([^"]*\)".*/\1/p' | head -n 1
+}
+
+# Os volumes da instalação: os do compose e os dos computadores das pessoas.
+volumes() {
+  local projeto
+  projeto="$(basename "$DIR")"
+  docker volume ls -q --filter "label=com.docker.compose.project=$projeto"
+  docker volume ls -q --filter "label=supernova.despachante=1"
+}
+
+# Para tudo e guarda os volumes num .tar.zst em backups/; ficam os 3 últimos.
+BACKUP=""
+fazer_backup() {
+  local antiga="$1"
+  mkdir -p "$DIR/backups"
+  BACKUP="backups/supernova-$antiga-$(date +%Y%m%d-%H%M%S).tar.zst"
+  diga "Parando a Supernova e guardando os dados em:"
+  diga "  $DIR/$BACKUP"
+  (cd "$DIR" && docker compose stop) || return 1
+  local ligados
+  ligados="$(docker ps -q --filter label=supernova.despachante=1)"
+  if [ -n "$ligados" ]; then
+    # shellcheck disable=SC2086
+    docker stop $ligados >/dev/null || return 1
+  fi
+  local vols=() v montagens=()
+  mapfile -t vols < <(volumes)
+  for v in "${vols[@]}"; do
+    [ -n "$v" ] && montagens+=(-v "$v:/backup/$v:ro")
+  done
+  docker run --rm "${montagens[@]}" alpine:3.22 tar -C /backup -cf - . \
+    | zstd -q -o "$DIR/$BACKUP" || return 1
+  (
+    cd "$DIR" || exit 0
+    ls -1 backups/supernova-*.tar.zst 2>/dev/null | sort | head -n -3 \
+      | while read -r velho; do rm -f -- "$velho"; done
+  )
+  certo "dados guardados."
+}
+
+restaurar_backup() {
+  local vols=() v montagens=()
+  mapfile -t vols < <(volumes)
+  for v in "${vols[@]}"; do
+    [ -n "$v" ] && montagens+=(-v "$v:/backup/$v")
+  done
+  zstd -dc "$DIR/$BACKUP" | docker run --rm -i "${montagens[@]}" alpine:3.22 \
+    sh -c 'for d in /backup/*; do find "$d" -mindepth 1 -delete; done; tar -C /backup -xf -'
+}
+
+atualizar() {
+  local nova="${1:-}" antiga
+  antiga="$(versao_instalada)"
+  if [ -z "$antiga" ] || ! [ -r "$DIR/docker-compose.yml" ]; then
+    diga "Não há instalação em $DIR para atualizar."
+    diga "  Para instalar, rode: bash instalar.sh"
+    return 1
+  fi
+  if [ -z "$nova" ]; then
+    nova="$(ultima_versao)"
+    if [ -z "$nova" ]; then
+      diga "Não consegui saber qual é a última versão. Diga qual, por exemplo:"
+      diga "  bash $DIR/instalar.sh atualizar 1.2.4"
+      return 1
+    fi
+  fi
+  if [ "$nova" = "$antiga" ]; then
+    diga "A Supernova já está na versão $antiga."
+    return 0
+  fi
+  diga "Atualizando a Supernova da versão $antiga para a $nova."
+  baixar_pacote "$antiga" || return 1
+  baixar_pacote "$nova" || return 1
+  fazer_backup "$antiga" || {
+    diga "Não consegui guardar os dados; nada mudou. Subindo a versão $antiga de novo."
+    (cd "$DIR" && docker compose up -d) >/dev/null 2>&1
+    return 1
+  }
+  extrair "$nova" || return 1
+  if subir; then
+    printf '%s\n' "$nova" > "$DIR/versao"
+    diga "A Supernova está na versão $nova."
+    return 0
+  fi
+  diga "A versão $nova não ficou pronta. Voltando à versão $antiga,"
+  diga "  com os dados de antes da atualização."
+  (cd "$DIR" && docker compose down) >/dev/null 2>&1
+  extrair "$antiga" || return 1
+  restaurar_backup || {
+    diga "Não consegui restaurar os dados. O backup está em:"
+    diga "  $DIR/$BACKUP"
+    return 1
+  }
+  if subir; then
+    printf '%s\n' "$antiga" > "$DIR/versao"
+    diga "A Supernova voltou à versão $antiga, com os dados de antes."
+  else
+    diga "Nem a versão $antiga ficou pronta. O backup está em:"
+    diga "  $DIR/$BACKUP"
+  fi
   return 1
 }
 
@@ -646,7 +788,8 @@ codigo() {
       ;;
     *)
       diga "Não consegui gerar o código de acesso."
-      diga "  Veja o que a Supernova diz: cd $DIR && docker compose logs supernova"
+      diga "  Veja o que a Supernova diz, na pasta $DIR:"
+      diga "  docker compose logs supernova"
       return 1
       ;;
   esac
@@ -676,7 +819,7 @@ instalar() {
   local codigo=0
   perguntas || codigo=$?
   case "$codigo" in
-    0) subir && codigo ;;
+    0) subir && printf '%s\n' "$VERSAO" > "$DIR/versao" && codigo ;;
     3)
       diga "Nada subiu. Rode o instalador de novo quando quiser."
       return 0
@@ -689,7 +832,7 @@ instalar() {
 }
 
 principal() {
-  local comando=""
+  local posicionais=()
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --respostas)
@@ -697,17 +840,18 @@ principal() {
         shift 2 || shift
         ;;
       *)
-        [ -z "$comando" ] && comando="$1"
+        posicionais+=("$1")
         shift
         ;;
     esac
   done
-  set -- "$comando"
+  set -- "${posicionais[@]}"
   case "${1:-instalar}" in
     detectar) detectar ;;
     preparar) preparar ;;
     instalar) instalar ;;
     codigo) codigo ;;
+    atualizar) atualizar "${2:-}" ;;
     *)
       diga "Comando desconhecido: ${1:-}"
       diga "Use: bash instalar.sh, ou bash instalar.sh detectar"

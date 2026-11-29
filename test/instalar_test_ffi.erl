@@ -8,8 +8,9 @@
 sandbox() ->
     %% Unique across runs too: a directory left by an earlier run would
     %% bring its fake commands along.
-    Dir = filename:join(["/tmp", "supernova-instalar-" ++ os:getpid() ++ "-" ++
-        integer_to_list(erlang:system_time(microsecond)) ++ "-" ++
+    %% Short, so the paths the script prints stay under 100 columns.
+    Dir = filename:join(["/tmp", "sni-" ++
+        string:lowercase(integer_to_list(erlang:system_time(microsecond), 36)) ++ "-" ++
         integer_to_list(erlang:unique_integer([positive]))]),
     _ = file:del_dir_r(Dir),
     ok = filelib:ensure_dir(filename:join([Dir, "bin", "x"])),
