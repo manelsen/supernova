@@ -832,6 +832,13 @@ fn reflection_neighbor(system_text: String) -> Option(#(String, String)) {
   }
 }
 
+fn without_turn_context(content: String) -> String {
+  case string.split_once(content, "\n\n<contexto do sistema>") {
+    Ok(#(said, _)) -> said
+    Error(_) -> content
+  }
+}
+
 fn special_mock_response_plain(
   messages: List(provider.ChatMessage),
   config: provider.ProviderConfig,
@@ -850,7 +857,9 @@ fn special_mock_response_plain(
               {
                 // The reply names the message it answers, so a test can
                 // check that every reply follows its own question.
-                True, _ -> Some("eco: " <> content)
+                // The turn's context block (PRD-T, T-02) is the system's,
+                // not the person's: it is left out of the echo.
+                True, _ -> Some("eco: " <> without_turn_context(content))
                 _, True -> Some("Mock response via " <> config.default_model)
                 False, False ->
                   case string.contains(content, "[long-response]") {
