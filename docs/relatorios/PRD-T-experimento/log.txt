@@ -1,0 +1,98 @@
+A_atual        0: prompt=  6695 cache=     0 (  0.0%) saída=  77 US$ 0.00531  acumulado US$ 0.0053
+A_atual        1: prompt=  6843 cache=     0 (  0.0%) saída=  80 US$ 0.00543  acumulado US$ 0.0107
+A_atual        2: prompt=  6992 cache=     0 (  0.0%) saída=  51 US$ 0.00544  acumulado US$ 0.0162
+A_atual        3: prompt=  7143 cache=     0 (  0.0%) saída=  52 US$ 0.00555  acumulado US$ 0.0217
+A_atual        4: prompt=  7294 cache=     0 (  0.0%) saída=  50 US$ 0.00566  acumulado US$ 0.0274
+A_atual        5: prompt=  7448 cache=     0 (  0.0%) saída= 252 US$ 0.00653  acumulado US$ 0.0339
+A_atual        6: prompt=  7599 cache=     0 (  0.0%) saída=  80 US$ 0.00600  acumulado US$ 0.0399
+A_atual        7: prompt=  7752 cache=     0 (  0.0%) saída=  53 US$ 0.00601  acumulado US$ 0.0459
+A_atual        8: prompt=  7898 cache=     0 (  0.0%) saída=  52 US$ 0.00612  acumulado US$ 0.0520
+A_atual        9: prompt=  8048 cache=     0 (  0.0%) saída=  50 US$ 0.00622  acumulado US$ 0.0583
+A_atual       10: prompt=  8197 cache=     0 (  0.0%) saída=  54 US$ 0.00635  acumulado US$ 0.0646
+A_atual       11: prompt=  8354 cache=     0 (  0.0%) saída=  52 US$ 0.00646  acumulado US$ 0.0711
+A_atual       12: prompt=  8505 cache=     0 (  0.0%) saída=  44 US$ 0.00654  acumulado US$ 0.0776
+A_atual       13: prompt=  8661 cache=     0 (  0.0%) saída=  51 US$ 0.00669  acumulado US$ 0.0843
+A_atual       14: prompt=  8812 cache=     0 (  0.0%) saída= 148 US$ 0.00716  acumulado US$ 0.0915
+A_atual       15: prompt=  8967 cache=     0 (  0.0%) saída=  53 US$ 0.00692  acumulado US$ 0.0984
+A_atual       16: prompt=  9117 cache=     0 (  0.0%) saída=  50 US$ 0.00703  acumulado US$ 0.1054
+A_atual       17: prompt=  9276 cache=     0 (  0.0%) saída=  53 US$ 0.00716  acumulado US$ 0.1126
+A_atual       18: prompt=  9425 cache=     0 (  0.0%) saída=  50 US$ 0.00726  acumulado US$ 0.1198
+A_atual       19: prompt=  9579 cache=     0 (  0.0%) saída=  50 US$ 0.00737  acumulado US$ 0.1272
+B_estavel      0: prompt=  6703 cache=     0 (  0.0%) saída=  53 US$ 0.00523  acumulado US$ 0.1324
+B_estavel      1: prompt=  6849 cache=  4232 ( 61.8%) saída=  86 US$ 0.00260  acumulado US$ 0.1350
+B_estavel      2: prompt=  6999 cache=  4868 ( 69.6%) saída= 252 US$ 0.00291  acumulado US$ 0.1379
+B_estavel      3: prompt=  7150 cache=  5018 ( 70.2%) saída=  53 US$ 0.00217  acumulado US$ 0.1401
+B_estavel      4: prompt=  7301 cache=  5170 ( 70.8%) saída=  52 US$ 0.00218  acumulado US$ 0.1423
+B_estavel      5: prompt=  7455 cache=  5322 ( 71.4%) saída=  52 US$ 0.00219  acumulado US$ 0.1445
+B_estavel      6: prompt=  7607 cache=  5476 ( 72.0%) saída=  38 US$ 0.00215  acumulado US$ 0.1466
+B_estavel      7: prompt=  7759 cache=  5629 ( 72.5%) saída=  76 US$ 0.00230  acumulado US$ 0.1490
+B_estavel      8: prompt=  7905 cache=  5781 ( 73.1%) saída=  35 US$ 0.00216  acumulado US$ 0.1511
+B_estavel      9: prompt=  8055 cache=  5928 ( 73.6%) saída=  52 US$ 0.00223  acumulado US$ 0.1533
+B_estavel     10: prompt=  8204 cache=  6079 ( 74.1%) saída=  53 US$ 0.00225  acumulado US$ 0.1556
+B_estavel     11: prompt=  8361 cache=  6228 ( 74.5%) saída=  45 US$ 0.00224  acumulado US$ 0.1578
+B_estavel     12: prompt=  8512 cache=  6386 ( 75.0%) saída=  50 US$ 0.00226  acumulado US$ 0.1601
+B_estavel     13: prompt=  8668 cache=  6537 ( 75.4%) saída=  55 US$ 0.00229  acumulado US$ 0.1624
+B_estavel     14: prompt=  8818 cache=  6694 ( 75.9%) saída=  50 US$ 0.00228  acumulado US$ 0.1647
+B_estavel     15: prompt=  8973 cache=  6844 ( 76.3%) saída=  54 US$ 0.00231  acumulado US$ 0.1670
+B_estavel     16: prompt=  9125 cache=  7000 ( 76.7%) saída=  42 US$ 0.00228  acumulado US$ 0.1693
+B_estavel     17: prompt=  9284 cache=  7152 ( 77.0%) saída=  77 US$ 0.00242  acumulado US$ 0.1717
+B_estavel     18: prompt=  9432 cache=  7311 ( 77.5%) saída=  54 US$ 0.00234  acumulado US$ 0.1740
+B_estavel     19: prompt=  9586 cache=  7460 ( 77.8%) saída=  53 US$ 0.00235  acumulado US$ 0.1764
+C_deslizante   0: prompt=  6706 cache=     0 (  0.0%) saída=  49 US$ 0.00521  acumulado US$ 0.1816
+C_deslizante   1: prompt=  6704 cache=     0 (  0.0%) saída=  86 US$ 0.00535  acumulado US$ 0.1869
+C_deslizante   2: prompt=  6698 cache=     0 (  0.0%) saída=  40 US$ 0.00517  acumulado US$ 0.1921
+C_deslizante   3: prompt=  6694 cache=     0 (  0.0%) saída=  56 US$ 0.00523  acumulado US$ 0.1973
+C_deslizante   4: prompt=  6688 cache=     0 (  0.0%) saída=  52 US$ 0.00521  acumulado US$ 0.2026
+C_deslizante   5: prompt=  6689 cache=     0 (  0.0%) saída=  50 US$ 0.00520  acumulado US$ 0.2078
+C_deslizante   6: prompt=  6687 cache=     0 (  0.0%) saída=  49 US$ 0.00520  acumulado US$ 0.2130
+C_deslizante   7: prompt=  6683 cache=     0 (  0.0%) saída=  50 US$ 0.00520  acumulado US$ 0.2182
+C_deslizante   8: prompt=  6676 cache=     0 (  0.0%) saída=  84 US$ 0.00532  acumulado US$ 0.2235
+C_deslizante   9: prompt=  6673 cache=     0 (  0.0%) saída=  43 US$ 0.00517  acumulado US$ 0.2286
+C_deslizante  10: prompt=  6665 cache=     0 (  0.0%) saída=  54 US$ 0.00520  acumulado US$ 0.2338
+C_deslizante  11: prompt=  6666 cache=     0 (  0.0%) saída=  53 US$ 0.00520  acumulado US$ 0.2390
+C_deslizante  12: prompt=  6660 cache=     0 (  0.0%) saída=  52 US$ 0.00519  acumulado US$ 0.2442
+C_deslizante  13: prompt=  6661 cache=     0 (  0.0%) saída=  51 US$ 0.00519  acumulado US$ 0.2494
+C_deslizante  14: prompt=  6663 cache=     0 (  0.0%) saída=  85 US$ 0.00532  acumulado US$ 0.2547
+C_deslizante  15: prompt=  6663 cache=     0 (  0.0%) saída=  52 US$ 0.00519  acumulado US$ 0.2599
+C_deslizante  16: prompt=  6666 cache=     0 (  0.0%) saída=  54 US$ 0.00520  acumulado US$ 0.2651
+C_deslizante  17: prompt=  6677 cache=     0 (  0.0%) saída=  50 US$ 0.00520  acumulado US$ 0.2703
+C_deslizante  18: prompt=  6674 cache=     0 (  0.0%) saída=  50 US$ 0.00519  acumulado US$ 0.2755
+C_deslizante  19: prompt=  6676 cache=     0 (  0.0%) saída=  60 US$ 0.00523  acumulado US$ 0.2808
+E_intraturno   0: prompt=  6695 cache=     0 (  0.0%) saída=  76 US$ 0.00531  acumulado US$ 0.2861
+E_intraturno   1: prompt=  7055 cache=  4272 ( 60.6%) saída= 252 US$ 0.00335  acumulado US$ 0.2894
+E_intraturno   2: prompt=  7415 cache=  5077 ( 68.5%) saída= 252 US$ 0.00308  acumulado US$ 0.2925
+E_intraturno   3: prompt=  7774 cache=  5435 ( 69.9%) saída=  93 US$ 0.00251  acumulado US$ 0.2950
+E_intraturno   4: prompt=  8134 cache=  5793 ( 71.2%) saída=  88 US$ 0.00252  acumulado US$ 0.2975
+E_intraturno   5: prompt=  8495 cache=  6151 ( 72.4%) saída=  18 US$ 0.00229  acumulado US$ 0.2998
+E_intraturno   6: prompt=  8850 cache=  6511 ( 73.6%) saída=  18 US$ 0.00231  acumulado US$ 0.3021
+E_intraturno   7: prompt=  9200 cache=  6864 ( 74.6%) saída=  32 US$ 0.00239  acumulado US$ 0.3045
+cache explícito criado: 6587 tokens
+F_explicito    0: prompt=  6700 cache=  6587 ( 98.3%) saída=  86 US$ 0.00090  acumulado US$ 0.3112
+F_explicito    1: prompt=  6847 cache=  6587 ( 96.2%) saída=  50 US$ 0.00088  acumulado US$ 0.3120
+F_explicito    2: prompt=  6996 cache=  6587 ( 94.2%) saída=  53 US$ 0.00100  acumulado US$ 0.3130
+F_explicito    3: prompt=  7147 cache=  6587 ( 92.2%) saída=  53 US$ 0.00111  acumulado US$ 0.3142
+F_explicito    4: prompt=  7299 cache=  6587 ( 90.2%) saída=  53 US$ 0.00123  acumulado US$ 0.3154
+F_explicito    5: prompt=  7452 cache=  6587 ( 88.4%) saída=  52 US$ 0.00134  acumulado US$ 0.3167
+F_explicito    6: prompt=  7604 cache=  6587 ( 86.6%) saída=  82 US$ 0.00156  acumulado US$ 0.3183
+F_explicito    7: prompt=  7756 cache=  6587 ( 84.9%) saída=  46 US$ 0.00154  acumulado US$ 0.3198
+F_explicito    8: prompt=  7901 cache=  6587 ( 83.4%) saída=  50 US$ 0.00167  acumulado US$ 0.3215
+F_explicito    9: prompt=  8053 cache=  6587 ( 81.8%) saída=  53 US$ 0.00179  acumulado US$ 0.3233
+F_explicito   10: prompt=  8201 cache=  6587 ( 80.3%) saída=  50 US$ 0.00189  acumulado US$ 0.3252
+F_explicito   11: prompt=  8358 cache=  6587 ( 78.8%) saída=  50 US$ 0.00201  acumulado US$ 0.3272
+F_explicito   12: prompt=  8509 cache=  6587 ( 77.4%) saída=  50 US$ 0.00212  acumulado US$ 0.3293
+F_explicito   13: prompt=  8665 cache=  6587 ( 76.0%) saída=  54 US$ 0.00226  acumulado US$ 0.3316
+F_explicito   14: prompt=  8816 cache=  6587 ( 74.7%) saída=  54 US$ 0.00237  acumulado US$ 0.3339
+F_explicito   15: prompt=  8971 cache=  6587 ( 73.4%) saída=  54 US$ 0.00248  acumulado US$ 0.3364
+F_explicito   16: prompt=  9122 cache=  6587 ( 72.2%) saída=  53 US$ 0.00259  acumulado US$ 0.3390
+F_explicito   17: prompt=  9281 cache=  6587 ( 71.0%) saída=  44 US$ 0.00268  acumulado US$ 0.3417
+F_explicito   18: prompt=  9429 cache=  6587 ( 69.9%) saída=  51 US$ 0.00282  acumulado US$ 0.3445
+F_explicito   19: prompt=  9582 cache=  6587 ( 68.7%) saída=  50 US$ 0.00293  acumulado US$ 0.3474
+cache explícito apagado
+
+resumo (a partir do passo 1):
+  A_atual       acertos  0/19    0.0% em cache  US$ 0.1219
+  B_estavel     acertos 19/19   73.8% em cache  US$ 0.0439
+  C_deslizante  acertos  0/19    0.0% em cache  US$ 0.0992
+  E_intraturno  acertos  7/ 7   70.5% em cache  US$ 0.0184
+  F_explicito   acertos 19/19   80.2% em cache  US$ 0.0363
+gasto total estimado: US$ 0.3474

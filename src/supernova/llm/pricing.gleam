@@ -7,13 +7,14 @@
 //// ## Usage
 ////
 //// ```gleam
-//// let price = Price(input_per_mtok: 3.0, output_per_mtok: 15.0)
+//// let price = Price(input_per_mtok: 3.0, output_per_mtok: 15.0, cached_input_per_mtok: None)
 //// cost_usd(price, 1_000, 500)
 //// // -> 0.0105
 //// ```
 
 import gleam/dict.{type Dict}
 import gleam/int
+import gleam/option.{type Option}
 import gleam/result
 import gleam/time/calendar
 import gleam/time/duration
@@ -24,8 +25,15 @@ import gleam/time/timestamp
 // ============================================================================
 
 /// Price of a model, in USD per million tokens.
+/// `cached_input_per_mtok` is what an input token the provider served from
+/// its cache costs (PRD-T, D5); without it a cached token costs the full
+/// input price, so the daily cap never underestimates.
 pub type Price {
-  Price(input_per_mtok: Float, output_per_mtok: Float)
+  Price(
+    input_per_mtok: Float,
+    output_per_mtok: Float,
+    cached_input_per_mtok: Option(Float),
+  )
 }
 
 /// Fixed offset of America/Sao_Paulo. Brazil abolished DST in 2019, so the
@@ -51,6 +59,23 @@ pub fn cost_usd(
     /. tokens_per_million
     *. price.output_per_mtok
   input_cost +. output_cost
+}
+
+/// Cost in USD for a call where `cached_tokens` of the `prompt_tokens` came
+/// from the provider's cache (PRD-T, T-01).
+pub fn cost_usd_cached(
+  price: Price,
+  prompt_tokens: Int,
+  cached_tokens: Int,
+  completion_tokens: Int,
+) -> Float {
+  let cached = int.min(int.max(cached_tokens, 0), prompt_tokens)
+  let cached_price =
+    option.unwrap(price.cached_input_per_mtok, price.input_per_mtok)
+  cost_usd(price, prompt_tokens - cached, completion_tokens)
+  +. int.to_float(cached)
+  /. tokens_per_million
+  *. cached_price
 }
 
 /// Look up the price for a model, falling back to `default` when the model is

@@ -348,7 +348,13 @@ pub type RateLimitConfig {
 
 /// USD price per one million tokens for a model.
 pub type PricingEntry {
-  PricingEntry(input_per_mtok: Float, output_per_mtok: Float)
+  PricingEntry(
+    input_per_mtok: Float,
+    output_per_mtok: Float,
+    /// What a token served from the provider's cache costs; none means
+    /// the full input price (PRD-T, D5).
+    cached_input_per_mtok: Option(Float),
+  )
 }
 
 /// Model pricing table used to estimate LLM spend.
@@ -685,7 +691,11 @@ pub fn default_rate_limit_config() -> RateLimitConfig {
 
 pub fn default_pricing_config() -> PricingConfig {
   PricingConfig(
-    default: PricingEntry(input_per_mtok: 1.0, output_per_mtok: 4.0),
+    default: PricingEntry(
+      input_per_mtok: 1.0,
+      output_per_mtok: 4.0,
+      cached_input_per_mtok: None,
+    ),
     models: dict.new(),
   )
 }
@@ -1314,6 +1324,12 @@ fn decode_pricing_entry(node: yay.Node, default: PricingEntry) -> PricingEntry {
       "output_per_mtok",
       default.output_per_mtok,
     ),
+    cached_input_per_mtok: case
+      get_optional_float(node, "cached_input_per_mtok")
+    {
+      Some(price) -> Some(price)
+      None -> default.cached_input_per_mtok
+    },
   )
 }
 

@@ -326,7 +326,8 @@ pub fn parse_response(
       decode.list(decode.at(["content", "parts"], decode.list(part_decoder()))),
     )
   case json.parse(body, decoder) {
-    Ok([found, ..]) -> Ok(to_response(found))
+    Ok([found, ..]) ->
+      Ok(provider.ChatResponse(..to_response(found), usage: parse_usage(body)))
     Ok([]) ->
       Error(provider.APIError(
         status: 0,
@@ -338,6 +339,28 @@ pub fn parse_response(
         message: "Failed to parse Gemini response",
       ))
   }
+}
+
+/// The tokens Gemini counted (PRD-T, T-01): the input with what came from
+/// the cache, and the output with the thinking, both charged.
+fn parse_usage(body: String) -> Option(provider.Usage) {
+  let decoder =
+    decode.at(["usageMetadata"], {
+      use input <- decode.optional_field("promptTokenCount", 0, decode.int)
+      use cached <- decode.optional_field(
+        "cachedContentTokenCount",
+        0,
+        decode.int,
+      )
+      use answer <- decode.optional_field("candidatesTokenCount", 0, decode.int)
+      use thoughts <- decode.optional_field("thoughtsTokenCount", 0, decode.int)
+      decode.success(provider.Usage(
+        input_tokens: input,
+        cached_tokens: cached,
+        output_tokens: answer + thoughts,
+      ))
+    })
+  json.parse(body, decoder) |> option.from_result
 }
 
 fn to_response(found: List(Part)) -> provider.ChatResponse {
@@ -381,6 +404,7 @@ fn to_response(found: List(Part)) -> provider.ChatResponse {
       calls -> Some(calls)
     },
     reasoning_content: None,
+    usage: None,
   )
 }
 

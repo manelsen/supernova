@@ -345,6 +345,7 @@ pub fn event_to_json(event: UsageEvent) -> String {
       provider: provider,
       model: model,
       prompt_tokens: prompt_tokens,
+      cached_tokens: cached_tokens,
       completion_tokens: completion_tokens,
       cost_usd: cost_usd,
       timestamp: timestamp,
@@ -356,6 +357,7 @@ pub fn event_to_json(event: UsageEvent) -> String {
         #("provider", json.string(provider)),
         #("model", json.string(model)),
         #("prompt_tokens", json.int(prompt_tokens)),
+        #("cached_tokens", json.int(cached_tokens)),
         #("completion_tokens", json.int(completion_tokens)),
         #("cost_usd", json.float(cost_usd)),
         #("timestamp", json.int(timestamp)),
@@ -406,6 +408,7 @@ type RawUsageEvent {
     provider: String,
     model: String,
     prompt_tokens: Int,
+    cached_tokens: Int,
     completion_tokens: Int,
     cost_usd: Float,
     tool_name: String,
@@ -421,6 +424,7 @@ fn raw_usage_event_decoder() -> decode.Decoder(RawUsageEvent) {
   use provider <- decode.optional_field("provider", "", decode.string)
   use model <- decode.optional_field("model", "", decode.string)
   use prompt_tokens <- decode.optional_field("prompt_tokens", 0, decode.int)
+  use cached_tokens <- decode.optional_field("cached_tokens", 0, decode.int)
   use completion_tokens <- decode.optional_field(
     "completion_tokens",
     0,
@@ -438,6 +442,7 @@ fn raw_usage_event_decoder() -> decode.Decoder(RawUsageEvent) {
     provider: provider,
     model: model,
     prompt_tokens: prompt_tokens,
+    cached_tokens: cached_tokens,
     completion_tokens: completion_tokens,
     cost_usd: cost_usd,
     tool_name: tool_name,
@@ -455,6 +460,7 @@ fn raw_to_event(raw: RawUsageEvent) -> Result(UsageEvent, Nil) {
         provider: raw.provider,
         model: raw.model,
         prompt_tokens: raw.prompt_tokens,
+        cached_tokens: raw.cached_tokens,
         completion_tokens: raw.completion_tokens,
         cost_usd: raw.cost_usd,
         timestamp: raw.timestamp,

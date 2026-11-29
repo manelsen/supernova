@@ -111,7 +111,17 @@ pub type ChatResponse {
     /// Reasoning / thinking content (e.g. Zhipu GLM-4.7 thinking mode).
     /// Pass this back as `reasoning_content` in the next assistant message.
     reasoning_content: Option(String),
+    /// What the provider says the call used, when it says (PRD-T, T-01).
+    /// `None`: the caller estimates.
+    usage: Option(Usage),
   )
+}
+
+/// The tokens of one call, as the provider counted them. `input_tokens`
+/// includes the `cached_tokens` the provider served from its cache;
+/// `output_tokens` includes the thinking it charges as output.
+pub type Usage {
+  Usage(input_tokens: Int, cached_tokens: Int, output_tokens: Int)
 }
 
 /// LLM error types.

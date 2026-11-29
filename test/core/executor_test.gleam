@@ -404,6 +404,7 @@ pub fn tool_definitions_and_calls_are_counted_in_estimates_test() {
         ),
       ]),
       reasoning_content: None,
+      usage: None,
     )
   let tools = [
     provider.new_tool("file_system", "Read and write workspace files", [
@@ -421,6 +422,7 @@ pub fn tool_definitions_and_calls_are_counted_in_estimates_test() {
       content: "",
       tool_calls: None,
       reasoning_content: None,
+      usage: None,
     )
   let #(_, text_output) =
     executor.estimate_usage_for_test(messages, text_response, [])

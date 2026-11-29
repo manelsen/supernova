@@ -236,6 +236,7 @@ fn response_decoder() -> decode.Decoder(provider.ChatResponse) {
           content: "",
           tool_calls: None,
           reasoning_content: None,
+          usage: None,
         ),
         "choices",
       )
@@ -274,6 +275,7 @@ fn message_decoder() -> decode.Decoder(provider.ChatResponse) {
     content: option.unwrap(content, ""),
     tool_calls: tool_calls,
     reasoning_content: reasoning_content,
+    usage: None,
   ))
 }
 
