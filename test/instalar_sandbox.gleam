@@ -1,0 +1,188 @@
+//// A fake host for instalar.sh (PRD-W). Its PATH holds only the fake
+//// commands written here and a few read-only tools, so nothing the script
+//// runs can reach the real host.
+
+import gleam/int
+import gleam/list
+import gleam/string
+import gleeunit/should
+
+pub type Host {
+  Host(
+    os_release: String,
+    arch: String,
+    docker: Bool,
+    daemon: Bool,
+    engine: String,
+    compose: String,
+    runsc: Bool,
+    kvm: Bool,
+    mem_kb: Int,
+    disk_kb: Int,
+    busy_ports: List(String),
+  )
+}
+
+pub fn good_host() -> Host {
+  Host(
+    os_release: "ID=ubuntu\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\n"
+      <> "PRETTY_NAME=\"Ubuntu 24.04.3 LTS\"\nID_LIKE=debian\n",
+    arch: "x86_64",
+    docker: True,
+    daemon: True,
+    engine: "28.5.1",
+    compose: "2.40.3",
+    runsc: True,
+    kvm: True,
+    mem_kb: 8_000_000,
+    disk_kb: 50_000_000,
+    busy_ports: [],
+  )
+}
+
+@external(erlang, "instalar_test_ffi", "sandbox")
+pub fn new_dir() -> String
+
+@external(erlang, "instalar_test_ffi", "cleanup")
+pub fn cleanup(dir: String) -> Nil
+
+@external(erlang, "instalar_test_ffi", "write_exec")
+pub fn write_exec(dir: String, name: String, body: String) -> Nil
+
+@external(erlang, "instalar_test_ffi", "write_file")
+pub fn write_file(dir: String, name: String, body: String) -> String
+
+@external(erlang, "instalar_test_ffi", "link_tools")
+fn link_tools(dir: String, tools: List(String)) -> Nil
+
+@external(erlang, "instalar_test_ffi", "run")
+fn run_ffi(
+  dir: String,
+  args: List(String),
+  env: List(#(String, String)),
+  input: String,
+) -> #(Int, String)
+
+/// The read-only tools the script may use for real.
+const tools = [
+  "awk", "grep", "sed", "cat", "head", "tail", "tr", "cut", "sort", "wc",
+  "dirname", "basename", "id", "date", "sleep", "mktemp", "seq",
+]
+
+fn bool(value: Bool) -> String {
+  case value {
+    True -> "1"
+    False -> "0"
+  }
+}
+
+const fake_docker =
+  "
+need_daemon() {
+  if [ \"$FAKE_DAEMON\" != 1 ]; then
+    echo 'permission denied while trying to connect to the Docker daemon socket' >&2
+    exit 1
+  fi
+}
+case \"$1 $2\" in
+  'compose version') echo \"$FAKE_COMPOSE\" ;;
+  'version --format') need_daemon; echo \"$FAKE_ENGINE\" ;;
+  'info --format')
+    need_daemon
+    case \"$3\" in
+      *Runtimes*) echo \"$FAKE_RUNTIMES\" ;;
+      *DockerRootDir*) echo /var/lib/docker ;;
+    esac ;;
+  *) echo \"fake docker: $*\" >> \"$FAKE_LOG\" ;;
+esac
+"
+
+const fake_uname = "[ \"$1\" = -m ] && echo \"$FAKE_ARCH\""
+
+const fake_df =
+  "
+echo 'Filesystem 1024-blocks Used Available Capacity Mounted on'
+echo \"/dev/sda1 100000000 1 $FAKE_DISK_KB 1% /\""
+
+const fake_ss =
+  "
+for port in $FAKE_PORTS; do
+  echo \"LISTEN 0 4096 127.0.0.1:$port 0.0.0.0:*\"
+done"
+
+/// A sandbox with the host's fake commands and files, and the environment
+/// instalar.sh reads them from.
+pub fn prepare(host: Host) -> #(String, List(#(String, String))) {
+  let dir = new_dir()
+  link_tools(dir, tools)
+  case host.docker {
+    True -> write_exec(dir, "docker", fake_docker)
+    False -> Nil
+  }
+  write_exec(dir, "uname", fake_uname)
+  write_exec(dir, "df", fake_df)
+  write_exec(dir, "ss", fake_ss)
+  let os_release = write_file(dir, "os-release", host.os_release)
+  let meminfo =
+    write_file(
+      dir,
+      "meminfo",
+      "MemTotal:       " <> int.to_string(host.mem_kb) <> " kB\n",
+    )
+  let kvm = case host.kvm {
+    True -> write_file(dir, "kvm", "")
+    False -> dir <> "/files/sem-kvm"
+  }
+  let log = dir <> "/files/log"
+  let runtimes = case host.runsc {
+    True -> "{\"io.containerd.runc.v2\":{},\"runc\":{},\"runsc\":{}}"
+    False -> "{\"io.containerd.runc.v2\":{},\"runc\":{}}"
+  }
+  #(dir, [
+    #("INSTALAR_OS_RELEASE", os_release),
+    #("INSTALAR_MEMINFO", meminfo),
+    #("INSTALAR_KVM", kvm),
+    #("FAKE_LOG", log),
+    #("FAKE_ARCH", host.arch),
+    #("FAKE_DAEMON", bool(host.daemon)),
+    #("FAKE_ENGINE", host.engine),
+    #("FAKE_COMPOSE", host.compose),
+    #("FAKE_RUNTIMES", runtimes),
+    #("FAKE_DISK_KB", int.to_string(host.disk_kb)),
+    #("FAKE_PORTS", string.join(host.busy_ports, " ")),
+  ])
+}
+
+pub fn run(
+  dir: String,
+  args: List(String),
+  env: List(#(String, String)),
+  input: String,
+) -> #(Int, String) {
+  run_ffi(dir, args, env, input)
+}
+
+/// `instalar.sh detectar` on the host.
+pub fn detect(host: Host) -> #(Int, String) {
+  let #(dir, env) = prepare(host)
+  let result = run(dir, ["detectar"], env, "")
+  cleanup(dir)
+  result
+}
+
+/// W2: plain text a screen reader reads well. No box drawing, no terminal
+/// control sequences, no line longer than 100 columns.
+pub fn assert_accessible(out: String) -> Nil {
+  string.contains(out, "\u{1b}") |> should.be_false
+  out
+  |> string.to_utf_codepoints
+  |> list.any(fn(cp) {
+    let code = string.utf_codepoint_to_int(cp)
+    code >= 0x2500 && code <= 0x259F
+  })
+  |> should.be_false
+  out
+  |> string.split("\n")
+  |> list.filter(fn(line) { string.length(line) > 100 })
+  |> should.equal([])
+}

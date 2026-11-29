@@ -67,6 +67,7 @@ done
 
 tar -C "$saida/pacote" -czf "$saida/supernova-$versao.tar.gz" .
 cp "$compose" "$saida/docker-compose.yml"
+cp "$raiz/scripts/instalar/instalar.sh" "$saida/instalar.sh"
 rm -rf "$saida/pacote"
 
 (cd "$saida" && sha256sum -- * > SHA256SUMS)

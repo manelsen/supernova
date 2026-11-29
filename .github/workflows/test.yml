@@ -43,7 +43,7 @@ jobs:
 
       # The scripts a volunteer runs with sudo (PRD-W).
       - name: Shellcheck
-        run: shellcheck scripts/release/*.sh
+        run: shellcheck scripts/release/*.sh scripts/instalar/*.sh
 
       - name: Check formatting
         run: gleam format --check src test
