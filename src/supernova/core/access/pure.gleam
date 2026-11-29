@@ -19,7 +19,7 @@ import gleam/string
 import supernova/core/access/types.{
   type AccessConfig, type ChatDecision, type Command, type Decision,
   type PersistedLists, type PersistedState, type Role, AccessConfig, AddAccess,
-  AddChat, Admin, Allowed, Allowlist, ChatAllowed, ChatDenied, Denied,
+  AddChat, Admin, Allowed, Allowlist, ChatAllowed, ChatDenied, Denied, IssueCode,
   ListAccess, ListChats, Member, Open, PersistedLists, PersistedState,
   RemoveAccess, RemoveChat,
 }
@@ -139,6 +139,12 @@ fn parse_access_args(args: List(String)) -> Option(Command) {
             _ -> None
           }
         "chat" -> parse_chat(rest)
+        "codigo" | "código" ->
+          case rest {
+            [] -> Some(IssueCode(Member))
+            [role] -> parse_role(role) |> option.map(IssueCode)
+            _ -> None
+          }
         _ -> None
       }
     [] -> None

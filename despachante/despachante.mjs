@@ -149,6 +149,8 @@ export function checkPerson(person) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export function computers(config) {
+  // The installer may give fewer places on a small host (PRD-W, W14).
+  const maxOn = config.maxOn || LIMITS.maxOn;
   const d = config.docker;
   const clock = config.clock || (() => Date.now());
   // What the dispatcher knows of the computers it turned on: when each was
@@ -282,7 +284,7 @@ export function computers(config) {
   }
 
   function placeFree() {
-    return live.size < LIMITS.maxOn;
+    return live.size < maxOn;
   }
 
   /// The computer that may make room: the one idle longest, idle at least
@@ -469,7 +471,7 @@ export function computers(config) {
             parado_ms: state ? clock() - state.lastUsed : null,
           };
         }),
-        vagas: LIMITS.maxOn - live.size,
+        vagas: maxOn - live.size,
       };
     },
     live,
@@ -530,13 +532,33 @@ function forward(config, person, path, body) {
   });
 }
 
+// Cloudflare's temporary tunnel (PRD-W, section 3.1): its address changes
+// at each start of cloudflared, which tells it on its metrics server. Asked
+// at each screen, so a restarted tunnel never leaves an old link behind.
+const QUICK_HOST = /^[a-z0-9-]+\.trycloudflare\.com$/;
+
+async function quickTunnelBase(url) {
+  if (!url) throw new NoScreen('the screen is not set up here (DESPACHANTE_TELA_URL)');
+  let hostname;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
+    hostname = (await res.json()).hostname;
+  } catch {
+    throw new NoScreen('the temporary tunnel is not up yet');
+  }
+  if (typeof hostname !== 'string' || !QUICK_HOST.test(hostname)) {
+    throw new NoScreen('the temporary tunnel gave no trycloudflare.com address');
+  }
+  return `https://${hostname}`;
+}
+
 const CALL = /^\/v1\/pessoas\/([^/]+)\/(run|mcp)$/;
 const SCREEN = /^\/v1\/pessoas\/([^/]+)\/tela(\/fechar)?$/;
 
 export function createServer(config, pcs = computers(config), held = screens(config)) {
   /// Open the person's screen and make its link (K-09).
   async function openScreen(person) {
-    if (!config.screenBase) throw new NoScreen('the screen is not set up here (DESPACHANTE_TELA_URL)');
+    const base = config.screenBase || await quickTunnelBase(config.screenQuick);
     const answer = await pcs.use(person, () => forward(config, person, '/v1/run', Buffer.from('{"op":"tela_abrir"}')));
     let opened;
     try { opened = JSON.parse(answer.body.toString('utf8')); } catch { opened = {}; }
@@ -546,7 +568,7 @@ export function createServer(config, pcs = computers(config), held = screens(con
       release();
       forward(config, person, '/v1/run', Buffer.from('{"op":"tela_fechar"}')).catch(() => {});
     });
-    return { url: `${config.screenBase.replace(/\/$/, '')}/tela/${token}/`, expira_ms: config.screenMs || SCREEN_MS };
+    return { url: `${base.replace(/\/$/, '')}/tela/${token}/`, expira_ms: config.screenMs || SCREEN_MS };
   }
   const SITES = /^\/v1\/pessoas\/([^/]+)\/sites$/;
   const actions = {
@@ -636,6 +658,16 @@ export async function pinImage(d, name) {
   return found.body.Id;
 }
 
+/// The places (computers on at once), from the installer: 1 to 4.
+function places(value) {
+  if (value === undefined || value.trim() === '') return LIMITS.maxOn;
+  const n = Number(value.trim());
+  if (!Number.isInteger(n) || n < 1 || n > LIMITS.maxOn) {
+    throw new Error(`DESPACHANTE_VAGAS must be 1 to ${LIMITS.maxOn}, got '${value}'`);
+  }
+  return n;
+}
+
 export function configFromEnv(env) {
   const required = (name) => {
     const value = (env[name] || '').trim();
@@ -660,6 +692,9 @@ export function configFromEnv(env) {
     screenUrl: (person) => `http://${containerName(person)}:6080`,
     // Where the tunnel publishes the screens (K17); unset, no screens.
     screenBase: (env.DESPACHANTE_TELA_URL || '').trim(),
+    // Without a fixed address: cloudflared's /quicktunnel (PRD-W, 3.1).
+    screenQuick: (env.DESPACHANTE_TELA_TEMPORARIA || '').trim(),
+    maxOn: places(env.DESPACHANTE_VAGAS),
     screenPort: Number(env.DESPACHANTE_TELA_PORTA || 7073),
     self: os.hostname(),
   };
@@ -693,7 +728,7 @@ async function main() {
       console.log(`despachante: listening on ${address}:${config.port}, computers run ${config.image}`);
     });
     // The screens, for the tunnel: /tela/* only (K-09).
-    if (config.screenBase) {
+    if (config.screenBase || config.screenQuick) {
       const screen = createScreenServer(config, held);
       screen.on('error', (e) => {
         console.error(`despachante: cannot serve screens on ${address}:${config.screenPort}: ${e.message}`);

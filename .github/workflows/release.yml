@@ -1,0 +1,146 @@
+name: release
+
+# Everything an installation pulls (PRD-W, W-01, W5): on a tag vX.Y.Z,
+# made by the maintainer, it builds and publishes the four images Supernova
+# builds, amd64 and arm64, and opens the release page with the compose that
+# points at them by version and digest, the files it mounts and their
+# SHA-256 sums. Agents never tag or publish.
+#
+# workflow_dispatch and pull requests that touch the release build the same
+# images and assemble the same files, publishing nothing: the assembled
+# files are kept as the run's artifact.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "scripts/release/**"
+      - "scripts/instalar/**"
+      - "Dockerfile"
+      - "gleam.toml"
+      - "manifest.toml"
+      - "computador/Dockerfile"
+      - "despachante/Dockerfile"
+      - "saida/Dockerfile"
+      - "docker-compose.yml"
+
+permissions:
+  contents: read
+
+env:
+  PUBLICA: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+
+jobs:
+  imagens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - imagem: supernova
+            contexto: .
+          - imagem: supernova-computador
+            contexto: computador
+          - imagem: supernova-despachante
+            contexto: despachante
+          - imagem: supernova-saida
+            contexto: saida
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: env.PUBLICA == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.imagem }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build (and push on a tag)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.contexto }}
+          platforms: linux/amd64,linux/arm64
+          push: ${{ env.PUBLICA == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.imagem }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.imagem }}
+
+      - name: Digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p digests
+          # Without a push there is no registry digest; the test runs
+          # assemble with a placeholder, never published.
+          if [ -z "$DIGEST" ] && [ "$PUBLICA" != "true" ]; then
+            DIGEST="sha256:$(printf '0%.0s' $(seq 64))"
+          fi
+          echo "$DIGEST" > "digests/${{ matrix.imagem }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.imagem }}
+          path: digests/${{ matrix.imagem }}
+          retention-days: 7
+
+  pacote:
+    needs: imagens
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digest-*
+          merge-multiple: true
+          path: digests
+
+      - name: Assemble
+        run: |
+          if [ "$PUBLICA" = "true" ]; then
+            versao="${GITHUB_REF_NAME#v}"
+          else
+            versao="0.0.0-teste"
+          fi
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          scripts/release/montar.sh "$versao" "ghcr.io/$owner" digests dist "$GITHUB_REPOSITORY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/
+          retention-days: 7
+
+      - name: Release page
+        if: env.PUBLICA == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber

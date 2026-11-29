@@ -1654,6 +1654,9 @@ pub fn apply_env_overrides(config: Config) -> Config {
   // Telegram overrides
   let telegram_token =
     option.or(get_env("SUPERNOVA_TELEGRAM_TOKEN"), config.telegram.token)
+  // A self-hosted Bot API server, or the installer's smoke test (PRD-W).
+  let telegram_base_url =
+    option.or(get_env("SUPERNOVA_TELEGRAM_BASE_URL"), config.telegram.base_url)
   let telegram_enabled = case get_env("SUPERNOVA_TELEGRAM_ENABLED") {
     Some("true") -> True
     Some("false") -> False
@@ -1780,9 +1783,9 @@ pub fn apply_env_overrides(config: Config) -> Config {
       enabled: discord_enabled,
     ),
     telegram: TelegramConfig(
-      ..config.telegram,
       token: telegram_token,
       enabled: telegram_enabled,
+      base_url: telegram_base_url,
     ),
     sim: config.sim,
     webhook: config.webhook,
@@ -2234,7 +2237,7 @@ pub fn selected_provider(
   case providers {
     [] ->
       Error(
-        "no LLM providers configured — add a provider to supernova.yaml or run the wizard (gleam run -m supernova/wizard_main)",
+        "no LLM providers configured — add a provider to supernova.yaml or answer the installer's questions (make configure)",
       )
     [#(name, chosen), ..others] ->
       case

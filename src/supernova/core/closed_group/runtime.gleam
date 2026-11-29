@@ -16,6 +16,7 @@ import supernova/channel/catalog
 import supernova/channel/pairing
 import supernova/config
 import supernova/core/access/actor as access_actor
+import supernova/core/access/codigo
 import supernova/core/access/pure as access_pure
 import supernova/core/access/types as access_types
 import supernova/core/agent_identity
@@ -116,16 +117,12 @@ fn decide(
         False, None -> {
           case access_actor.try_check(runtime.access, principal_id) {
             Error(_) -> fail_closed_gate(runtime, principal_id, "access")
-            Ok(access_types.Denied) -> {
-              audit_denied(runtime, principal_id, "access_denied", channel, now)
-              maybe_abuse_alert(runtime, principal_id, now)
-              case
-                access_actor.take_denied_notice(runtime.access, principal_id)
-              {
-                True -> types.Reply(runtime.config.access.denied_reply)
-                False -> types.Ignored("access denied")
+            Ok(access_types.Denied) ->
+              case is_private && codigo.parece_codigo(content) {
+                True ->
+                  redeem_code(runtime, principal_id, channel, content, now)
+                False -> deny(runtime, principal_id, channel, now)
               }
-            }
             Ok(access_types.Allowed(role)) -> {
               case role {
                 // Admins may manage the current chat even when it is not yet
@@ -187,6 +184,51 @@ fn decide(
           }
         }
       }
+    }
+  }
+}
+
+fn deny(
+  runtime: types.Runtime,
+  principal_id: String,
+  channel: String,
+  now: Int,
+) -> types.GateResult {
+  audit_denied(runtime, principal_id, "access_denied", channel, now)
+  maybe_abuse_alert(runtime, principal_id, now)
+  case access_actor.take_denied_notice(runtime.access, principal_id) {
+    True -> types.Reply(runtime.config.access.denied_reply)
+    False -> types.Ignored("access denied")
+  }
+}
+
+/// PRD-W, W-06: someone without access sends an access code in private.
+/// A good one grants its role at once; anything else is a refusal like
+/// any other, counted towards the abuse alert.
+fn redeem_code(
+  runtime: types.Runtime,
+  principal_id: String,
+  channel: String,
+  content: String,
+  now: Int,
+) -> types.GateResult {
+  case access_actor.redeem_code(runtime.access, principal_id, content) {
+    Error(Nil) -> deny(runtime, principal_id, channel, now)
+    Ok(role) -> {
+      audit_action(
+        runtime,
+        principal_id,
+        "acesso_codigo_usado",
+        principal_id,
+        audit_types.AuditSuccess,
+        pure.role_name(role),
+      )
+      types.Reply(case role {
+        access_types.Admin ->
+          "Pronto: você é admin desta instância. Mande /ajuda para ver os comandos. Para dar acesso a outra pessoa, mande /acesso codigo."
+        access_types.Member ->
+          "Pronto: você é membro desta instância. Pode conversar."
+      })
     }
   }
 }
@@ -531,6 +573,20 @@ fn handle_access_command(
           ))
         access_types.ListChats ->
           Ok(pure.chat_list_reply(access_actor.list_chats(runtime.access)))
+        access_types.IssueCode(role) ->
+          case access_actor.issue_code(runtime.access, role) {
+            Ok(code) ->
+              Ok(
+                "Código de acesso para "
+                <> pure.role_name(role)
+                <> ": "
+                <> code
+                <> " . Vale 30 minutos e uma vez: quem mandar ao bot, em conversa privada, vira "
+                <> pure.role_name(role)
+                <> ".",
+              )
+            Error(reason) -> Error(reason)
+          }
         access_types.AddAccess(target, role) ->
           case principal.is_valid_id(target) {
             False -> Error("principal inválido: use canal:user_id")
@@ -1379,6 +1435,8 @@ fn audit_command(
     access_types.AddChat(target) -> #("acesso_chat_adicionar", target)
     access_types.RemoveChat(target) -> #("acesso_chat_remover", target)
     access_types.ListChats -> #("acesso_chat_listar", "access")
+    // The code itself is never written down.
+    access_types.IssueCode(role) -> #("acesso_codigo", pure.role_name(role))
   }
   audit_action(
     runtime,

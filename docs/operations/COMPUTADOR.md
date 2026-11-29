@@ -120,6 +120,11 @@ cp ~/.cloudflared/<id>.json cloudflared/credentials.json
 
 and in `.env`: `COMPOSE_PROFILES=computador,tela` and `SUPERNOVA_TELA_URL=https://tela.example.org`. Without it, `pedir_tela` answers that the screen is not set up.
 
+The installer (`instalar.sh`, PRD-W) offers two other ways, without files to copy. Both point only at the screen server, which serves `/tela/*` and nothing else:
+
+- **A tunnel managed in Cloudflare's dashboard**, on a domain of yours: create it under Zero Trust, Networks, Tunnels, with a public hostname pointing at `http://despachante:7073`. In `.env`: `COMPOSE_PROFILES=computador,tela-fixa`, `SUPERNOVA_TELA_TOKEN=<the tunnel's token>` and `SUPERNOVA_TELA_URL=https://<the hostname>`.
+- **Cloudflare's free temporary tunnel**, without an account: in `.env`, `COMPOSE_PROFILES=computador,tela-temporaria` and `SUPERNOVA_TELA_TEMPORARIA=http://cloudflared-temporario:2000/quicktunnel`. The address (`*.trycloudflare.com`) changes at each start of the tunnel; the dispatcher asks cloudflared for it at each screen, so links are never made with an old one.
+
 The request's first sentence is written by the code from what the gate saw, at most 140 characters (what a screen reader says first). When the gate refuses inside a background task, no request is made: the agent asks in the conversation.
 
 `scripts/teste-saida.sh` checks all this with real computers on gVisor (internet needed): the shell reaches pip and npm and an approved site, not others; a site Ana approved does not open for Bia; there is no way out around the proxy; the shell finds the credential nowhere; the browser goes out.
@@ -156,7 +161,7 @@ curl -sI https://example.com | head -1        # internet still works
 - **Files and browser profile:** volume `computador-<hash>`, mounted at `/home/pwuser`. The file actions' relative paths live in `~/trabalho`; shell commands run in `~/rascunho` (user `sh`); the probes' files are in `~/pessoas/<hash>/`.
 - **Start one person over:** `/esquecer` does it (container, volume and network go). By hand: `POST /v1/apagar` to the dispatcher.
 - **DNS:** Docker's embedded DNS (`127.0.0.11`) does not answer inside gVisor on a user-defined network, so the dispatcher mounts `computador/resolv.conf` over each computer's `/etc/resolv.conf`, read-only. It points at public resolvers (1.1.1.1, 8.8.8.8); edit it to use your own, then restart the computers.
-- **Limits:** 1.5 GB of RAM per computer (the probes' browser shares it, PRD-S S23), 2 CPUs, 512 processes, 4 computers on at once. Commands run for at most 300 s. Long output is cut at 20,000 characters, page text at 15,000.
+- **Limits:** 1.5 GB of RAM per computer (the probes' browser shares it, PRD-S S23), 2 CPUs, 512 processes, 4 computers on at once (fewer with `SUPERNOVA_COMPUTADOR_VAGAS`, 1 to 4, which the installer sets from the host's memory). Commands run for at most 300 s. Long output is cut at 20,000 characters, page text at 15,000.
 - **Cost:** a 1280×800 screenshot cost about 570 prompt tokens on the pilot's provider. Only the last two screenshots of a turn stay in the conversation.
 
 ## The dispatcher (`despachante`)

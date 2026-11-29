@@ -16,10 +16,10 @@ Thanks for contributing.
 gleam deps download
 ```
 
-3. Create/update `supernova.yaml` (or run wizard):
+3. Create/update `supernova.yaml` (or answer the installer's questions):
 
 ```sh
-gleam run -m supernova/wizard_main
+make configure
 ```
 
 ## Quality Gates
