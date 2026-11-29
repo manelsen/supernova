@@ -45,8 +45,13 @@ link_tools(Dir, Tools) ->
 run(Dir, Args, Env, Input) ->
     Bin = binary_to_list(filename:join([Dir, "bin"])),
     Vars = [{"PATH", Bin} | [{binary_to_list(K), binary_to_list(V)} || {K, V} <- Env]],
+    %% The script runs inside the sandbox: whatever a fake command writes
+    %% in the current directory stays there, never in the repository.
+    {ok, Cwd} = file:get_cwd(),
+    Script = filename:join([Cwd, "scripts", "instalar", "instalar.sh"]),
     Port = open_port({spawn_executable, "/bin/bash"},
-                     [{args, ["scripts/instalar/instalar.sh" | [binary_to_list(A) || A <- Args]]},
+                     [{args, [Script | [binary_to_list(A) || A <- Args]]},
+                      {cd, binary_to_list(filename:join([Dir, "files"]))},
                       {env, Vars}, exit_status, stderr_to_stdout, binary, use_stdio, hide]),
     case Input of
         <<>> -> ok;
