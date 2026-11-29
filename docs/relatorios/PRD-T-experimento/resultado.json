@@ -1,0 +1,798 @@
+{
+ "model": "gemini-3.8-flash",
+ "gasto_usd": 0.3474409750000001,
+ "results": [
+  {
+   "cenario": "A_atual",
+   "passo": 0,
+   "prompt": 6695,
+   "cache": 0,
+   "saida": 77,
+   "custo": 0.00531,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 1,
+   "prompt": 6843,
+   "cache": 0,
+   "saida": 80,
+   "custo": 0.005432,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 2,
+   "prompt": 6992,
+   "cache": 0,
+   "saida": 51,
+   "custo": 0.005435,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 3,
+   "prompt": 7143,
+   "cache": 0,
+   "saida": 52,
+   "custo": 0.005552,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 4,
+   "prompt": 7294,
+   "cache": 0,
+   "saida": 50,
+   "custo": 0.005658,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 5,
+   "prompt": 7448,
+   "cache": 0,
+   "saida": 252,
+   "custo": 0.006531,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 6,
+   "prompt": 7599,
+   "cache": 0,
+   "saida": 80,
+   "custo": 0.005999,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 7,
+   "prompt": 7752,
+   "cache": 0,
+   "saida": 53,
+   "custo": 0.006013,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 8,
+   "prompt": 7898,
+   "cache": 0,
+   "saida": 52,
+   "custo": 0.006118,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 9,
+   "prompt": 8048,
+   "cache": 0,
+   "saida": 50,
+   "custo": 0.006223,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 10,
+   "prompt": 8197,
+   "cache": 0,
+   "saida": 54,
+   "custo": 0.00635,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 11,
+   "prompt": 8354,
+   "cache": 0,
+   "saida": 52,
+   "custo": 0.006461,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 12,
+   "prompt": 8505,
+   "cache": 0,
+   "saida": 44,
+   "custo": 0.006544,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 13,
+   "prompt": 8661,
+   "cache": 0,
+   "saida": 51,
+   "custo": 0.006687,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 14,
+   "prompt": 8812,
+   "cache": 0,
+   "saida": 148,
+   "custo": 0.007164,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 15,
+   "prompt": 8967,
+   "cache": 0,
+   "saida": 53,
+   "custo": 0.006924,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 16,
+   "prompt": 9117,
+   "cache": 0,
+   "saida": 50,
+   "custo": 0.007025,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 17,
+   "prompt": 9276,
+   "cache": 0,
+   "saida": 53,
+   "custo": 0.007156,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 18,
+   "prompt": 9425,
+   "cache": 0,
+   "saida": 50,
+   "custo": 0.007256,
+   "pct": 0.0
+  },
+  {
+   "cenario": "A_atual",
+   "passo": 19,
+   "prompt": 9579,
+   "cache": 0,
+   "saida": 50,
+   "custo": 0.007372,
+   "pct": 0.0
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 0,
+   "prompt": 6703,
+   "cache": 0,
+   "saida": 53,
+   "custo": 0.005226,
+   "pct": 0.0
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 1,
+   "prompt": 6849,
+   "cache": 4232,
+   "saida": 86,
+   "custo": 0.002603,
+   "pct": 61.8
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 2,
+   "prompt": 6999,
+   "cache": 4868,
+   "saida": 252,
+   "custo": 0.002908,
+   "pct": 69.6
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 3,
+   "prompt": 7150,
+   "cache": 5018,
+   "saida": 53,
+   "custo": 0.002174,
+   "pct": 70.2
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 4,
+   "prompt": 7301,
+   "cache": 5170,
+   "saida": 52,
+   "custo": 0.002181,
+   "pct": 70.8
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 5,
+   "prompt": 7455,
+   "cache": 5322,
+   "saida": 52,
+   "custo": 0.002194,
+   "pct": 71.4
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 6,
+   "prompt": 7607,
+   "cache": 5476,
+   "saida": 38,
+   "custo": 0.002151,
+   "pct": 72.0
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 7,
+   "prompt": 7759,
+   "cache": 5629,
+   "saida": 76,
+   "custo": 0.002305,
+   "pct": 72.5
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 8,
+   "prompt": 7905,
+   "cache": 5781,
+   "saida": 35,
+   "custo": 0.002158,
+   "pct": 73.1
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 9,
+   "prompt": 8055,
+   "cache": 5928,
+   "saida": 52,
+   "custo": 0.002235,
+   "pct": 73.6
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 10,
+   "prompt": 8204,
+   "cache": 6079,
+   "saida": 53,
+   "custo": 0.002248,
+   "pct": 74.1
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 11,
+   "prompt": 8361,
+   "cache": 6228,
+   "saida": 45,
+   "custo": 0.002236,
+   "pct": 74.5
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 12,
+   "prompt": 8512,
+   "cache": 6386,
+   "saida": 50,
+   "custo": 0.002261,
+   "pct": 75.0
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 13,
+   "prompt": 8668,
+   "cache": 6537,
+   "saida": 55,
+   "custo": 0.002295,
+   "pct": 75.4
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 14,
+   "prompt": 8818,
+   "cache": 6694,
+   "saida": 50,
+   "custo": 0.002283,
+   "pct": 75.9
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 15,
+   "prompt": 8973,
+   "cache": 6844,
+   "saida": 54,
+   "custo": 0.002313,
+   "pct": 76.3
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 16,
+   "prompt": 9125,
+   "cache": 7000,
+   "saida": 42,
+   "custo": 0.002276,
+   "pct": 76.7
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 17,
+   "prompt": 9284,
+   "cache": 7152,
+   "saida": 77,
+   "custo": 0.002424,
+   "pct": 77.0
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 18,
+   "prompt": 9432,
+   "cache": 7311,
+   "saida": 54,
+   "custo": 0.002342,
+   "pct": 77.5
+  },
+  {
+   "cenario": "B_estavel",
+   "passo": 19,
+   "prompt": 9586,
+   "cache": 7460,
+   "saida": 53,
+   "custo": 0.002353,
+   "pct": 77.8
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 0,
+   "prompt": 6706,
+   "cache": 0,
+   "saida": 49,
+   "custo": 0.005213,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 1,
+   "prompt": 6704,
+   "cache": 0,
+   "saida": 86,
+   "custo": 0.005351,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 2,
+   "prompt": 6698,
+   "cache": 0,
+   "saida": 40,
+   "custo": 0.005174,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 3,
+   "prompt": 6694,
+   "cache": 0,
+   "saida": 56,
+   "custo": 0.00523,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 4,
+   "prompt": 6688,
+   "cache": 0,
+   "saida": 52,
+   "custo": 0.005211,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 5,
+   "prompt": 6689,
+   "cache": 0,
+   "saida": 50,
+   "custo": 0.005204,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 6,
+   "prompt": 6687,
+   "cache": 0,
+   "saida": 49,
+   "custo": 0.005199,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 7,
+   "prompt": 6683,
+   "cache": 0,
+   "saida": 50,
+   "custo": 0.0052,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 8,
+   "prompt": 6676,
+   "cache": 0,
+   "saida": 84,
+   "custo": 0.005322,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 9,
+   "prompt": 6673,
+   "cache": 0,
+   "saida": 43,
+   "custo": 0.005166,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 10,
+   "prompt": 6665,
+   "cache": 0,
+   "saida": 54,
+   "custo": 0.005201,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 11,
+   "prompt": 6666,
+   "cache": 0,
+   "saida": 53,
+   "custo": 0.005198,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 12,
+   "prompt": 6660,
+   "cache": 0,
+   "saida": 52,
+   "custo": 0.00519,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 13,
+   "prompt": 6661,
+   "cache": 0,
+   "saida": 51,
+   "custo": 0.005187,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 14,
+   "prompt": 6663,
+   "cache": 0,
+   "saida": 85,
+   "custo": 0.005316,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 15,
+   "prompt": 6663,
+   "cache": 0,
+   "saida": 52,
+   "custo": 0.005192,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 16,
+   "prompt": 6666,
+   "cache": 0,
+   "saida": 54,
+   "custo": 0.005202,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 17,
+   "prompt": 6677,
+   "cache": 0,
+   "saida": 50,
+   "custo": 0.005195,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 18,
+   "prompt": 6674,
+   "cache": 0,
+   "saida": 50,
+   "custo": 0.005193,
+   "pct": 0.0
+  },
+  {
+   "cenario": "C_deslizante",
+   "passo": 19,
+   "prompt": 6676,
+   "cache": 0,
+   "saida": 60,
+   "custo": 0.005232,
+   "pct": 0.0
+  },
+  {
+   "cenario": "E_intraturno",
+   "passo": 0,
+   "prompt": 6695,
+   "cache": 0,
+   "saida": 76,
+   "custo": 0.005306,
+   "pct": 0.0
+  },
+  {
+   "cenario": "E_intraturno",
+   "passo": 1,
+   "prompt": 7055,
+   "cache": 4272,
+   "saida": 252,
+   "custo": 0.003353,
+   "pct": 60.6
+  },
+  {
+   "cenario": "E_intraturno",
+   "passo": 2,
+   "prompt": 7415,
+   "cache": 5077,
+   "saida": 252,
+   "custo": 0.003079,
+   "pct": 68.5
+  },
+  {
+   "cenario": "E_intraturno",
+   "passo": 3,
+   "prompt": 7774,
+   "cache": 5435,
+   "saida": 93,
+   "custo": 0.002511,
+   "pct": 69.9
+  },
+  {
+   "cenario": "E_intraturno",
+   "passo": 4,
+   "prompt": 8134,
+   "cache": 5793,
+   "saida": 88,
+   "custo": 0.00252,
+   "pct": 71.2
+  },
+  {
+   "cenario": "E_intraturno",
+   "passo": 5,
+   "prompt": 8495,
+   "cache": 6151,
+   "saida": 18,
+   "custo": 0.002287,
+   "pct": 72.4
+  },
+  {
+   "cenario": "E_intraturno",
+   "passo": 6,
+   "prompt": 8850,
+   "cache": 6511,
+   "saida": 18,
+   "custo": 0.00231,
+   "pct": 73.6
+  },
+  {
+   "cenario": "E_intraturno",
+   "passo": 7,
+   "prompt": 9200,
+   "cache": 6864,
+   "saida": 32,
+   "custo": 0.002387,
+   "pct": 74.6
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 0,
+   "prompt": 6700,
+   "cache": 6587,
+   "saida": 86,
+   "custo": 0.000901,
+   "pct": 98.3
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 1,
+   "prompt": 6847,
+   "cache": 6587,
+   "saida": 50,
+   "custo": 0.000877,
+   "pct": 96.2
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 2,
+   "prompt": 6996,
+   "cache": 6587,
+   "saida": 53,
+   "custo": 0.001,
+   "pct": 94.2
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 3,
+   "prompt": 7147,
+   "cache": 6587,
+   "saida": 53,
+   "custo": 0.001113,
+   "pct": 92.2
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 4,
+   "prompt": 7299,
+   "cache": 6587,
+   "saida": 53,
+   "custo": 0.001227,
+   "pct": 90.2
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 5,
+   "prompt": 7452,
+   "cache": 6587,
+   "saida": 52,
+   "custo": 0.001338,
+   "pct": 88.4
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 6,
+   "prompt": 7604,
+   "cache": 6587,
+   "saida": 82,
+   "custo": 0.001564,
+   "pct": 86.6
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 7,
+   "prompt": 7756,
+   "cache": 6587,
+   "saida": 46,
+   "custo": 0.001543,
+   "pct": 84.9
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 8,
+   "prompt": 7901,
+   "cache": 6587,
+   "saida": 50,
+   "custo": 0.001667,
+   "pct": 83.4
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 9,
+   "prompt": 8053,
+   "cache": 6587,
+   "saida": 53,
+   "custo": 0.001792,
+   "pct": 81.8
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 10,
+   "prompt": 8201,
+   "cache": 6587,
+   "saida": 50,
+   "custo": 0.001892,
+   "pct": 80.3
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 11,
+   "prompt": 8358,
+   "cache": 6587,
+   "saida": 50,
+   "custo": 0.00201,
+   "pct": 78.8
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 12,
+   "prompt": 8509,
+   "cache": 6587,
+   "saida": 50,
+   "custo": 0.002123,
+   "pct": 77.4
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 13,
+   "prompt": 8665,
+   "cache": 6587,
+   "saida": 54,
+   "custo": 0.002255,
+   "pct": 76.0
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 14,
+   "prompt": 8816,
+   "cache": 6587,
+   "saida": 54,
+   "custo": 0.002368,
+   "pct": 74.7
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 15,
+   "prompt": 8971,
+   "cache": 6587,
+   "saida": 54,
+   "custo": 0.002485,
+   "pct": 73.4
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 16,
+   "prompt": 9122,
+   "cache": 6587,
+   "saida": 53,
+   "custo": 0.002594,
+   "pct": 72.2
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 17,
+   "prompt": 9281,
+   "cache": 6587,
+   "saida": 44,
+   "custo": 0.00268,
+   "pct": 71.0
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 18,
+   "prompt": 9429,
+   "cache": 6587,
+   "saida": 51,
+   "custo": 0.002817,
+   "pct": 69.9
+  },
+  {
+   "cenario": "F_explicito",
+   "passo": 19,
+   "prompt": 9582,
+   "cache": 6587,
+   "saida": 50,
+   "custo": 0.002928,
+   "pct": 68.7
+  }
+ ]
+}
