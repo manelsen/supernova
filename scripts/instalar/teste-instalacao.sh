@@ -12,6 +12,7 @@ trabalho="$(mktemp -d)"
 versao="0.0.0-teste"
 registro="supernova-teste"
 
+# shellcheck disable=SC2329  # called by the trap
 limpa() {
   if [ -f "$trabalho/opt/docker-compose.yml" ]; then
     (cd "$trabalho/opt" && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
@@ -35,6 +36,8 @@ INSTALAR_CONFERIR=nao
 INSTALAR_CONFIRMO=sim
 RESPOSTAS
 
+# The installation directory exists and is ours: no sudo here.
+mkdir -p "$trabalho/opt"
 export TELEGRAM_FALSO="$raiz/scripts/instalar/teste/telegram_falso.py"
 export COMPOSE_FILE="docker-compose.yml:$raiz/scripts/instalar/teste/compose.teste.yml"
 INSTALAR_DIR="$trabalho/opt" INSTALAR_PACOTE="$trabalho/dist" INSTALAR_SEM_PULL=1 \
