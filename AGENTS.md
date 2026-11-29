@@ -113,8 +113,8 @@ gleam build
 # Run the application
 gleam run
 
-# Run the interactive setup wizard
-gleam run -m supernova/wizard_main
+# Answer the installer's questions here (writes supernova.yaml and .env)
+make configure
 
 # Run tests
 gleam test
@@ -137,7 +137,7 @@ gleam check
 ```sh
 # CLI (recommended for local development)
 bin/supernova help            # show available commands
-bin/supernova configure       # interactive setup wizard
+bin/supernova configure       # the installer's questions (supernova.yaml, .env)
 bin/supernova start           # build + start container
 bin/supernova logs            # tail container logs
 bin/supernova stop            # stop services
@@ -150,7 +150,7 @@ make up         # start without rebuilding
 make logs       # tail container logs
 make down       # stop services
 make clean      # stop + remove volumes
-make configure  # run setup wizard
+make configure  # the installer's questions
 ```
 
 ## Code Conventions
@@ -223,7 +223,7 @@ Each adapter:
 | File | Purpose |
 |------|---------|
 | `src/supernova.gleam` | Main application bootstrap |
-| `src/supernova/wizard_main.gleam` | Interactive setup wizard |
+| `src/supernova/instalacao_main.gleam` | The installer's questions (PRD-W), run in the image by `scripts/instalar/instalar.sh` |
 | `src/supernova/config.gleam` | Configuration loading and validation |
 
 ### Configuration

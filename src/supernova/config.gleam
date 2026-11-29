@@ -2221,7 +2221,7 @@ pub fn selected_provider(
   case providers {
     [] ->
       Error(
-        "no LLM providers configured — add a provider to supernova.yaml or run the wizard (gleam run -m supernova/wizard_main)",
+        "no LLM providers configured — add a provider to supernova.yaml or answer the installer's questions (make configure)",
       )
     [#(name, chosen), ..others] ->
       case

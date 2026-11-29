@@ -578,6 +578,11 @@ extrair() {
   if [ -r "$DIR/versoes/$versao/instalar.sh" ]; then
     cat "$DIR/versoes/$versao/instalar.sh" > "$DIR/instalar.sh"
   fi
+  # /opt/supernova/supernova atualizar, e os outros comandos.
+  # shellcheck disable=SC2016
+  printf '%s\n' '#!/bin/bash' 'exec bash "$(dirname "$0")/instalar.sh" "$@"' \
+    > "$DIR/supernova"
+  chmod 755 "$DIR/supernova"
 }
 
 baixar() {

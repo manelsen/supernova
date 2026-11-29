@@ -5,8 +5,8 @@ COMPOSE_FILE := -f docker-compose.yml
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*##' $(MAKEFILE_LIST) | sort | awk -F: '{printf "%-12s %s\n", $$1, $$3}'
 
-configure: ## Run the interactive setup wizard
-	gleam run -m supernova/wizard_main
+configure: ## Answer the installer's questions here: writes supernova.yaml and .env (servers: docs/operations/INSTALAR.md)
+	SUPERNOVA_INSTALAR_DIR=$(CURDIR) gleam run -m supernova/instalacao_main
 
 	docker compose $(COMPOSE_FILE) up -d
 

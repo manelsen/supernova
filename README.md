@@ -231,7 +231,7 @@ docker compose up -d --build
 3. Put that id in `SUPERNOVA_ACCESS_ADMINS` in `.env` and restart: `docker compose restart`.
 4. Talk to your bot. Your agent is born on the first message.
 
-The step-by-step version is in [GETTING_STARTED.md](GETTING_STARTED.md). Running a group is in [DEPLOY.md](DEPLOY.md). A setup wizard that does all of this for you is planned.
+The step-by-step version is in [GETTING_STARTED.md](GETTING_STARTED.md). Running a group is in [DEPLOY.md](DEPLOY.md). To install a server with the installer, which asks the questions and sets up the agents' computer, see [docs/operations/INSTALAR.md](docs/operations/INSTALAR.md) (in Portuguese).
 
 ---
 
