@@ -101,7 +101,7 @@ pub fn yaml(r: Respostas) -> String {
     "    bind: 0.0.0.0\n",
     "    port: 8790\n",
     "\n",
-    "# Grupo fechado (W9). O primeiro admin entra com o código de pareamento\n",
+    "# Grupo fechado (W9). O primeiro admin entra com o código de acesso\n",
     "# mostrado pelo instalador; os outros, por /acesso.\n",
     "access:\n",
     "  mode: allowlist\n",

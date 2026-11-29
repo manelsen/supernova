@@ -111,6 +111,11 @@ case \"$1 $2\" in
       *dev/tcp*) [ \"$FAKE_REACH\" = 1 ] ;;
       *instalacao_main*) exit \"${FAKE_WIZARD:-0}\" ;;
       *health/ready*) [ \"$FAKE_READY\" = 1 ] ;;
+      *primeiro_admin_main*)
+        if [ \"${FAKE_ADMIN:-0}\" = 1 ]; then
+          echo 'esta instância já tem admin'; exit 2
+        fi
+        echo SN-ABCD-EF23 ;;
     esac ;;
 esac
 "

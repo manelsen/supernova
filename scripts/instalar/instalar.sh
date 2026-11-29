@@ -5,6 +5,7 @@
 #   bash instalar.sh            instala
 #   bash instalar.sh detectar   só confere a máquina, sem mudar nada
 #   bash instalar.sh preparar   confere e prepara o computador das agentes
+#   bash instalar.sh codigo     um código novo para o primeiro admin
 #
 # O texto é simples, uma informação por linha, para ser lido por leitor de
 # tela (W2). Nada roda com sudo sem mostrar o comando e pedir confirmação.
@@ -525,6 +526,10 @@ baixar() {
     return 1
   }
   certo "versão $VERSAO baixada e conferida."
+  # O instalador fica junto da instalação, para os comandos de depois.
+  if [ "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" != "$DIR/instalar.sh" ]; then
+    cat "$0" > "$DIR/instalar.sh"
+  fi
   diga "Baixando a imagem da Supernova. Pode levar alguns minutos."
   if ! docker pull "$IMAGEM" >/dev/null; then
     diga "Não consegui baixar a imagem $IMAGEM."
@@ -570,6 +575,38 @@ subir() {
   return 1
 }
 
+# O código de acesso do primeiro admin (W-06, W10): feito dentro do
+# contêiner, que só quem tem o Docker desta máquina alcança. Depois do
+# primeiro admin, códigos novos só por /acesso codigo, de um admin.
+codigo() {
+  local saida status=0
+  saida="$(cd "$DIR" && docker compose exec -T supernova sh -c \
+    "exec erl -pa build/dev/erlang/*/ebin -noshell -eval 'supernova@primeiro_admin_main:main()'")" \
+    || status=$?
+  case "$status" in
+    0)
+      diga ""
+      diga "O código de acesso do primeiro admin:"
+      diga "  $saida"
+      diga "Mande este código ao bot, numa conversa privada, em qualquer canal ligado."
+      diga "Quem mandar primeiro vira admin. Ele vale 30 minutos e uma vez."
+      diga "Se o prazo passar, gere outro com:"
+      diga "  bash $DIR/instalar.sh codigo"
+      return 0
+      ;;
+    2)
+      diga "Esta instância já tem admin: não há código de primeiro admin."
+      diga "  Para outra pessoa entrar, um admin manda ao bot: /acesso codigo"
+      return 0
+      ;;
+    *)
+      diga "Não consegui gerar o código de acesso."
+      diga "  Veja o que a Supernova diz: cd $DIR && docker compose logs supernova"
+      return 1
+      ;;
+  esac
+}
+
 instalar() {
   if ! veio_de_uma_versao; then
     diga "Este instalador não veio da página de uma versão publicada."
@@ -583,7 +620,7 @@ instalar() {
   local codigo=0
   perguntas || codigo=$?
   case "$codigo" in
-    0) subir ;;
+    0) subir && codigo ;;
     3)
       diga "Nada subiu. Rode o instalador de novo quando quiser."
       return 0
@@ -600,6 +637,7 @@ principal() {
     detectar) detectar ;;
     preparar) preparar ;;
     instalar) instalar ;;
+    codigo) codigo ;;
     *)
       diga "Comando desconhecido: ${1:-}"
       diga "Use: bash instalar.sh, ou bash instalar.sh detectar"

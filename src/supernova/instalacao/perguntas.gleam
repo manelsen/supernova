@@ -541,7 +541,7 @@ pub fn resumo(r: Respostas, maquina: Maquina) -> List(String) {
     [memoria, midia],
     [
       "Acesso: grupo fechado. Só conversa quem um admin liberar.",
-      "  O primeiro admin entra com o código de pareamento, mostrado depois da subida.",
+      "  O primeiro admin entra com o código de acesso, mostrado depois da subida.",
     ],
   ])
 }

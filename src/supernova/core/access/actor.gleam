@@ -17,6 +17,7 @@ import gleam/erlang/process.{type Subject}
 import gleam/option.{None, Some}
 import gleam/otp/actor
 import gleam/result
+import supernova/core/access/codigo
 import supernova/core/access/pure
 import supernova/core/access/types.{
   type AccessConfig, type ChatDecision, type Decision,
@@ -85,6 +86,15 @@ pub type AccessMessage {
   ListMembers(reply_to: Subject(List(String)))
   ListChats(reply_to: Subject(List(String)))
   ListAdmins(reply_to: Subject(List(String)))
+  /// PRD-W, W-06: a new access code for this role.
+  IssueCode(reply_to: Subject(Result(String, String)), role: Role)
+  /// PRD-W, W-06: use up a code and grant its role. One at a time, here,
+  /// so a code never works twice.
+  RedeemCode(
+    reply_to: Subject(Result(Role, Nil)),
+    principal_id: String,
+    text: String,
+  )
   Stop(reply_to: Subject(Nil))
 }
 
@@ -261,6 +271,42 @@ fn handle_message(
       }
     }
 
+    IssueCode(reply_to, role) -> {
+      actor.send(reply_to, codigo.emitir(state.data_dir, role, state.clock()))
+      actor.continue(state)
+    }
+
+    RedeemCode(reply_to, principal_id, text) -> {
+      case codigo.resgatar(state.data_dir, text, state.clock()) {
+        Error(Nil) -> {
+          actor.send(reply_to, Error(Nil))
+          actor.continue(state)
+        }
+        Ok(role) -> {
+          let new_config = pure.add_member(state.config, principal_id, role)
+          let persisted =
+            pure.update_persisted(
+              state.base,
+              state.config,
+              new_config,
+              state.persisted,
+            )
+          let new_state =
+            State(..state, config: new_config, persisted: persisted)
+          case persist_state(new_state) {
+            Ok(_) -> {
+              actor.send(reply_to, Ok(role))
+              actor.continue(new_state)
+            }
+            Error(_) -> {
+              actor.send(reply_to, Error(Nil))
+              actor.continue(state)
+            }
+          }
+        }
+      }
+    }
+
     AddMember(reply_to, principal_id, role) -> {
       let new_config = pure.add_member(state.config, principal_id, role)
       commit_config(state, new_config, reply_to)
@@ -405,6 +451,20 @@ pub fn take_denied_notice(access: AccessActor, principal_id: String) -> Bool {
 /// Returns `True` at most once every 24 hours per chat.
 pub fn take_chat_denied_notice(access: AccessActor, chat_key: String) -> Bool {
   call_or(access, False, TakeChatDeniedNotice(_, chat_key))
+}
+
+/// A new access code for the role (PRD-W, W-06).
+pub fn issue_code(access: AccessActor, role: Role) -> Result(String, String) {
+  call_or(access, Error("access unavailable"), IssueCode(_, role))
+}
+
+/// Use up an access code and grant its role to the principal.
+pub fn redeem_code(
+  access: AccessActor,
+  principal_id: String,
+  text: String,
+) -> Result(Role, Nil) {
+  call_or(access, Error(Nil), RedeemCode(_, principal_id, text))
 }
 
 /// Add or promote a principal. Persists before replying.

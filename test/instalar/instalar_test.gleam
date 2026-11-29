@@ -125,3 +125,29 @@ pub fn the_installation_is_readable_test() {
     sandbox.command(host(), "instalar", [#("FAKE_READY", "1")], "")
   sandbox.assert_accessible(out)
 }
+
+// PRD-W, W-06: the first admin's code, shown once the instance is ready.
+pub fn the_installation_ends_with_the_first_admins_code_test() {
+  let #(status, out, log) =
+    sandbox.command(host(), "instalar", [#("FAKE_READY", "1")], "")
+  status |> should.equal(0)
+  in_order(log, ["health/ready", "primeiro_admin_main"]) |> should.be_true
+  in_order(out, ["A Supernova está no ar.", "SN-ABCD-EF23", "conversa privada"])
+  |> should.be_true
+  out |> string.contains("30 minutos") |> should.be_true
+}
+
+pub fn a_new_code_when_the_first_one_expired_test() {
+  let #(status, out, log) = sandbox.command(host(), "codigo", [], "")
+  status |> should.equal(0)
+  out |> string.contains("SN-ABCD-EF23") |> should.be_true
+  log |> string.contains("compose exec -T supernova") |> should.be_true
+}
+
+pub fn no_code_once_there_is_an_admin_test() {
+  let #(status, out, _) =
+    sandbox.command(host(), "codigo", [#("FAKE_ADMIN", "1")], "")
+  status |> should.equal(0)
+  out |> string.contains("já tem admin") |> should.be_true
+  out |> string.contains("/acesso codigo") |> should.be_true
+}
