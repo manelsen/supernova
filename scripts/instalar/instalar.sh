@@ -4,6 +4,7 @@
 #
 #   bash instalar.sh            instala
 #   bash instalar.sh detectar   só confere a máquina, sem mudar nada
+#   bash instalar.sh preparar   confere e prepara o computador das agentes
 #
 # O texto é simples, uma informação por linha, para ser lido por leitor de
 # tela (W2). Nada roda com sudo sem mostrar o comando e pedir confirmação.
@@ -13,6 +14,15 @@ set -uo pipefail
 OS_RELEASE="${INSTALAR_OS_RELEASE:-/etc/os-release}"
 MEMINFO="${INSTALAR_MEMINFO:-/proc/meminfo}"
 KVM="${INSTALAR_KVM:-/dev/kvm}"
+
+# A versão que este instalador instala. scripts/release/montar.sh troca os
+# marcadores pelos da versão publicada; as variáveis INSTALAR_* servem aos
+# testes.
+VERSAO="${INSTALAR_VERSAO-__VERSAO__}"
+REPOSITORIO="${INSTALAR_REPOSITORIO-__REPOSITORIO__}"
+IMAGEM="${INSTALAR_IMAGEM-__IMAGEM_SUPERNOVA__}"
+DIR="${INSTALAR_DIR:-/opt/supernova}"
+ESPERA="${INSTALAR_ESPERA:-180}"
 
 COMPOSE_MINIMO="2.33.1"
 DOCKER_MINIMO="28.0.0"
@@ -236,10 +246,12 @@ detectar() {
 
 # O que os passos seguintes (o wizard, na imagem) recebem da máquina.
 COMPUTADOR="ligado"
+MOTIVO=""
 export COMPUTADOR VAGAS
 
 desliga_computador() {
   COMPUTADOR="desligado"
+  MOTIVO="${1%.}"
   diga "O computador fica desligado: $1"
   diga "  As agentes conversam normalmente, só não usam o computador."
   diga "  Para ligá-lo depois, rode este instalador de novo."
@@ -469,11 +481,125 @@ preparar() {
   preparar_computador
 }
 
+# --------------------------------------------------------------------------
+# A instalação (W-05): a pasta, a versão conferida, as perguntas dentro da
+# imagem publicada e, só com um sim, a subida.
+
+veio_de_uma_versao() {
+  case "$VERSAO$REPOSITORIO$IMAGEM" in
+    *__*) return 1 ;;
+  esac
+  [ -n "$VERSAO" ] && [ -n "$REPOSITORIO" ] && [ -n "$IMAGEM" ]
+}
+
+preparar_pasta() {
+  if [ -d "$DIR" ] && [ -w "$DIR" ]; then
+    return 0
+  fi
+  local dono
+  dono="$(id -u):$(id -g)"
+  passo "criar a pasta da instalação" \
+    "A Supernova fica em $DIR, que passa a ser do seu usuário." \
+    -- "sudo mkdir -p $DIR" "sudo chown $dono $DIR" || return 1
+  if ! [ -d "$DIR" ] || ! [ -w "$DIR" ]; then
+    diga "A pasta $DIR não ficou disponível para o seu usuário."
+    return 1
+  fi
+}
+
+baixar() {
+  local base="https://github.com/$REPOSITORIO/releases/download/v$VERSAO"
+  local pacote="supernova-$VERSAO.tar.gz"
+  diga ""
+  diga "Baixando a versão $VERSAO e conferindo o sha256 dela."
+  (
+    cd "$DIR" || exit 1
+    curl -fsSL -o "$pacote" "$base/$pacote" || exit 1
+    curl -fsSL -o SHA256SUMS "$base/SHA256SUMS" || exit 1
+    grep -q " $pacote\$" SHA256SUMS || exit 1
+    sha256sum --ignore-missing -c SHA256SUMS >/dev/null || exit 1
+    tar -xzf "$pacote" || exit 1
+  ) || {
+    diga "Não consegui baixar ou conferir a versão $VERSAO."
+    diga "  Confira a internet desta máquina e rode o instalador de novo."
+    return 1
+  }
+  certo "versão $VERSAO baixada e conferida."
+  diga "Baixando a imagem da Supernova. Pode levar alguns minutos."
+  if ! docker pull "$IMAGEM" >/dev/null; then
+    diga "Não consegui baixar a imagem $IMAGEM."
+    return 1
+  fi
+}
+
+# As perguntas rodam dentro da imagem, como o seu usuário, e só enxergam a
+# pasta da instalação. Saída 0: sim, arquivos gravados; 3: não; 1: falhou.
+perguntas() {
+  local tty=()
+  [ -t 0 ] && tty=(-t)
+  docker run --rm -i "${tty[@]}" --user "$(id -u):$(id -g)" \
+    -e HOME=/tmp \
+    -e "SUPERNOVA_INSTALAR_COMPUTADOR=$COMPUTADOR" \
+    -e "SUPERNOVA_INSTALAR_VAGAS=$VAGAS" \
+    -e "SUPERNOVA_INSTALAR_MOTIVO=$MOTIVO" \
+    -v "$DIR:/instalacao" \
+    "$IMAGEM" \
+    sh -c "exec erl -pa build/dev/erlang/*/ebin -noshell -eval 'supernova@instalacao_main:main()'"
+}
+
+subir() {
+  diga ""
+  diga "Subindo a Supernova. Na primeira vez, as imagens levam alguns minutos."
+  (cd "$DIR" && docker compose pull --quiet && docker compose up -d) || {
+    diga "O Docker não conseguiu subir os serviços. Veja: cd $DIR && docker compose ps"
+    return 1
+  }
+  diga "Esperando a Supernova ficar pronta (até $ESPERA segundos)."
+  local inicio=$SECONDS
+  while [ $((SECONDS - inicio)) -lt "$ESPERA" ]; do
+    if (cd "$DIR" && docker compose exec -T supernova \
+      wget -qO- http://127.0.0.1:8080/health/ready >/dev/null 2>&1); then
+      certo "a Supernova está pronta."
+      diga "A Supernova está no ar."
+      return 0
+    fi
+    sleep 2
+  done
+  diga "A Supernova não ficou pronta em $ESPERA segundos."
+  diga "  Veja o que ela diz: cd $DIR && docker compose logs supernova"
+  return 1
+}
+
+instalar() {
+  if ! veio_de_uma_versao; then
+    diga "Este instalador não veio da página de uma versão publicada."
+    diga "  Baixe o instalar.sh da página da versão, no GitHub, e confira o sha256 dele."
+    return 1
+  fi
+  preparar || return 1
+  preparar_pasta || return 1
+  baixar || return 1
+  diga ""
+  local codigo=0
+  perguntas || codigo=$?
+  case "$codigo" in
+    0) subir ;;
+    3)
+      diga "Nada subiu. Rode o instalador de novo quando quiser."
+      return 0
+      ;;
+    *)
+      diga "As perguntas não terminaram. Nada subiu."
+      return 1
+      ;;
+  esac
+}
+
 principal() {
   case "${1:-instalar}" in
     detectar) detectar ;;
     preparar) preparar ;;
-    instalar) preparar ;;
+    instalar) instalar ;;
     *)
       diga "Comando desconhecido: ${1:-}"
       diga "Use: bash instalar.sh, ou bash instalar.sh detectar"

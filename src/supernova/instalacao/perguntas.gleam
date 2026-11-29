@@ -627,7 +627,12 @@ fn opcional_conferida(
   }
 }
 
-fn sim_ou_nao(io: Io, pergunta: String, padrao: Bool) -> Result(Bool, Erro) {
+/// A yes or no question; Enter gives the default.
+pub fn sim_ou_nao(
+  io: Io,
+  pergunta: String,
+  padrao: Bool,
+) -> Result(Bool, Erro) {
   let padrao_texto = case padrao {
     True -> "s"
     False -> "n"

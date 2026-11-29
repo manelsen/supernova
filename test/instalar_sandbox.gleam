@@ -109,11 +109,26 @@ case \"$1 $2\" in
         if [ \"$FAKE_GVISOR\" = 1 ]; then echo '[   0.000000] Starting gVisor...'
         else echo '[    0.000000] Linux version 6.8.0'; fi ;;
       *dev/tcp*) [ \"$FAKE_REACH\" = 1 ] ;;
+      *instalacao_main*) exit \"${FAKE_WIZARD:-0}\" ;;
+      *health/ready*) [ \"$FAKE_READY\" = 1 ] ;;
     esac ;;
 esac
 "
 
 const fake_runsc = "echo \"runsc $*\" >> \"$FAKE_LOG\""
+
+/// Downloads write a sums file that names the release's package.
+const fake_curl =
+  "
+echo \"curl $*\" >> \"$FAKE_LOG\"
+while [ \"$#\" -gt 0 ]; do
+  if [ \"$1\" = -o ]; then
+    echo '0000  supernova-1.2.3.tar.gz' > \"$2\"
+    shift
+  fi
+  shift
+done
+"
 
 /// Turning the firewall unit on puts the rules in place.
 const fake_systemctl =
@@ -143,10 +158,14 @@ const fake_logging = [
     "[ \"$1\" != -n ] || shift; echo \"sudo $*\" >> \"$FAKE_LOG\"; exec \"$@\"",
   ),
   #("apt-get", fake_apt),
-  #("curl", "echo \"curl $*\" >> \"$FAKE_LOG\""),
+  #("curl", fake_curl),
   #("gpg", "echo \"gpg $*\" >> \"$FAKE_LOG\""),
   #("tee", "cat > /dev/null; echo \"tee $*\" >> \"$FAKE_LOG\""),
   #("chmod", "echo \"chmod $*\" >> \"$FAKE_LOG\""),
+  #("sha256sum", "echo \"sha256sum $*\" >> \"$FAKE_LOG\""),
+  #("tar", "echo \"tar $*\" >> \"$FAKE_LOG\""),
+  #("mkdir", "echo \"mkdir $*\" >> \"$FAKE_LOG\""),
+  #("chown", "echo \"chown $*\" >> \"$FAKE_LOG\""),
   #("rm", "echo \"rm $*\" >> \"$FAKE_LOG\""),
   #("systemctl", fake_systemctl),
   #(
@@ -236,8 +255,31 @@ pub fn run(
 /// `instalar.sh preparar` on the host, with the answers typed, and what
 /// the fake commands were asked to do.
 pub fn prepare_host(host: Host, answers: String) -> #(Int, String, String) {
+  command(host, "preparar", [], answers)
+}
+
+/// Any command of instalar.sh, with extra environment.
+pub fn command(
+  host: Host,
+  name: String,
+  extra: List(#(String, String)),
+  answers: String,
+) -> #(Int, String, String) {
   let #(dir, env) = prepare(host)
-  let #(status, out) = run(dir, ["preparar"], env, answers)
+  let _ = write_file(dir, "opt/.mantem", "")
+  let env =
+    list.append(env, [
+      #("INSTALAR_DIR", dir <> "/files/opt"),
+      #("INSTALAR_VERSAO", "1.2.3"),
+      #("INSTALAR_REPOSITORIO", "dono/supernova"),
+      #(
+        "INSTALAR_IMAGEM",
+        "ghcr.io/dono/supernova:1.2.3@sha256:" <> string.repeat("a", 64),
+      ),
+      #("INSTALAR_ESPERA", "2"),
+      ..extra
+    ])
+  let #(status, out) = run(dir, [name], env, answers)
   let log = read_log(dir <> "/files/log")
   cleanup(dir)
   #(status, out, log)

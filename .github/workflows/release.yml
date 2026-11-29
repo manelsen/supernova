@@ -128,7 +128,7 @@ jobs:
             versao="0.0.0-teste"
           fi
           owner="${GITHUB_REPOSITORY_OWNER,,}"
-          scripts/release/montar.sh "$versao" "ghcr.io/$owner" digests dist
+          scripts/release/montar.sh "$versao" "ghcr.io/$owner" digests dist "$GITHUB_REPOSITORY"
 
       - uses: actions/upload-artifact@v4
         with:

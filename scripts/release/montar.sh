@@ -4,15 +4,15 @@
 # mounts, and their SHA-256 sums. Run by .github/workflows/release.yml after
 # the images are built; needs yq (mikefarah, v4), which the GitHub runner has.
 #
-#   scripts/release/montar.sh <versão> <registro> <pasta dos digests> <saída>
+#   scripts/release/montar.sh <versão> <registro> <pasta dos digests> <saída> <repositório>
 #
 # <pasta dos digests> holds one file per image, named after it
 # (supernova, supernova-computador, supernova-despachante, supernova-saida),
 # each with the image's digest (sha256:...).
 set -euo pipefail
 
-if [ "$#" -ne 4 ]; then
-  echo "uso: $0 <versão> <registro> <pasta dos digests> <saída>" >&2
+if [ "$#" -ne 5 ]; then
+  echo "uso: $0 <versão> <registro> <pasta dos digests> <saída> <repositório>" >&2
   exit 2
 fi
 
@@ -20,6 +20,7 @@ versao="$1"
 registro="$2"
 digests="$3"
 saida="$4"
+repositorio="$5"
 raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 # The services Supernova builds, and the image each becomes.
@@ -67,7 +68,15 @@ done
 
 tar -C "$saida/pacote" -czf "$saida/supernova-$versao.tar.gz" .
 cp "$compose" "$saida/docker-compose.yml"
-cp "$raiz/scripts/instalar/instalar.sh" "$saida/instalar.sh"
+# The installer installs this version: its markers become the release's.
+sed -e "s|__VERSAO__|$versao|" \
+  -e "s|__REPOSITORIO__|$repositorio|" \
+  -e "s|__IMAGEM_SUPERNOVA__|$(referencia supernova)|" \
+  "$raiz/scripts/instalar/instalar.sh" > "$saida/instalar.sh"
+if grep -q '__[A-Z_]*__' "$saida/instalar.sh"; then
+  echo "o instalar.sh ainda tem marcadores" >&2
+  exit 1
+fi
 rm -rf "$saida/pacote"
 
 (cd "$saida" && sha256sum -- * > SHA256SUMS)

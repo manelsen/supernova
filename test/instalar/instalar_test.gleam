@@ -1,0 +1,127 @@
+//// PRD-W, W-05: instalar.sh end to end, every command fake. After the
+//// host is prepared: the release is downloaded and checked, the
+//// questions run inside the published image, and only a yes starts the
+//// services; then it waits for /health/ready.
+
+import gleam/int
+import gleam/list
+import gleam/string
+import gleeunit/should
+import instalar_sandbox as sandbox
+
+fn host() -> sandbox.Host {
+  sandbox.Host(..sandbox.good_host(), runsc: True, firewall: True)
+}
+
+fn index_of(text: String, part: String) -> Int {
+  case string.split_once(text, part) {
+    Ok(#(before, _)) -> string.length(before)
+    Error(Nil) -> -1
+  }
+}
+
+fn in_order(text: String, parts: List(String)) -> Bool {
+  let positions = list.map(parts, index_of(text, _))
+  !list.contains(positions, -1)
+  && positions == list.sort(positions, int.compare)
+}
+
+pub fn a_full_installation_test() {
+  let #(status, out, log) =
+    sandbox.command(host(), "instalar", [#("FAKE_READY", "1")], "")
+  status |> should.equal(0)
+  in_order(log, [
+    "curl -fsSL -o supernova-1.2.3.tar.gz https://github.com/dono/supernova/releases/download/v1.2.3/supernova-1.2.3.tar.gz",
+    "curl -fsSL -o SHA256SUMS https://github.com/dono/supernova/releases/download/v1.2.3/SHA256SUMS",
+    "sha256sum --ignore-missing -c SHA256SUMS",
+    "tar -xzf supernova-1.2.3.tar.gz",
+    "docker pull ghcr.io/dono/supernova:1.2.3@sha256:",
+    "docker run --rm -i",
+    "instalacao_main",
+    "docker compose pull",
+    "docker compose up -d",
+    "health/ready",
+  ])
+  |> should.be_true
+  out |> string.contains("A Supernova está no ar.") |> should.be_true
+}
+
+pub fn the_questions_get_what_the_host_allows_test() {
+  let #(_, _, log) =
+    sandbox.command(host(), "instalar", [#("FAKE_READY", "1")], "")
+  log
+  |> string.contains("SUPERNOVA_INSTALAR_COMPUTADOR=ligado")
+  |> should.be_true
+  log |> string.contains("SUPERNOVA_INSTALAR_VAGAS=4") |> should.be_true
+  // The installation directory, and nothing else of the host.
+  log |> string.contains("/files/opt:/instalacao") |> should.be_true
+  log |> string.contains("docker.sock") |> should.be_false
+}
+
+pub fn a_computer_left_off_says_why_to_the_questions_test() {
+  let #(_, _, log) =
+    sandbox.command(
+      sandbox.Host(..host(), mem_kb: 2_000_000),
+      "instalar",
+      [#("FAKE_READY", "1")],
+      "",
+    )
+  log
+  |> string.contains("SUPERNOVA_INSTALAR_COMPUTADOR=desligado")
+  |> should.be_true
+  log
+  |> string.contains("SUPERNOVA_INSTALAR_MOTIVO=esta máquina tem menos")
+  |> should.be_true
+}
+
+pub fn without_a_yes_nothing_starts_test() {
+  let #(status, out, log) =
+    sandbox.command(host(), "instalar", [#("FAKE_WIZARD", "3")], "")
+  status |> should.equal(0)
+  log |> string.contains("compose up") |> should.be_false
+  out |> string.contains("Nada subiu") |> should.be_true
+}
+
+pub fn questions_that_fail_start_nothing_test() {
+  let #(status, _, log) =
+    sandbox.command(host(), "instalar", [#("FAKE_WIZARD", "1")], "")
+  status |> should.equal(1)
+  log |> string.contains("compose up") |> should.be_false
+}
+
+pub fn an_instance_that_never_gets_ready_says_where_to_look_test() {
+  let #(status, out, _) =
+    sandbox.command(host(), "instalar", [#("FAKE_READY", "0")], "")
+  status |> should.equal(1)
+  out |> string.contains("docker compose logs supernova") |> should.be_true
+}
+
+pub fn an_installer_not_from_a_release_stops_test() {
+  let #(status, out, log) =
+    sandbox.command(host(), "instalar", [#("INSTALAR_VERSAO", "")], "")
+  status |> should.equal(1)
+  out |> string.contains("página da versão") |> should.be_true
+  log |> string.contains("curl") |> should.be_false
+}
+
+pub fn a_missing_directory_is_made_with_sudo_after_asking_test() {
+  let #(_, out, log) =
+    sandbox.command(
+      host(),
+      "instalar",
+      [#("INSTALAR_DIR", "/nao-existe/supernova")],
+      "s\n",
+    )
+  out
+  |> string.contains("sudo mkdir -p /nao-existe/supernova")
+  |> should.be_true
+  log
+  |> string.contains("sudo mkdir -p /nao-existe/supernova")
+  |> should.be_true
+}
+
+pub fn the_installation_is_readable_test() {
+  let #(_, out, _) =
+    sandbox.command(host(), "instalar", [#("FAKE_READY", "1")], "")
+  sandbox.assert_accessible(out)
+}
