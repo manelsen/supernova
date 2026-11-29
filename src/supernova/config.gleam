@@ -1767,7 +1767,6 @@ pub fn apply_env_overrides(config: Config) -> Config {
       enabled: discord_enabled,
     ),
     telegram: TelegramConfig(
-      ..config.telegram,
       token: telegram_token,
       enabled: telegram_enabled,
       base_url: telegram_base_url,
