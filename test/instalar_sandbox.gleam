@@ -20,6 +20,10 @@ pub type Host {
     mem_kb: Int,
     disk_kb: Int,
     busy_ports: List(String),
+    open_ports: List(String),
+    gvisor_works: Bool,
+    firewall: Bool,
+    host_reachable: Bool,
   )
 }
 
@@ -37,6 +41,10 @@ pub fn good_host() -> Host {
     mem_kb: 8_000_000,
     disk_kb: 50_000_000,
     busy_ports: [],
+    open_ports: [],
+    gvisor_works: True,
+    firewall: False,
+    host_reachable: False,
   )
 }
 
@@ -66,7 +74,7 @@ fn run_ffi(
 /// The read-only tools the script may use for real.
 const tools = [
   "awk", "grep", "sed", "cat", "head", "tail", "tr", "cut", "sort", "wc",
-  "dirname", "basename", "id", "date", "sleep", "mktemp", "seq",
+  "dirname", "basename", "id", "date", "sleep", "mktemp", "seq", "bash",
 ]
 
 fn bool(value: Bool) -> String {
@@ -93,9 +101,59 @@ case \"$1 $2\" in
       *Runtimes*) echo \"$FAKE_RUNTIMES\" ;;
       *DockerRootDir*) echo /var/lib/docker ;;
     esac ;;
-  *) echo \"fake docker: $*\" >> \"$FAKE_LOG\" ;;
+  'network inspect') echo 172.30.0.1 ;;
+  *)
+    echo \"docker $*\" >> \"$FAKE_LOG\"
+    case \"$*\" in
+      *dmesg*)
+        if [ \"$FAKE_GVISOR\" = 1 ]; then echo '[   0.000000] Starting gVisor...'
+        else echo '[    0.000000] Linux version 6.8.0'; fi ;;
+      *dev/tcp*) [ \"$FAKE_REACH\" = 1 ] ;;
+    esac ;;
 esac
 "
+
+const fake_runsc = "echo \"runsc $*\" >> \"$FAKE_LOG\""
+
+/// Turning the firewall unit on puts the rules in place.
+const fake_systemctl =
+  "
+echo \"systemctl $*\" >> \"$FAKE_LOG\"
+case \"$*\" in
+  *enable*supernova-firewall*) : > \"$FAKE_LOG.firewall\" ;;
+esac
+"
+
+/// Installing the runsc package brings the (fake) runsc command.
+const fake_apt =
+  "
+echo \"apt-get $*\" >> \"$FAKE_LOG\"
+case \"$*\" in
+  *install*runsc*)
+    printf '#!/bin/bash\\necho \"runsc $*\" >> \"$FAKE_LOG\"\\n' > \"$FAKE_BIN/runsc\"
+    /bin/chmod +x \"$FAKE_BIN/runsc\" ;;
+esac
+"
+
+/// Commands that would change the host. Each one only writes what it was
+/// asked into the log; sudo runs the (fake) command after it.
+const fake_logging = [
+  #(
+    "sudo",
+    "[ \"$1\" != -n ] || shift; echo \"sudo $*\" >> \"$FAKE_LOG\"; exec \"$@\"",
+  ),
+  #("apt-get", fake_apt),
+  #("curl", "echo \"curl $*\" >> \"$FAKE_LOG\""),
+  #("gpg", "echo \"gpg $*\" >> \"$FAKE_LOG\""),
+  #("tee", "cat > /dev/null; echo \"tee $*\" >> \"$FAKE_LOG\""),
+  #("chmod", "echo \"chmod $*\" >> \"$FAKE_LOG\""),
+  #("rm", "echo \"rm $*\" >> \"$FAKE_LOG\""),
+  #("systemctl", fake_systemctl),
+  #(
+    "iptables",
+    "echo \"iptables $*\" >> \"$FAKE_LOG\"; [ \"$1\" != -C ] || [ \"$FAKE_FIREWALL\" = 1 ] || [ -e \"$FAKE_LOG.firewall\" ]",
+  ),
+]
 
 const fake_uname = "[ \"$1\" = -m ] && echo \"$FAKE_ARCH\""
 
@@ -108,6 +166,9 @@ const fake_ss =
   "
 for port in $FAKE_PORTS; do
   echo \"LISTEN 0 4096 127.0.0.1:$port 0.0.0.0:*\"
+done
+for port in $FAKE_OPEN_PORTS; do
+  echo \"LISTEN 0 4096 0.0.0.0:$port 0.0.0.0:*\"
 done"
 
 /// A sandbox with the host's fake commands and files, and the environment
@@ -117,6 +178,11 @@ pub fn prepare(host: Host) -> #(String, List(#(String, String))) {
   link_tools(dir, tools)
   case host.docker {
     True -> write_exec(dir, "docker", fake_docker)
+    False -> Nil
+  }
+  list.each(fake_logging, fn(fake) { write_exec(dir, fake.0, fake.1) })
+  case host.runsc {
+    True -> write_exec(dir, "runsc", fake_runsc)
     False -> Nil
   }
   write_exec(dir, "uname", fake_uname)
@@ -143,6 +209,7 @@ pub fn prepare(host: Host) -> #(String, List(#(String, String))) {
     #("INSTALAR_MEMINFO", meminfo),
     #("INSTALAR_KVM", kvm),
     #("FAKE_LOG", log),
+    #("FAKE_BIN", dir <> "/bin"),
     #("FAKE_ARCH", host.arch),
     #("FAKE_DAEMON", bool(host.daemon)),
     #("FAKE_ENGINE", host.engine),
@@ -150,6 +217,10 @@ pub fn prepare(host: Host) -> #(String, List(#(String, String))) {
     #("FAKE_RUNTIMES", runtimes),
     #("FAKE_DISK_KB", int.to_string(host.disk_kb)),
     #("FAKE_PORTS", string.join(host.busy_ports, " ")),
+    #("FAKE_OPEN_PORTS", string.join(host.open_ports, " ")),
+    #("FAKE_GVISOR", bool(host.gvisor_works)),
+    #("FAKE_FIREWALL", bool(host.firewall)),
+    #("FAKE_REACH", bool(host.host_reachable)),
   ])
 }
 
@@ -161,6 +232,19 @@ pub fn run(
 ) -> #(Int, String) {
   run_ffi(dir, args, env, input)
 }
+
+/// `instalar.sh preparar` on the host, with the answers typed, and what
+/// the fake commands were asked to do.
+pub fn prepare_host(host: Host, answers: String) -> #(Int, String, String) {
+  let #(dir, env) = prepare(host)
+  let #(status, out) = run(dir, ["preparar"], env, answers)
+  let log = read_log(dir <> "/files/log")
+  cleanup(dir)
+  #(status, out, log)
+}
+
+@external(erlang, "instalar_test_ffi", "read_log")
+fn read_log(path: String) -> String
 
 /// `instalar.sh detectar` on the host.
 pub fn detect(host: Host) -> #(Int, String) {

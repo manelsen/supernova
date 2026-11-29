@@ -1,5 +1,5 @@
 -module(instalar_test_ffi).
--export([sandbox/0, cleanup/1, write_exec/3, write_file/3, link_tools/2, run/4]).
+-export([sandbox/0, cleanup/1, write_exec/3, write_file/3, link_tools/2, run/4, read_log/1]).
 
 %% PRD-W: instalar.sh runs in tests with a PATH that holds only fake
 %% commands and a few read-only tools. Nothing it calls can touch the host:
@@ -61,4 +61,10 @@ collect(Port, Acc) ->
     after 20000 ->
         catch port_close(Port),
         {-1, <<Acc/binary, "\n[timeout]">>}
+    end.
+
+read_log(Path) ->
+    case file:read_file(Path) of
+        {ok, Data} -> Data;
+        {error, _} -> <<>>
     end.

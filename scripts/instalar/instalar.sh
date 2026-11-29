@@ -232,10 +232,247 @@ detectar() {
   return 0
 }
 
+# --------------------------------------------------------------------------
+# Passos com sudo (W3): mostra os comandos, explica, pede confirmação, roda e
+# confere. Sem gVisor funcionando e sem firewall, o computador fica desligado.
+
+COMPUTADOR="ligado"
+
+desliga_computador() {
+  COMPUTADOR="desligado"
+  diga "O computador fica desligado: $1"
+  diga "  As agentes conversam normalmente, só não usam o computador."
+  diga "  Para ligá-lo depois, rode este instalador de novo."
+}
+
+# Pergunta sim ou não. Padrão: não. Sem resposta (fim da entrada), não.
+confirma() {
+  local resposta=""
+  diga "$1 Responda s para sim ou n para não. Padrão: n."
+  read -r resposta || resposta=""
+  case "$resposta" in
+    s | S | sim | Sim | SIM) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# passo "título" "explicação"... -- comando... : cada comando é uma linha de
+# shell, mostrada exatamente como roda.
+passo() {
+  local titulo="$1"
+  shift
+  diga ""
+  diga "Passo: $titulo"
+  while [ "$#" -gt 0 ] && [ "$1" != "--" ]; do
+    diga "$1"
+    shift
+  done
+  shift
+  diga "Os comandos, um por linha:"
+  local comando
+  for comando in "$@"; do diga "  $comando"; done
+  if ! confirma "Rodar estes comandos agora?"; then
+    diga "Nada foi rodado."
+    return 1
+  fi
+  local numero=0
+  for comando in "$@"; do
+    numero=$((numero + 1))
+    diga "Rodando o comando $numero de $#."
+    if ! bash -c "$comando"; then
+      diga "O comando $numero falhou:"
+      diga "  $comando"
+      return 1
+    fi
+  done
+  return 0
+}
+
+GVISOR_CHAVE=/usr/share/keyrings/gvisor.gpg
+GVISOR_FONTE="Types: deb
+URIs: https://storage.googleapis.com/gvisor/releases
+Suites: release
+Components: main
+Signed-By: $GVISOR_CHAVE"
+export GVISOR_FONTE
+
+instalar_gvisor() {
+  if [ "$RUNSC" = "registrado" ]; then
+    return 0
+  fi
+  local comandos=()
+  if [ "$RUNSC" = "falta" ]; then
+    comandos+=(
+      "sudo apt-get update"
+      "sudo apt-get install -y ca-certificates curl gnupg"
+      "curl -fsSL -o gvisor.key https://gvisor.dev/archive.key"
+      "sudo gpg --dearmor --yes -o $GVISOR_CHAVE gvisor.key"
+      "rm gvisor.key"
+      "printf '%s\\n' \"\$GVISOR_FONTE\" | sudo tee /etc/apt/sources.list.d/gvisor.sources >/dev/null"
+      "sudo apt-get update"
+      "sudo apt-get install -y runsc"
+    )
+  fi
+  comandos+=("sudo runsc install" "sudo systemctl reload docker")
+  if [ "$RUNSC" = "falta" ]; then
+    diga ""
+    diga "A fonte de pacotes do gVisor, que vai para /etc/apt/sources.list.d/gvisor.sources:"
+    printf '%s\n' "$GVISOR_FONTE" | sed 's/^/  /'
+  fi
+  passo "instalar o gVisor" \
+    "O gVisor isola o computador de cada pessoa do resto desta máquina." \
+    "Os comandos vêm do guia oficial: https://gvisor.dev/docs/user_guide/install/" \
+    -- "${comandos[@]}"
+}
+
+conferir_gvisor() {
+  diga "Conferindo o gVisor: um contêiner de teste diz que sistema vê."
+  local saida
+  saida="$(docker run --rm --runtime=runsc alpine:3.22 dmesg 2>&1 | head -n 1)"
+  case "$saida" in
+    *gVisor*)
+      certo "o gVisor funciona."
+      return 0
+      ;;
+  esac
+  diga "Atenção: o gVisor não funcionou. O contêiner de teste respondeu:"
+  diga "  ${saida:-nada}"
+  return 1
+}
+
+# O script de firewall que fica na máquina e roda a cada boot, depois do
+# Docker: as regras de docs/operations/COMPUTADOR.md, sem repetir as que já
+# existem.
+# shellcheck disable=SC2016
+FIREWALL_SCRIPT='#!/bin/sh
+# Supernova (PRD-W): os computadores das agentes não abrem conexões com esta
+# máquina nem com redes privadas. Instalado por instalar.sh.
+set -e
+regra() { iptables -C "$@" 2>/dev/null || iptables -I "$@"; }
+for ponte in brc+ br-computador; do
+  regra INPUT -i "$ponte" -m conntrack --ctstate NEW -j DROP
+  for rede in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16; do
+    regra DOCKER-USER -i "$ponte" ! -o "$ponte" -d "$rede" \
+      -m conntrack --ctstate NEW -j DROP
+  done
+done'
+
+UNIDADE='[Unit]
+Description=Supernova: firewall dos computadores das agentes
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/supernova-firewall
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target'
+export FIREWALL_SCRIPT UNIDADE
+
+FIREWALL_UNIDADE_ARQUIVO=/etc/systemd/system/supernova-firewall.service
+
+# Verdadeiro se todas as regras já estão na máquina.
+regras_presentes() {
+  local ponte rede
+  for ponte in brc+ br-computador; do
+    sudo -n iptables -C INPUT -i "$ponte" -m conntrack --ctstate NEW -j DROP 2>/dev/null || return 1
+    for rede in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16; do
+      sudo -n iptables -C DOCKER-USER -i "$ponte" ! -o "$ponte" -d "$rede" \
+        -m conntrack --ctstate NEW -j DROP 2>/dev/null || return 1
+    done
+  done
+  return 0
+}
+
+instalar_firewall() {
+  if regras_presentes; then
+    certo "o firewall dos computadores já está nesta máquina."
+    return 0
+  fi
+  diga ""
+  diga "O script de firewall que vai para /usr/local/sbin/supernova-firewall:"
+  printf '%s\n' "$FIREWALL_SCRIPT" | sed 's/^/  /'
+  diga "E a unidade do systemd que o roda a cada boot, depois do Docker:"
+  printf '%s\n' "$UNIDADE" | sed 's/^/  /'
+  passo "firewall dos computadores" \
+    "Sem estas regras, o computador de uma pessoa alcança os serviços desta máquina" \
+    "e os da sua rede local." \
+    -- \
+    "printf '%s\\n' \"\$FIREWALL_SCRIPT\" | sudo tee /usr/local/sbin/supernova-firewall >/dev/null" \
+    "sudo chmod 755 /usr/local/sbin/supernova-firewall" \
+    "printf '%s\\n' \"\$UNIDADE\" | sudo tee $FIREWALL_UNIDADE_ARQUIVO >/dev/null" \
+    "sudo systemctl daemon-reload" \
+    "sudo systemctl enable --now supernova-firewall.service"
+}
+
+conferir_firewall() {
+  diga "Conferindo o firewall."
+  if ! regras_presentes; then
+    diga "Atenção: as regras do firewall não estão na máquina."
+    return 1
+  fi
+  certo "as regras do firewall estão na máquina."
+  # Um computador de teste, numa ponte brc-, tenta abrir uma conexão com um
+  # serviço desta máquina que escuta em todas as interfaces.
+  local porta
+  porta="$(ss -Hltn 2>/dev/null | awk '$4 ~ /^(0\.0\.0\.0|\*|\[::\]):/ { n = split($4, p, ":"); print p[n]; exit }')"
+  if [ -z "$porta" ]; then
+    diga "  Nenhum serviço desta máquina escuta em todas as interfaces;"
+    diga "  a conferência fica pelas regras."
+    return 0
+  fi
+  docker network create -o com.docker.network.bridge.name=brc-instalar supernova_instalar >/dev/null 2>&1
+  local gateway alcancou=1
+  gateway="$(docker network inspect -f '{{(index .IPAM.Config 0).Gateway}}' supernova_instalar 2>/dev/null)"
+  if docker run --rm --runtime=runsc --network supernova_instalar bash:5.2 \
+    timeout 3 bash -c "</dev/tcp/$gateway/$porta" >/dev/null 2>&1; then
+    alcancou=0
+  fi
+  docker network rm supernova_instalar >/dev/null 2>&1
+  if [ "$alcancou" -eq 0 ]; then
+    diga "Atenção: um computador de teste ainda alcança esta máquina, na porta $porta."
+    return 1
+  fi
+  certo "um computador de teste não alcança esta máquina (porta $porta)."
+  return 0
+}
+
+preparar_computador() {
+  if [ "$VAGAS" -eq 0 ]; then
+    desliga_computador "esta máquina tem menos de 3 GB de memória."
+    return 0
+  fi
+  if ! instalar_gvisor; then
+    desliga_computador "o gVisor não foi instalado."
+    return 0
+  fi
+  if ! conferir_gvisor; then
+    desliga_computador "o gVisor não funcionou. Veja docs/operations/COMPUTADOR.md."
+    return 0
+  fi
+  if ! instalar_firewall; then
+    desliga_computador "o firewall não foi instalado."
+    return 0
+  fi
+  if ! conferir_firewall; then
+    desliga_computador "o firewall não isolou o computador de teste."
+    return 0
+  fi
+  certo "o computador das agentes está pronto, com $VAGAS vagas."
+}
+
+preparar() {
+  detectar || return 1
+  preparar_computador
+}
+
 principal() {
   case "${1:-instalar}" in
     detectar) detectar ;;
-    instalar) detectar ;;
+    preparar) preparar ;;
+    instalar) preparar ;;
     *)
       diga "Comando desconhecido: ${1:-}"
       diga "Use: bash instalar.sh, ou bash instalar.sh detectar"
