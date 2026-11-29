@@ -3,7 +3,7 @@
 ////
 ////   docker run --rm -i -v /opt/supernova:/instalacao <image> \
 ////     sh -c "exec erl -pa build/dev/erlang/*/ebin -noshell \
-////       -eval 'supernova@instalacao_main:main()'"
+////       -eval 'supernova@@main:run(supernova@instalacao_main)'"
 ////
 //// It asks, checks the keys, shows the summary and asks for an explicit
 //// yes. Only then it writes /instalacao/supernova.yaml and

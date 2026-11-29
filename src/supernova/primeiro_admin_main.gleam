@@ -2,7 +2,7 @@
 //// instalar.sh inside the running container:
 ////
 ////   docker compose exec -T supernova sh -c "exec erl -pa build/dev/erlang/*/ebin \
-////     -noshell -eval 'supernova@primeiro_admin_main:main()'"
+////     -noshell -eval 'supernova@@main:run(supernova@primeiro_admin_main)'"
 ////
 //// It prints the code and exits 0. Once the instance has an admin it
 //// prints why not and exits 2: from then on, codes come only from an

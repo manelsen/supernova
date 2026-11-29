@@ -477,8 +477,8 @@ pub fn resumo(r: Respostas, maquina: Maquina) -> List(String) {
     list.find(provedores, fn(p) { p.nome == r.provedor })
   let canais =
     [
-      option.map(r.telegram, fn(t) { "Telegram (" <> t.1 <> ")" }),
-      option.map(r.discord, fn(d) { "Discord (" <> d.1 <> ")" }),
+      option.map(r.telegram, fn(t) { com_nome("Telegram", t.1) }),
+      option.map(r.discord, fn(d) { com_nome("Discord", d.1) }),
       case r.whatsapp {
         True -> Some("WhatsApp (pareamento depois da subida)")
         False -> None
@@ -550,6 +550,14 @@ pub fn resumo(r: Respostas, maquina: Maquina) -> List(String) {
       "  O primeiro admin entra com o código de acesso, mostrado depois da subida.",
     ],
   ])
+}
+
+/// The bot's name, when the check gave one.
+fn com_nome(canal: String, nome: String) -> String {
+  case nome {
+    "" -> canal
+    _ -> canal <> " (" <> nome <> ")"
+  }
 }
 
 // --- Asking -----------------------------------------------------------------

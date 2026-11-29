@@ -315,3 +315,11 @@ pub fn every_question_says_its_default_test() {
   // And there were questions.
   run.prompts |> list.length |> should.equal(12)
 }
+
+pub fn a_bot_not_checked_has_no_name_in_the_summary_test() {
+  let assert Ok(r) = run(list.append(simplest, [""]), on()).result
+  let r = perguntas.Respostas(..r, telegram: Some(#("tg", "")))
+  string.join(perguntas.resumo(r, on()), "\n")
+  |> string.contains("Canais: Telegram.")
+  |> should.be_true
+}

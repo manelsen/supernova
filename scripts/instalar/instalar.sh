@@ -588,7 +588,7 @@ perguntas() {
     -e "SUPERNOVA_INSTALAR_MOTIVO=$MOTIVO" \
     -v "$DIR:/instalacao" \
     "$IMAGEM" \
-    sh -c "exec erl -pa build/dev/erlang/*/ebin -noshell -eval 'supernova@instalacao_main:main()'"
+    sh -c "exec erl -pa build/dev/erlang/*/ebin -noshell -eval 'supernova@@main:run(supernova@instalacao_main)'"
 }
 
 subir() {
@@ -626,7 +626,7 @@ subir() {
 codigo() {
   local saida status=0
   saida="$(cd "$DIR" && docker compose exec -T supernova sh -c \
-    "exec erl -pa build/dev/erlang/*/ebin -noshell -eval 'supernova@primeiro_admin_main:main()'")" \
+    "exec erl -pa build/dev/erlang/*/ebin -noshell -eval 'supernova@@main:run(supernova@primeiro_admin_main)'")" \
     || status=$?
   case "$status" in
     0)
