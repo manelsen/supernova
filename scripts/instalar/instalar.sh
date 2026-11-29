@@ -698,7 +698,9 @@ fazer_backup() {
     | zstd -q -o "$DIR/$BACKUP" || return 1
   (
     cd "$DIR" || exit 0
-    ls -1 backups/supernova-*.tar.zst 2>/dev/null | sort | head -n -3 \
+    local guardados=(backups/supernova-*.tar.zst)
+    [ -e "${guardados[0]}" ] || exit 0
+    printf '%s\n' "${guardados[@]}" | sort | head -n -3 \
       | while read -r velho; do rm -f -- "$velho"; done
   )
   certo "dados guardados."
