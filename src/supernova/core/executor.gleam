@@ -205,8 +205,10 @@ pub type YieldConfig {
 
 /// Context injected by the closed-group runtime for production turns.
 ///
-/// `before_llm` runs before every provider call; `on_llm_usage` records the
-/// estimated real usage after a successful call; `invoke_tool` routes every
+/// `before_llm` runs before every provider call; `on_llm_usage` records
+/// the usage of a successful call (call id, provider, model, prompt tokens,
+/// of them cached, completion tokens): what the provider counted when it
+/// says, an estimate when it does not (PRD-T, T-01); `invoke_tool` routes every
 /// tool call through the syscall gateway.
 pub type RunContext {
   RunContext(
@@ -217,7 +219,7 @@ pub type RunContext {
     call_id_override: Option(String),
     before_llm: Option(fn() -> Result(Nil, String)),
     admit_llm: Option(fn(String, String, String, Int) -> Result(Nil, String)),
-    on_llm_usage: Option(fn(String, String, String, Int, Int) -> Nil),
+    on_llm_usage: Option(fn(String, String, String, Int, Int, Int) -> Nil),
     on_llm_unconfirmed: Option(fn(String, String, String, Int) -> Nil),
     on_llm_failure: Option(fn(String) -> Nil),
     invoke_tool: Option(fn(String, String) -> Result(String, String)),
@@ -862,14 +864,28 @@ fn record_llm_usage(
 ) -> Nil {
   case context.on_llm_usage {
     None -> Nil
-    Some(record) ->
+    Some(record) -> {
+      let #(prompt, cached, completion) = case response.usage {
+        Some(usage) -> #(
+          usage.input_tokens,
+          usage.cached_tokens,
+          usage.output_tokens,
+        )
+        None -> #(
+          prompt_token_estimate(messages, tools),
+          0,
+          response_token_estimate(response),
+        )
+      }
       record(
         call_id,
         config.name,
         config.default_model,
-        prompt_token_estimate(messages, tools),
-        response_token_estimate(response),
+        prompt,
+        cached,
+        completion,
       )
+    }
   }
 }
 

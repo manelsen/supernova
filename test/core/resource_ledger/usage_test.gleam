@@ -6,9 +6,11 @@ import gleam/erlang/process
 import gleam/float
 import gleam/int
 import gleam/list
+import gleam/string
 import gleeunit
 import gleeunit/should
 import supernova/core/resource_ledger/actor
+import supernova/core/resource_ledger/pure
 import supernova/core/resource_ledger/types.{LLMUsage, ToolUsage}
 import supernova/llm/pricing
 
@@ -101,7 +103,7 @@ pub fn record_usage_per_principal_test() {
 
   case user_1_usage {
     [
-      LLMUsage("user_1", "openai", "gpt-4o", 100, 50, cost, timestamp, _),
+      LLMUsage("user_1", "openai", "gpt-4o", 100, 0, 50, cost, timestamp, _),
       ToolUsage("user_1", "shell", True, tool_timestamp),
     ] -> {
       assert_close(cost, 0.01)
@@ -190,7 +192,7 @@ pub fn persistence_survives_restart_test() {
   assert_close(actor.get_daily_cost_for(restarted, day, "user_1"), 0.01)
 
   case actor.get_usage(restarted, "user_2") {
-    [LLMUsage("user_2", "anthropic", "claude", 10, 5, cost, timestamp, _)] -> {
+    [LLMUsage("user_2", "anthropic", "claude", 10, 0, 5, cost, timestamp, _)] -> {
       assert_close(cost, 0.02)
       timestamp
       |> should.equal(now_ms)
@@ -488,3 +490,55 @@ fn mock_clock_set(timestamp: Int) -> Nil
 
 @external(erlang, "supernova_mock_ffi", "clock_now")
 fn mock_clock_now() -> Int
+
+// PRD-T, T-01: the cached tokens go in the trail.
+
+pub fn cached_tokens_are_kept_in_the_trail_test() {
+  let assert Ok(ledger) = actor.start()
+  actor.try_record_llm_call(
+    ledger,
+    "user_1",
+    "gemini",
+    "gemini-3.8-flash",
+    7000,
+    6000,
+    65,
+    0.0014,
+    "call-cache",
+  )
+  |> should.be_ok
+  let assert [event] = actor.get_all_usage(ledger)
+  let assert types.LLMUsage(cached_tokens: cached, prompt_tokens: prompt, ..) =
+    event
+  cached |> should.equal(6000)
+  prompt |> should.equal(7000)
+  actor.stop(ledger)
+}
+
+pub fn cached_tokens_round_trip_through_json_test() {
+  let event =
+    types.LLMUsage(
+      principal_id: "p",
+      provider: "gemini",
+      model: "m",
+      prompt_tokens: 7000,
+      cached_tokens: 6000,
+      completion_tokens: 65,
+      cost_usd: 0.0014,
+      timestamp: 1,
+      call_id: "c",
+    )
+  let line = pure.event_to_json(event)
+  line |> string.contains("\"cached_tokens\":6000") |> should.be_true
+  pure.event_from_json(line) |> should.equal(Ok(event))
+}
+
+pub fn an_old_line_has_no_cached_tokens_test() {
+  let assert Ok(types.LLMUsage(cached_tokens: cached, ..)) =
+    pure.event_from_json(
+      "{\"type\":\"llm\",\"principal_id\":\"p\",\"provider\":\"g\","
+      <> "\"model\":\"m\",\"prompt_tokens\":10,\"completion_tokens\":5,"
+      <> "\"cost_usd\":0.1,\"timestamp\":1,\"call_id\":\"c\"}",
+    )
+  cached |> should.equal(0)
+}

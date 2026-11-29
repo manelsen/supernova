@@ -703,17 +703,20 @@ pub fn run_context(
         prompt_tokens,
       )
     }),
-    on_llm_usage: Some(fn(call_id, provider_name, model, prompt, completion) {
-      record_llm_usage(
-        runtime,
-        context.principal_id,
-        call_id,
-        provider_name,
-        model,
-        prompt,
-        completion,
-      )
-    }),
+    on_llm_usage: Some(
+      fn(call_id, provider_name, model, prompt, cached, completion) {
+        record_llm_usage(
+          runtime,
+          context.principal_id,
+          call_id,
+          provider_name,
+          model,
+          prompt,
+          cached,
+          completion,
+        )
+      },
+    ),
     on_llm_unconfirmed: Some(fn(call_id, provider_name, model, prompt_tokens) {
       record_unconfirmed_llm_usage(
         runtime,
@@ -775,6 +778,7 @@ fn model_price(runtime: types.Runtime, model: String) -> pricing.Price {
     pricing.Price(
       input_per_mtok: runtime.config.pricing.default.input_per_mtok,
       output_per_mtok: runtime.config.pricing.default.output_per_mtok,
+      cached_input_per_mtok: runtime.config.pricing.default.cached_input_per_mtok,
     ),
     model_prices(runtime.config.pricing.models),
   )
@@ -836,15 +840,23 @@ fn record_llm_usage(
   provider_name: String,
   model: String,
   prompt_tokens: Int,
+  cached_tokens: Int,
   completion_tokens: Int,
 ) -> Nil {
   let price = model_price(runtime, model)
-  let cost = pricing.cost_usd(price, prompt_tokens, completion_tokens)
+  let cost =
+    pricing.cost_usd_cached(
+      price,
+      prompt_tokens,
+      cached_tokens,
+      completion_tokens,
+    )
   let labels = [#("provider", provider_name), #("model", model)]
   record.count_by("llm_tokens_total", prompt_tokens, [
     #("kind", "prompt"),
     ..labels
   ])
+  record.count_by("llm_cached_tokens_total", cached_tokens, labels)
   record.count_by("llm_tokens_total", completion_tokens, [
     #("kind", "completion"),
     ..labels
@@ -856,12 +868,13 @@ fn record_llm_usage(
     labels,
   )
   case
-    ledger_actor.try_record_llm_usage_with_call_id(
+    ledger_actor.try_record_llm_call(
       live_ledger(runtime),
       principal_id,
       provider_name,
       model,
       prompt_tokens,
+      cached_tokens,
       completion_tokens,
       cost,
       call_id,
@@ -876,6 +889,7 @@ fn record_llm_usage(
         provider_name,
         model,
         prompt_tokens,
+        cached_tokens,
         completion_tokens,
         cost,
         0,
@@ -945,6 +959,7 @@ fn record_unconfirmed_llm_usage(
         provider_name,
         model,
         prompt_tokens,
+        0,
         completion_tokens,
         cost,
         0,
@@ -962,6 +977,7 @@ fn retry_llm_usage(
   provider_name: String,
   model: String,
   prompt_tokens: Int,
+  cached_tokens: Int,
   completion_tokens: Int,
   cost: Float,
   attempt: Int,
@@ -984,12 +1000,13 @@ fn retry_llm_usage(
         process.spawn_unlinked(fn() {
           process.sleep(delay)
           case
-            ledger_actor.try_record_llm_usage_with_call_id(
+            ledger_actor.try_record_llm_call(
               live_ledger(runtime),
               principal_id,
               provider_name,
               model,
               prompt_tokens,
+              cached_tokens,
               completion_tokens,
               cost,
               call_id,
@@ -1004,6 +1021,7 @@ fn retry_llm_usage(
                 provider_name,
                 model,
                 prompt_tokens,
+                cached_tokens,
                 completion_tokens,
                 cost,
                 attempt + 1,
@@ -1034,6 +1052,7 @@ fn model_prices(
       pricing.Price(
         input_per_mtok: price.input_per_mtok,
         output_per_mtok: price.output_per_mtok,
+        cached_input_per_mtok: price.cached_input_per_mtok,
       ),
     )
   })

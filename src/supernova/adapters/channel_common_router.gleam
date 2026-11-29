@@ -3235,21 +3235,25 @@ fn turn_messages(
                       Ok(offset) -> agenda_schedule.describe_now(now, offset)
                       Error(_) -> agenda_schedule.describe_now(now, 0) <> " UTC"
                     }
+                  // What changes every turn (the hour, the state) goes at
+                  // the end of the current message, so the system and the
+                  // history stay the same from one turn to the next and
+                  // the provider serves them from its cache (PRD-T, T-02).
                   let system =
                     prose
                     <> addenda_block
                     <> "\n\n"
                     <> agent_guidance(name)
                     <> memories_block
-                    <> "\n\n"
-                    <> now_line
-                    <> "\n"
-                    <> state_block
                     <> case lessons {
                       [] -> ""
                       _ -> "\n\n" <> string.join(lessons, "\n")
                     }
-                  [provider.system_message(system), ..base_messages]
+                  closed_turn_messages(
+                    system,
+                    turn_context_block(now_line, state_block),
+                    base_messages,
+                  )
                 }
                 None ->
                   prompt_assembly.prepare(
@@ -3321,6 +3325,45 @@ fn core_context_fallback(
     relationship_block: Some(relationship.prompt_block(relationship_state)),
     world_model_facts: "Sem fatos relevantes.",
   )
+}
+
+/// The messages of a turn in the closed group: the system, which does not
+/// change from one turn to the next, then the conversation, with what
+/// changes every turn (`turn_context`) at the end of the person's current
+/// message (PRD-T, T-02). The history keeps the message without it.
+pub fn closed_turn_messages(
+  system: String,
+  turn_context: String,
+  messages: List(provider.ChatMessage),
+) -> List(provider.ChatMessage) {
+  [provider.system_message(system), ..with_turn_context(messages, turn_context)]
+}
+
+/// The hour and the agent's state, marked as the system's, not the person's.
+pub fn turn_context_block(now_line: String, state_block: String) -> String {
+  "<contexto do sistema>\n"
+  <> "Isto não foi escrito pela pessoa: é o momento e o seu estado agora.\n"
+  <> now_line
+  <> "\n"
+  <> string.trim_end(state_block)
+  <> "\n</contexto do sistema>"
+}
+
+fn with_turn_context(
+  messages: List(provider.ChatMessage),
+  turn_context: String,
+) -> List(provider.ChatMessage) {
+  case list.reverse(messages) {
+    [last, ..before] if last.role == "user" ->
+      list.reverse([
+        provider.ChatMessage(
+          ..last,
+          content: last.content <> "\n\n" <> turn_context,
+        ),
+        ..before
+      ])
+    _ -> list.append(messages, [provider.user_message(turn_context)])
+  }
 }
 
 /// The conversation as the model receives it. A kept tool call becomes an

@@ -148,6 +148,7 @@ pub fn a_voice_note_is_read_before_the_turn_and_charged_test() {
           principal_id: "sim:dora",
           provider: "gemini",
           prompt_tokens: 513,
+          cached_tokens: 0,
           completion_tokens: 73,
           ..,
         ) -> True

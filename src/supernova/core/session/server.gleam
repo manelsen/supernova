@@ -287,9 +287,10 @@ fn add_messages(
   }
 }
 
-/// The last `limit` messages, opening with something the person said.
+/// The window in blocks (PRD-T, T-03), opening with something the person
+/// said.
 fn cut(history: List(ChatMessage), limit: Int) -> List(ChatMessage) {
-  history_store.trim(history, limit)
+  history_store.window(history, limit)
   |> list.drop_while(fn(message) { message.role != "user" })
 }
 

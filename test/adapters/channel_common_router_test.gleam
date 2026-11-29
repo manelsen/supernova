@@ -678,3 +678,49 @@ pub fn an_ungoverned_turn_is_refused_in_production_test() {
   })
   |> should.equal(Error(executor.MaxDepthExceeded(depth: 0)))
 }
+
+// PRD-T, T-02: the fixed part in the system, the changing part at the end.
+
+fn turn_at(
+  now_line: String,
+  state_block: String,
+) -> List(provider.ChatMessage) {
+  router.closed_turn_messages(
+    "núcleo e orientação",
+    router.turn_context_block(now_line, state_block),
+    [
+      provider.user_message("Oi"),
+      provider.assistant_message("Olá!"),
+      provider.user_message("Que horas são?"),
+    ],
+  )
+}
+
+pub fn the_system_does_not_change_with_the_hour_and_mood_test() {
+  let first = turn_at("Agora: sábado, 22:10", "Humor: calma")
+  let second = turn_at("Agora: sábado, 22:11", "Humor: animada")
+  let assert [system_1, ..] = first
+  let assert [system_2, ..] = second
+  system_1.role |> should.equal("system")
+  system_1 |> should.equal(system_2)
+  string.contains(system_1.content, "Agora:") |> should.be_false
+  string.contains(system_1.content, "Humor:") |> should.be_false
+}
+
+pub fn the_hour_and_mood_go_at_the_end_of_the_current_message_test() {
+  let messages = turn_at("Agora: sábado, 22:10", "Humor: calma")
+  let assert Ok(last) = list.last(messages)
+  last.role |> should.equal("user")
+  string.starts_with(last.content, "Que horas são?") |> should.be_true
+  string.contains(last.content, "Agora: sábado, 22:10") |> should.be_true
+  string.contains(last.content, "Humor: calma") |> should.be_true
+  string.contains(last.content, "<contexto do sistema>") |> should.be_true
+}
+
+pub fn the_history_keeps_no_context_block_test() {
+  let messages = turn_at("Agora: sábado, 22:10", "Humor: calma")
+  messages
+  |> list.filter(fn(m) { m.content == "Oi" || m.content == "Olá!" })
+  |> list.length
+  |> should.equal(2)
+}

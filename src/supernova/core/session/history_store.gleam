@@ -104,6 +104,18 @@ pub fn append(
   append_file(path(store, session_id), encode_lines(messages))
 }
 
+/// The window the model sees, cut in blocks (PRD-T, T-03): up to `limit`
+/// messages; past it, the last three quarters of the limit. Between two
+/// cuts the window only grows at the end, so its start, and every message
+/// in it, stays the same from one turn to the next and the provider serves
+/// them from its cache.
+pub fn window(messages: List(a), limit: Int) -> List(a) {
+  case list.length(messages) > limit {
+    True -> trim(messages, limit - limit / 4)
+    False -> messages
+  }
+}
+
 /// The last `limit` messages.
 pub fn trim(messages: List(a), limit: Int) -> List(a) {
   messages
