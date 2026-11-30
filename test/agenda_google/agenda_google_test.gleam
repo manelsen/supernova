@@ -45,6 +45,11 @@ pub fn the_address_is_taken_out_of_a_message_test() {
   texto |> string.contains("private-") |> should.be_false
   texto |> should.equal("minha agenda: " <> agenda_google.omitido <> " valeu")
   agenda_google.ocultar("nada aqui") |> should.equal("nada aqui")
+  // A malformed one may still hold the secret: taken out too.
+  agenda_google.ocultar(
+    "https://calendar.google.com/calendar/ical/x/private-abc/basic.icz",
+  )
+  |> should.equal(agenda_google.omitido)
 }
 
 pub fn the_address_is_kept_sealed_test() {
@@ -79,6 +84,11 @@ pub fn the_commands_test() {
   comando.parse("/desconectar agenda")
   |> should.equal(Some(comando.Desconectar))
   comando.parse("o que eu tenho amanhã?") |> should.equal(None)
+  // Pasted, but malformed: the code answers, not the model.
+  comando.parse(
+    "https://calendar.google.com/calendar/ical/x/private-abc/basic.icz",
+  )
+  |> should.equal(Some(comando.Explicar(errado: True)))
   comando.parse("/conectar google") |> should.equal(None)
 }
 

@@ -31,13 +31,18 @@ pub fn reconhecer(texto: String) -> Option(String) {
   |> option.from_result
 }
 
-/// The message with every such address taken out.
+/// A message with something that looks like the address, valid or not:
+/// a secret may be in it, so it is kept from the model too.
+pub fn parece_endereco(texto: String) -> Bool {
+  string.contains(texto, prefixo)
+}
+
+/// The message with every such address taken out, even a malformed one.
 pub fn ocultar(texto: String) -> String {
-  case reconhecer(texto) {
-    None -> texto
-    Some(_) ->
+  case parece_endereco(texto) {
+    False -> texto
+    True ->
       palavras(texto)
-      |> list.filter(endereco_valido)
       |> list.fold(texto, fn(acc, endereco) {
         string.replace(acc, endereco, omitido)
       })

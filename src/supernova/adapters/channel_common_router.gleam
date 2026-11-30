@@ -2766,10 +2766,14 @@ fn maybe_handle_agenda_google(
                   }
                 },
               )
-            agenda_google_comando.Guardar(_), _, _ -> {
+            agenda_google_comando.Guardar(_), Error(Nil), _ -> {
               let _ = delete()
               Some(agenda_google_comando.sem_cofre)
             }
+            agenda_google_comando.Guardar(_), Ok(_), None ->
+              Some(
+                "Não consegui guardar o endereço agora. Mande de novo daqui a pouco.",
+              )
           }
       }
     }

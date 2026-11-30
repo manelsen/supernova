@@ -33,7 +33,13 @@ pub fn parse(content: String) -> Option(Comando) {
     ["/conectar", "agenda", ..], None -> Some(Explicar(errado: True))
     ["/conectar"], _ | ["/desconectar"], _ -> Some(Explicar(errado: False))
     _, Some(endereco) -> Some(Guardar(endereco))
-    _, None -> None
+    // Something like the address, but not it: answered by the code, so a
+    // secret in it does not reach the model.
+    _, None ->
+      case agenda_google.parece_endereco(texto) {
+        True -> Some(Explicar(errado: True))
+        False -> None
+      }
   }
 }
 
