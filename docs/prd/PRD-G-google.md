@@ -1,11 +1,11 @@
 [PRD]
 # PRD G: a conta Google de cada pessoa, conectada sem senha e sem sair do computador dela
 
-> **Situação em 27/11/2026:** rascunho para o mantenedor. Nasceu da
-> homologação do sistema completo: a Belle pediu para a agente ler um Google
-> Doc dela e entrar na conta dela, e não havia caminho bom para isso.
-> As decisões da seção 4 estão em aberto e voltam ao mantenedor antes de
-> qualquer história.
+> **Situação em 30/11/2026:** a fase 1, a Agenda só para leitura pelo
+> endereço secreto iCal, está na seção 8 e foi executada. A conta Google
+> por OAuth (seções 1 a 7) está parada na D3, a verificação do app. Nasceu
+> da homologação do sistema completo: a Belle pediu para a agente ler um
+> Google Doc dela e entrar na conta dela, e não havia caminho bom para isso.
 >
 > **Depende de:** PRD-K (computador por pessoa, cofre, aprovação, túnel da
 > tela) e PRD-S (servidores MCP das sondas no computador), todos no master.
@@ -74,6 +74,20 @@ mensagem começa pelo essencial, e o link de autorização abre num toque.
 
 ## 4. Decisões em aberto (voltam ao mantenedor)
 
+Decididas pelo mantenedor em 30/11/2026: **D1 (b)**, o retorno web pelo
+túnel. O fluxo de dispositivo foi conferido e não serve: ele aceita só
+`openid`, `email`, `profile`, `drive.file`, `drive.appdata` e o YouTube,
+sem a Agenda nem a leitura do Drive. **D2**, `drive.readonly` e
+`calendar.events`. O Gmail e a escrita no Drive ficam de fora.
+
+**A D3 parou a OAuth.** Como cada instalação cria o próprio app no Google,
+os caminhos são: um app por instalação em modo Testing, com reconexão a
+cada 7 dias; um app central verificado, com a avaliação de segurança anual
+(CASA) por causa do `drive.readonly`; ou nenhum app. O mantenedor escolheu
+começar sem app, pelo endereço secreto iCal (seção 8). Os servidores MCP
+da comunidade (`workspace-mcp`, `google-workspace-mcp`) não mudam isso:
+eles também pedem um app OAuth próprio.
+
 - **D1. Como o token chega.**
   - (a) **Fluxo de dispositivo** (OAuth 2.0 para dispositivos com entrada
     limitada): a Supernova mostra um código e um link; não precisa de rota
@@ -135,3 +149,59 @@ mensagem começa pelo essencial, e o link de autorização abre num toque.
 
 Gmail; contas Microsoft e Apple; compartilhar arquivos com terceiros; a
 correção do caminho do `mcp_servers` (PR própria).
+
+## 8. Fase 1: a Agenda pelo endereço secreto iCal
+
+Decidida pelo mantenedor em 30/11/2026 ("vai pelo iCal por enquanto").
+Cada agenda do Google tem um "endereço secreto no formato iCal", em
+Configurações, Integrar agenda. Quem tem o endereço lê a agenda, sem
+OAuth, sem app e sem expiração. Os limites: só leitura, só a Agenda (o
+Drive fica de fora) e só no navegador (o aplicativo do celular não mostra
+o endereço).
+
+**O que a pessoa vive.**
+
+1. Ela diz `/conectar agenda`, e o bot explica onde está o endereço.
+2. Ela cola o endereço na conversa privada, com ou sem o comando. O código
+   guarda o endereço, apaga a mensagem e confirma. O modelo não vê nada
+   disso.
+3. Depois, "o que eu tenho amanhã?" funciona: a agente chama a ferramenta
+   `agenda_google`, que lê os eventos de 1 a 31 dias no horário local.
+4. `/desconectar agenda` esquece o endereço e lembra de redefini-lo no
+   Google. `/esquecer` também o apaga.
+5. Colado num grupo, o endereço não é guardado. A mensagem é apagada, e o
+   bot pede que a pessoa o redefina e mande o novo no privado.
+
+**Invariantes, cada uma com teste.**
+
+- **G1-I1.** O endereço só fica no disco selado com a `SUPERNOVA_COFRE_KEY`.
+  Ele não aparece no prompt, no histórico nem na caixa de entrada
+  (`test/e2e/agenda_google_e2e_test.gleam`).
+- **G1-I2.** Uma pessoa só lê a própria agenda: a ferramenta recebe a
+  pessoa do gateway de syscalls, como a `agenda`.
+- **G1-I3.** O endereço nunca volta ao modelo na resposta da ferramenta.
+
+**Escolhas do executor, para o mantenedor vetar.**
+
+1. **A Supernova baixa a agenda, não o computador da pessoa.** A promessa 2
+   da OAuth (o acesso mora no computador) fica para a OAuth. Aqui, o
+   endereço só lê, e o computador pode estar desligado (sem gVisor). O
+   download usa o mesmo caminho do `web_fetch`, com a proteção contra
+   endereços internos, e só aceita endereços
+   `https://calendar.google.com/calendar/ical/.../basic.ics`.
+2. **O endereço fica num arquivo próprio**, `<self>/agenda_google.json`,
+   selado com a chave do cofre, e não como uma "senha" do `/senha`, para
+   não aparecer na lista de senhas.
+3. **Os comandos são `/conectar agenda` e `/desconectar agenda`.** O
+   `/agenda` já é a agenda de tarefas. O `/conectar google` fica livre para
+   a OAuth.
+4. **O endereço não é testado ao ser guardado.** A primeira leitura diz se
+   ele vale. Assim o roteador não espera a rede.
+5. **O que o leitor de iCal entende:** eventos simples, de dia inteiro e
+   com fuso; repetições diárias, semanais, mensais (por dia do mês ou "2ª
+   terça") e anuais, com intervalo, contagem, data final, exceções e
+   ocorrências remarcadas ou canceladas. Fusos fora da tabela da instância
+   usam o deslocamento padrão do próprio arquivo, sem horário de verão.
+6. **A ferramenta entra nas conversas que a agente começa** (PRD-Q), porque
+   só lê, como a `agenda` em `list`.
+7. **Limites:** até 8 MB de agenda e até 100 eventos por resposta.
