@@ -40,6 +40,7 @@ pub fn known_tool_names() -> List(String) {
     "git_inspect",
     "file_system",
     "agenda",
+    "agenda_google",
     "buscar_conversa",
     "lembrar",
     "permissoes",

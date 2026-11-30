@@ -38,6 +38,7 @@ import supernova/core/tool_runner
 import supernova/core/workspace_policy/actor as policy_actor
 import supernova/core/workspace_policy/types as policy_types
 import supernova/tools/agenda
+import supernova/tools/agenda_google
 import supernova/tools/buscar_conversa
 import supernova/tools/computador
 import supernova/tools/file_system
@@ -449,6 +450,9 @@ fn claimed_executor(
     }
     "agenda", _ -> fn(_name, args) {
       agenda.execute(reservation.principal_id, args)
+    }
+    "agenda_google", _ -> fn(_name, args) {
+      agenda_google.execute(reservation.principal_id, args)
     }
     "buscar_conversa", _ -> fn(_name, args) {
       buscar_conversa.execute(reservation.principal_id, args)

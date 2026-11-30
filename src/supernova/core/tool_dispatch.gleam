@@ -15,6 +15,7 @@ import supernova/self/tasks
 import supernova/sondas/ferramenta as sonda_ferramenta
 import supernova/stress/fake_tools
 import supernova/tools/agenda
+import supernova/tools/agenda_google
 import supernova/tools/buscar_conversa
 import supernova/tools/canvas
 import supernova/tools/computador
@@ -33,6 +34,11 @@ import supernova/tools/web
 pub fn builtin_tools() -> List(provider.ToolDefinition) {
   let computer = case computador.configured() {
     True -> [computador.tool()]
+    False -> []
+  }
+  // The person's Google Calendar, read only (PRD-G, fase 1).
+  let calendar = case agenda_google.configured() {
+    True -> [agenda_google.tool()]
     False -> []
   }
   let memory = case lembrar.configured() {
@@ -61,7 +67,14 @@ pub fn builtin_tools() -> List(provider.ToolDefinition) {
     permissoes.tool(),
     proativa.tool(),
     buscar_conversa.tool(),
-    ..list.flatten([memory, computer, background, probes, fake_tools.tools()])
+    ..list.flatten([
+      calendar,
+      memory,
+      computer,
+      background,
+      probes,
+      fake_tools.tools(),
+    ])
   ]
 }
 
@@ -94,6 +107,7 @@ fn execute_named(name: String, args_json: String) -> Result(String, String) {
     // The agenda belongs to a person: only the syscall gateway, which knows
     // the caller, runs it (see claimed_executor).
     "agenda" -> Error("agenda needs the caller's identity")
+    "agenda_google" -> Error("agenda_google needs the caller's identity")
     "buscar_conversa" -> Error("buscar_conversa needs the caller's identity")
     "lembrar" -> Error("lembrar needs the caller's identity")
     "permissoes" -> Error("permissoes needs the caller's identity")
