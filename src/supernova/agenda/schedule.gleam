@@ -323,7 +323,8 @@ fn day_matches(schedule: Schedule, days_since_epoch: Int) -> Bool {
 // Calendar (proleptic Gregorian, days since 1970-01-01)
 // ---------------------------------------------------------------------------
 
-fn days_from_civil(year: Int, month: Int, day: Int) -> Int {
+/// Days since 1970-01-01 for a proleptic Gregorian date.
+pub fn days_from_civil(year: Int, month: Int, day: Int) -> Int {
   let y = case month <= 2 {
     True -> year - 1
     False -> year
@@ -336,7 +337,8 @@ fn days_from_civil(year: Int, month: Int, day: Int) -> Int {
   era * 146_097 + doe - 719_468
 }
 
-fn civil_from_days(days: Int) -> #(Int, Int, Int) {
+/// The proleptic Gregorian date of a day count since 1970-01-01.
+pub fn civil_from_days(days: Int) -> #(Int, Int, Int) {
   let z = days + 719_468
   let era = floor_div(z, 146_097)
   let doe = z - era * 146_097
