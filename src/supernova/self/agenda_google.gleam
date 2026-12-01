@@ -14,7 +14,12 @@ import gleam/result
 import gleam/string
 import supernova/core/agent_identity
 
+/// The address, with its scheme.
 const prefixo = "https://calendar.google.com/calendar/ical/"
+
+/// What marks the address anywhere in a message, with or without a scheme
+/// and glued to whatever comes before it.
+const marca = "calendar.google.com/calendar/ical/"
 
 /// What is kept in a message instead of the address.
 pub const omitido = "[endereço da agenda omitido]"
@@ -26,7 +31,8 @@ pub fn path(data_dir: String, principal: String) -> String {
 /// The first Google Calendar iCal address in a message, if any:
 /// `https://calendar.google.com/calendar/ical/<agenda>/<private-...|public>/basic.ics`.
 pub fn reconhecer(texto: String) -> Option(String) {
-  palavras(texto)
+  candidatos(texto)
+  |> list.map(fn(c) { "https://" <> c })
   |> list.find(endereco_valido)
   |> option.from_result
 }
@@ -34,39 +40,75 @@ pub fn reconhecer(texto: String) -> Option(String) {
 /// A message with something that looks like the address, valid or not:
 /// a secret may be in it, so it is kept from the model too.
 pub fn parece_endereco(texto: String) -> Bool {
-  string.contains(texto, prefixo)
+  string.contains(texto, marca)
 }
 
-/// The message with every such address taken out, even a malformed one.
+/// The message with every such address taken out, even a malformed one,
+/// wherever it starts: the same scan as `parece_endereco`, so whatever
+/// is detected is also removed.
 pub fn ocultar(texto: String) -> String {
-  case parece_endereco(texto) {
-    False -> texto
-    True ->
-      palavras(texto)
-      |> list.fold(texto, fn(acc, endereco) {
-        string.replace(acc, endereco, omitido)
+  case string.split(texto, marca) {
+    [] | [_] -> texto
+    [antes, ..partes] ->
+      list.fold(partes, sem_esquema(antes), fn(acc, parte) {
+        let #(_, depois) = corta(parte)
+        acc <> omitido <> sem_esquema(depois)
       })
   }
 }
 
-fn palavras(texto: String) -> List(String) {
-  texto
-  |> string.replace("\n", " ")
-  |> string.replace("\t", " ")
-  |> string.replace("<", " ")
-  |> string.replace(">", " ")
-  |> string.replace("(", " ")
-  |> string.replace(")", " ")
-  |> string.replace("\"", " ")
-  |> string.split(" ")
-  |> list.filter(fn(p) { string.starts_with(p, prefixo) })
-  |> list.map(fn(p) {
-    // Trailing punctuation from the sentence around it.
-    case string.split_once(p, "basic.ics") {
-      Ok(#(antes, _)) -> antes <> "basic.ics"
-      Error(Nil) -> p
-    }
-  })
+/// Each address in a message, from the mark to its end, without scheme.
+fn candidatos(texto: String) -> List(String) {
+  case string.split(texto, marca) {
+    [] | [_] -> []
+    [_, ..partes] ->
+      list.map(partes, fn(parte) {
+        let #(endereco, _) = corta(parte)
+        marca <> endereco
+      })
+  }
+}
+
+/// What follows the mark: the rest of the address, then the rest of the
+/// message. The address ends after `basic.ics` or at the first character
+/// that cannot be in it.
+fn corta(parte: String) -> #(String, String) {
+  corta_loop(string.to_graphemes(parte), [])
+}
+
+fn corta_loop(resto: List(String), dentro: List(String)) -> #(String, String) {
+  case resto {
+    [] -> #(string.concat(list.reverse(dentro)), "")
+    ["b", "a", "s", "i", "c", ".", "i", "c", "s", ..depois] -> #(
+      string.concat(list.reverse(["basic.ics", ..dentro])),
+      string.concat(depois),
+    )
+    [c, ..depois] ->
+      case fim_do_endereco(c) {
+        True -> #(string.concat(list.reverse(dentro)), string.concat(resto))
+        False -> corta_loop(depois, [c, ..dentro])
+      }
+  }
+}
+
+fn fim_do_endereco(c: String) -> Bool {
+  string.trim(c) == ""
+  || list.contains(
+    [
+      " ", "\u{00A0}", "\u{2007}", "\u{202F}", "\"", "'", "`", "<", ">", "(",
+      ")", "[", "]", "{", "}", "|",
+    ],
+    c,
+  )
+}
+
+/// A scheme left right before the mark goes with the address.
+fn sem_esquema(texto: String) -> String {
+  case string.ends_with(texto, "https://"), string.ends_with(texto, "http://") {
+    True, _ -> string.drop_end(texto, string.length("https://"))
+    _, True -> string.drop_end(texto, string.length("http://"))
+    _, _ -> texto
+  }
 }
 
 fn endereco_valido(endereco: String) -> Bool {
