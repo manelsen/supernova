@@ -71,7 +71,9 @@ pub fn the_address_is_taken_out_of_a_message_test() {
   // Whatever is detected is taken out.
   let colado = "minha agenda:" <> endereco
   agenda_google.parece_endereco(colado) |> should.be_true
-  agenda_google.ocultar(colado) |> string.contains("private-") |> should.be_false
+  agenda_google.ocultar(colado)
+  |> string.contains("private-")
+  |> should.be_false
 }
 
 pub fn the_address_is_recognised_glued_test() {
