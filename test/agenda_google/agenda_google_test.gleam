@@ -50,6 +50,39 @@ pub fn the_address_is_taken_out_of_a_message_test() {
     "https://calendar.google.com/calendar/ical/x/private-abc/basic.icz",
   )
   |> should.equal(agenda_google.omitido)
+  // Glued to what comes before it, quoted, or without a scheme: still out.
+  agenda_google.ocultar("agenda:" <> endereco <> " ok")
+  |> should.equal("agenda:" <> agenda_google.omitido <> " ok")
+  agenda_google.ocultar("'" <> endereco <> "'")
+  |> should.equal("'" <> agenda_google.omitido <> "'")
+  agenda_google.ocultar("`" <> endereco <> "`")
+  |> should.equal("`" <> agenda_google.omitido <> "`")
+  agenda_google.ocultar("[" <> endereco <> "]")
+  |> should.equal("[" <> agenda_google.omitido <> "]")
+  agenda_google.ocultar("aqui:\u{00A0}" <> endereco)
+  |> should.equal("aqui:\u{00A0}" <> agenda_google.omitido)
+  agenda_google.ocultar(string.drop_start(endereco, string.length("https://")))
+  |> should.equal(agenda_google.omitido)
+  agenda_google.ocultar("http://" <> string.drop_start(endereco, 8))
+  |> should.equal(agenda_google.omitido)
+  // Two in one message, and a query string after one.
+  agenda_google.ocultar(endereco <> "?x=1 e " <> endereco)
+  |> should.equal(agenda_google.omitido <> "?x=1 e " <> agenda_google.omitido)
+  // Whatever is detected is taken out.
+  let colado = "minha agenda:" <> endereco
+  agenda_google.parece_endereco(colado) |> should.be_true
+  agenda_google.ocultar(colado) |> string.contains("private-") |> should.be_false
+}
+
+pub fn the_address_is_recognised_glued_test() {
+  agenda_google.reconhecer("agenda:" <> endereco)
+  |> should.equal(Some(endereco))
+  agenda_google.reconhecer("'" <> endereco <> "'")
+  |> should.equal(Some(endereco))
+  agenda_google.reconhecer(string.drop_start(endereco, 8))
+  |> should.equal(Some(endereco))
+  comando.parse("minha agenda:" <> endereco)
+  |> should.equal(Some(comando.Guardar(endereco)))
 }
 
 pub fn the_address_is_kept_sealed_test() {

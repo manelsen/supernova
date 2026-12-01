@@ -2727,8 +2727,14 @@ fn maybe_handle_agenda_google(
         apagar_mensagem.apagar(msg.channel, msg.channel_id, msg.id)
         |> result.is_ok
       }
+      // Malformed but address-like: it may still hold the secret.
+      let parece = agenda_google.parece_endereco(msg.content)
       case private, command {
         False, agenda_google_comando.Guardar(_) -> {
+          let _ = delete()
+          Some(agenda_google_comando.so_no_privado)
+        }
+        False, _ if parece -> {
           let _ = delete()
           Some(agenda_google_comando.so_no_privado)
         }
