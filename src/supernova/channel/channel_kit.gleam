@@ -14,6 +14,8 @@ import supernova/adapters/telegram
 import supernova/channel/catalog
 import supernova/channel/chat_lanes
 import supernova/channel/chunking
+import supernova/channel/coalescer
+import supernova/channel/coalescer/pure as coalescer_pure
 import supernova/channel/inbox
 import supernova/channel/media_reading
 import supernova/channel/port
@@ -220,6 +222,122 @@ fn admit(inbound: port.ChannelInbound) -> Bool {
   }
 }
 
+/// Like `dispatch_inbound`, for a message a person sent through a channel:
+/// text sent in a burst (a long paste the client split, or several quick
+/// messages) becomes one turn (PRD-R). Each part enters the inbox when it
+/// arrives; the turn runs once no new part came for a short wait, and its
+/// end clears every part. A message that does not join (a command, media,
+/// an interaction) releases the waiting burst first and then goes as usual.
+/// What the core produces itself (the agenda, a recovered message) keeps
+/// `dispatch_inbound`: it is not a person typing.
+pub fn dispatch_inbound_coalesced(
+  handler: port.ChannelHandler,
+  send_fn: fn(port.ChannelReply) -> Result(Nil, port.ChannelError),
+  stream_send_fn: StreamSendFn,
+  inbound: port.ChannelInbound,
+  registry_id: String,
+  turn_hard_timeout_ms: Int,
+) -> Nil {
+  dispatch_inbound_coalesced_with(
+    coalescer.settings(),
+    handler,
+    send_fn,
+    stream_send_fn,
+    inbound,
+    registry_id,
+    turn_hard_timeout_ms,
+  )
+}
+
+/// `dispatch_inbound_coalesced` with explicit waits (tests).
+pub fn dispatch_inbound_coalesced_with(
+  settings: coalescer_pure.Settings,
+  handler: port.ChannelHandler,
+  send_fn: fn(port.ChannelReply) -> Result(Nil, port.ChannelError),
+  stream_send_fn: StreamSendFn,
+  inbound: port.ChannelInbound,
+  registry_id: String,
+  turn_hard_timeout_ms: Int,
+) -> Nil {
+  let key = chat_lanes.key_for_registry(registry_id, inbound)
+  case inbound {
+    port.InboundMessage(message) ->
+      case coalescer_pure.joins(message) {
+        True ->
+          case admit(inbound) {
+            // The channel delivered this part before: it is already in
+            // the burst, or was answered.
+            False -> Nil
+            True ->
+              coalescer.add(key, message, settings, fn(merged, parts) {
+                release_burst(
+                  handler,
+                  send_fn,
+                  stream_send_fn,
+                  merged,
+                  parts,
+                  registry_id,
+                  turn_hard_timeout_ms,
+                )
+              })
+          }
+        False -> {
+          coalescer.flush_now(key)
+          dispatch_inbound(
+            handler,
+            send_fn,
+            stream_send_fn,
+            inbound,
+            registry_id,
+            turn_hard_timeout_ms,
+          )
+        }
+      }
+    port.InboundInteraction(_) -> {
+      coalescer.flush_now(key)
+      dispatch_inbound(
+        handler,
+        send_fn,
+        stream_send_fn,
+        inbound,
+        registry_id,
+        turn_hard_timeout_ms,
+      )
+    }
+  }
+}
+
+/// A burst whose wait ended goes to its lane as one message; its parts are
+/// already in the inbox.
+fn release_burst(
+  handler: port.ChannelHandler,
+  send_fn: fn(port.ChannelReply) -> Result(Nil, port.ChannelError),
+  stream_send_fn: StreamSendFn,
+  merged: port.ChannelMessage,
+  parts: List(port.ChannelMessage),
+  registry_id: String,
+  turn_hard_timeout_ms: Int,
+) -> Nil {
+  case parts {
+    [_, _, ..] ->
+      record.count("channel_bursts_joined_total", [
+        #("channel", merged.channel),
+      ])
+    _ -> Nil
+  }
+  let _ =
+    dispatch_admitted_finishing(
+      handler,
+      send_fn,
+      stream_send_fn,
+      port.InboundMessage(merged),
+      registry_id,
+      turn_hard_timeout_ms,
+      fn() { list.each(parts, fn(part) { finish(port.InboundMessage(part)) }) },
+    )
+  Nil
+}
+
 /// The turn of a message ended, answered or not: it leaves the inbox.
 fn finish(inbound: port.ChannelInbound) -> Nil {
   case inbound, inbox.global() {
@@ -236,6 +354,28 @@ fn dispatch_admitted(
   inbound: port.ChannelInbound,
   registry_id: String,
   turn_hard_timeout_ms: Int,
+) -> Dispatched {
+  dispatch_admitted_finishing(
+    handler,
+    send_fn,
+    stream_send_fn,
+    inbound,
+    registry_id,
+    turn_hard_timeout_ms,
+    fn() { finish(inbound) },
+  )
+}
+
+/// Like `dispatch_admitted`, with what to clear from the inbox when the
+/// turn ends: a burst clears every part, not only the message of the turn.
+fn dispatch_admitted_finishing(
+  handler: port.ChannelHandler,
+  send_fn: fn(port.ChannelReply) -> Result(Nil, port.ChannelError),
+  stream_send_fn: StreamSendFn,
+  inbound: port.ChannelInbound,
+  registry_id: String,
+  turn_hard_timeout_ms: Int,
+  on_finish: fn() -> Nil,
 ) -> Dispatched {
   let key = chat_lanes.key_for_registry(registry_id, inbound)
   let #(channel, kind) = case inbound {
@@ -259,7 +399,7 @@ fn dispatch_admitted(
         key,
         turn_hard_timeout_ms,
       )
-      finish(inbound)
+      on_finish()
     })
   }
   case submit() {
