@@ -12,6 +12,7 @@ import supernova/adapters/model_picker
 import supernova/adapters/telegram
 import supernova/channel/channel_kit
 import supernova/channel/chunking
+import supernova/channel/coalescer/pure as coalescer_pure
 import supernova/channel/health as channel_health
 import supernova/channel/inbound_media
 import supernova/channel/port
@@ -185,6 +186,7 @@ fn start_telegram_worker(
               hooks.leave_recheck_ms,
               hooks.registry_id,
               hooks.turn_hard_timeout_ms,
+              hooks.bursts,
             )
           })
           process.send(ingress_done, Nil)
@@ -203,6 +205,7 @@ fn start_telegram_worker(
               hooks.leave_recheck_ms,
               hooks.registry_id,
               hooks.turn_hard_timeout_ms,
+              hooks.bursts,
             )
           })
 
@@ -222,6 +225,7 @@ fn start_telegram_worker(
                   hooks.leave_recheck_ms,
                   hooks.registry_id,
                   hooks.turn_hard_timeout_ms,
+                  hooks.bursts,
                 )
               },
             )
@@ -267,6 +271,7 @@ fn dispatch_telegram_update(
   leave_recheck_ms: Int,
   registry_id: String,
   turn_hard_timeout_ms: Int,
+  bursts: Option(coalescer_pure.Settings),
 ) -> Nil {
   case update.my_chat_member {
     Some(member) ->
@@ -282,7 +287,10 @@ fn dispatch_telegram_update(
   case telegram_update_to_inbound(update) {
     Ok(inbound) -> {
       let inbound = with_media(telegram_config, update, inbound)
-      channel_kit.dispatch_inbound(
+      // A burst (a long paste the client split in 4096-character parts)
+      // becomes one turn (PRD-R).
+      channel_kit.dispatch_inbound_bursting(
+        bursts,
         handler,
         send_fn,
         stream_send_fn,

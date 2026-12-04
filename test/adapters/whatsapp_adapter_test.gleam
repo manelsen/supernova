@@ -466,7 +466,10 @@ pub fn start_adapter_send_invalid_bridge_url_returns_error_test() {
         allow_groups: False,
       ),
       fn(_, _) { Error(port.Ignored("not used")) },
-      channel_kit.no_start_hooks(),
+      channel_kit.StartHooks(
+        ..channel_kit.no_start_hooks(),
+        bursts: option.None,
+      ),
       fn(_) { Nil },
     )
 

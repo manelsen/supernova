@@ -70,6 +70,7 @@ pub fn an_abandoned_turn_stops_its_tool_calls_test() {
         discord_router.direct_handler(session_sup, support.mock_config()),
         channel_kit.StartHooks(
           ..channel_kit.no_start_hooks(),
+          bursts: None,
           discord_events: [
             support.discord_message_event("[mock-trava] oi", "456"),
           ],

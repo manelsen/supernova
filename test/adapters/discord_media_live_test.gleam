@@ -7,6 +7,7 @@ import e2e/e2e_support as support
 import exception
 import gleam/erlang/process
 import gleam/int
+import gleam/option.{None}
 import gleam/string
 import gleeunit/should
 import supernova/channel/channel_kit
@@ -43,6 +44,7 @@ fn start(
       },
       channel_kit.StartHooks(
         ..channel_kit.no_start_hooks(),
+        bursts: None,
         discord_gateway: channel_kit.DiscordGatewayAt(
           gateway_url: fake.url,
           api_url: api.base_url,
