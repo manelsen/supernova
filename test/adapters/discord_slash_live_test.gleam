@@ -46,6 +46,7 @@ fn start(
       ignore_all(),
       channel_kit.StartHooks(
         ..channel_kit.no_start_hooks(),
+        bursts: None,
         discord_gateway: channel_kit.DiscordGatewayAt(
           gateway_url: fake.url,
           api_url: api.base_url,

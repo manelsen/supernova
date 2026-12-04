@@ -40,11 +40,11 @@ fn start(
       support.telegram_handler(support.mock_config()),
       channel_kit.StartHooks(
         ..channel_kit.no_start_hooks(),
+        bursts: None,
         telegram_updates: updates,
         disable_telegram_polling: True,
         leave_retry_ms: retry_ms,
         leave_recheck_ms: recheck_ms,
-        bursts: None,
       ),
     )
   channels

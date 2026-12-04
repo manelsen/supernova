@@ -282,6 +282,7 @@ pub fn a_reply_that_fails_is_counted_test() {
       },
       channel_kit.StartHooks(
         ..channel_kit.no_start_hooks(),
+        bursts: option.None,
         disable_telegram_polling: True,
       ),
     )

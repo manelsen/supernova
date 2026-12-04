@@ -159,6 +159,7 @@ fn live_registry_with_keepalive(
       fn(_, _) { Error(port.Ignored("test")) },
       channel_kit.StartHooks(
         ..channel_kit.no_start_hooks(),
+        bursts: None,
         disable_telegram_polling: True,
         typing_keepalive_ms: keepalive_ms,
       ),
@@ -337,6 +338,7 @@ pub fn cleartext_base_url_keeps_telegram_from_starting_test() {
       fn(_, _) { Error(port.Ignored("test")) },
       channel_kit.StartHooks(
         ..channel_kit.no_start_hooks(),
+        bursts: None,
         disable_telegram_polling: True,
       ),
     )
