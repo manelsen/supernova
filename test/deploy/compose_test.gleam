@@ -134,7 +134,7 @@ pub fn the_image_leaves_the_secrets_out_test() {
   let lines = string.split(ignore, "\n") |> list.map(string.trim)
   [
     ".env", "supernova.yaml", "cloudflared/credentials.json", "*.pem", "*.key",
-    "data", "workspaces",
+    "**/erl_crash.dump", "data", "workspaces",
   ]
   |> list.filter(fn(entry) { !list.contains(lines, entry) })
   |> should.equal([])
