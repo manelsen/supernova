@@ -1,7 +1,7 @@
 [PRD]
 # PRD-R: uma rajada de mensagens, um turno
 
-> **Situação em 04/12/2026:** proposta. Decisão do mantenedor (04/12): juntar na fila do chat, depois do inbox (opção B), e não no adaptador do Telegram.
+> **Situação em 04/12/2026:** R-01 a R-04 executadas na branch `feat/coalescencia-rajadas` ([relatório](../relatorios/PRD-R.md)); falta o piloto (R-05). Decisão do mantenedor (04/12): juntar na fila do chat, depois do inbox (opção B), e não no adaptador do Telegram.
 
 > **Executor:** leia o documento inteiro antes de começar. Execute as histórias **na ordem**, com TDD e um commit por história.
 
@@ -30,13 +30,13 @@ O Telegram não garante que os pedaços cheguem no mesmo `getUpdates`, então ju
 - **A mensagem do turno:** a última parte, com `content` = os textos das partes unidos por `\n`, e o `reply_to_id` da primeira parte.
 - **Inbox:** cada parte é gravada ao chegar, como hoje (a segunda entrega de uma parte continua descartada). Ao fim do turno, **todas** as partes saem do inbox.
 - **Recusa e parada:** a rajada juntada passa por `dispatch_admitted` como uma mensagem só: `Rejected` tenta de novo do mesmo jeito; `Draining` deixa todas as partes pendentes no inbox, para serem respondidas depois do restart.
-- **Quem junta:** os adaptadores de pessoa (Telegram, WhatsApp, Discord, Slack, Matrix) passam a chamar `channel_kit.dispatch_inbound_coalesced`. `dispatch_inbound` continua como é: o canal simulado, a agenda (`registry.inject`) e a recuperação (`dispatch_recovered`) não juntam.
+- **Quem junta:** os adaptadores de pessoa com entrada real (Telegram, WhatsApp, Discord) passam a chamar `channel_kit.dispatch_inbound_bursting`, com as esperas de `StartHooks.bursts`. Em produção (`no_start_hooks`) são as padrão; os testes que montam os próprios hooks passam `None` e têm um turno por mensagem, como antes. Slack e Matrix só recebem pelos hooks de teste e não mudam. `dispatch_inbound` continua como é: o canal simulado, a agenda (`registry.inject`) e a recuperação (`dispatch_recovered`) não juntam.
 
 ## 3. Fora de escopo
 
 - Juntar as partes recuperadas do inbox depois de um restart: elas são respondidas uma a uma, como hoje.
 - Juntar mídia ou mensagens encaminhadas.
-- Configurar as esperas pelo `supernova.yaml`: ficam em constantes, com um `configure` para os testes.
+- Configurar as esperas pelo `supernova.yaml`: ficam em `coalescer/pure.default_settings`, e os testes as passam pelos hooks.
 
 ## 4. Quality gates
 
@@ -76,13 +76,13 @@ Testes em `test/channel/coalescer_test.gleam`, com esperas de poucos milissegund
 
 ### R-03: `dispatch_inbound_coalesced`
 
-Em `channel_kit`: admite cada parte no inbox; se junta, entrega ao coalescer com um `flush` que chama `dispatch_admitted` com a mensagem juntada e um `finish` que tira **todas** as partes do inbox; se não junta, `flush_now` da chave e o caminho de hoje.
+Em `channel_kit` (`dispatch_inbound_coalesced_with`): admite cada parte no inbox; se junta, entrega ao coalescer com um `flush` que chama `dispatch_admitted` com a mensagem juntada e um `finish` que tira **todas** as partes do inbox; se não junta, `flush_now` da chave e o caminho de hoje.
 
 Testes em `test/channel/inbox_test.gleam` (ou um arquivo novo ao lado): três partes viram um turno só, com os textos em ordem; um comando no meio solta a rajada antes dele; duas pessoas no mesmo chat não se juntam; ao fim, nada da rajada fica pendente no inbox.
 
 ### R-04: os adaptadores
 
-Telegram, WhatsApp, Discord, Slack e Matrix passam a chamar `dispatch_inbound_coalesced` para mensagens de pessoa. Atualizar `docs/PENDENCIAS.md` (item na seção 0.3 e na 3.2) e o relatório em `docs/relatorios/PRD-R.md`.
+`StartHooks` ganha `bursts: Option(coalescer_pure.Settings)`: `Some(default_settings())` em `no_start_hooks`, `None` nos hooks montados pelos testes. Telegram (polling e updates dos hooks), WhatsApp e Discord (mensagens e interações) passam a chamar `dispatch_inbound_bursting(hooks.bursts, ...)`. Atualizar `docs/PENDENCIAS.md` (item na seção 0.3 e na 3.2) e o relatório em `docs/relatorios/PRD-R.md`.
 
 ### R-05: piloto
 

@@ -278,6 +278,7 @@ fn test_hooks(
     leave_group: None,
     leave_retry_ms: [5000, 30_000, 120_000],
     leave_recheck_ms: 30_000,
+    bursts: None,
   )
 }
 
@@ -300,6 +301,7 @@ fn test_hooks_with_slack_inbound(
     leave_group: None,
     leave_retry_ms: [5000, 30_000, 120_000],
     leave_recheck_ms: 30_000,
+    bursts: None,
   )
 }
 
@@ -322,6 +324,7 @@ fn test_hooks_with_matrix_inbound(
     leave_group: None,
     leave_retry_ms: [5000, 30_000, 120_000],
     leave_recheck_ms: 30_000,
+    bursts: None,
   )
 }
 
@@ -359,6 +362,7 @@ fn test_hooks_with_recorder_and_keepalive(
     leave_group: None,
     leave_retry_ms: [5000, 30_000, 120_000],
     leave_recheck_ms: 30_000,
+    bursts: None,
   )
 }
 
@@ -1814,6 +1818,7 @@ pub fn slack_inbound_event_dispatched_to_handler_test() {
         leave_group: None,
         leave_retry_ms: [5000, 30_000, 120_000],
         leave_recheck_ms: 30_000,
+        bursts: None,
       ),
     )
 
@@ -1974,6 +1979,7 @@ pub fn matrix_inbound_event_dispatched_to_handler_test() {
         leave_group: None,
         leave_retry_ms: [5000, 30_000, 120_000],
         leave_recheck_ms: 30_000,
+        bursts: None,
       ),
     )
 
@@ -2750,6 +2756,7 @@ fn test_hooks_with_timeouts(
     leave_group: None,
     leave_retry_ms: [5000, 30_000, 120_000],
     leave_recheck_ms: 30_000,
+    bursts: None,
   )
 }
 

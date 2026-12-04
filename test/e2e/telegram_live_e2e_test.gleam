@@ -44,6 +44,7 @@ fn start(
         disable_telegram_polling: True,
         leave_retry_ms: retry_ms,
         leave_recheck_ms: recheck_ms,
+        bursts: None,
       ),
     )
   channels

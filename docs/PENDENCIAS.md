@@ -57,6 +57,7 @@ Atualizado em 25/11/2026. Esta é a única lista em ordem. Uma PRD nova entra aq
 - **Exportação OTLP dos spans** ([3.4](#34-observabilidade-e-desempenho)).
 - **Defeitos de canal:** `StartHooks` por canal ([3.2](#32-canais)).
 - **Discord:** `/voz` (precisa de um codificador Opus, junto com o `/voz` do Telegram).
+- **[PRD-R](prd/PRD-R-rajadas.md): uma rajada de mensagens, um turno.** R-01 a R-04 na branch `feat/coalescencia-rajadas`; falta o piloto (R-05): colar no Telegram um texto de cerca de 10 mil caracteres.
 
 ### 0.4 Sem data
 

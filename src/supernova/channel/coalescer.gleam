@@ -4,7 +4,6 @@
 //// `coalescer/pure`; aqui fica o processo, que vive em
 //// `supernova_coalescer_ffi`, ao lado das filas por chat.
 
-import gleam/option.{type Option, None, Some}
 import supernova/channel/coalescer/pure
 import supernova/channel/port
 
@@ -52,29 +51,4 @@ pub fn add(
 /// Solta já a rajada da chave, se houver; volta depois de soltá-la.
 pub fn flush_now(key: String) -> Nil {
   flush_now_ffi(key)
-}
-
-const settings_key = "supernova_coalescer_settings"
-
-@external(erlang, "supernova_global_ffi", "global_put")
-fn put(key: String, settings: Option(pure.Settings)) -> Nil
-
-@external(erlang, "supernova_tool_limits_ffi", "get")
-fn get(key: String) -> Result(Option(pure.Settings), Nil)
-
-/// As esperas que os canais usam (testes).
-pub fn configure(settings: pure.Settings) -> Nil {
-  put(settings_key, Some(settings))
-}
-
-/// Volta às esperas padrão.
-pub fn reset() -> Nil {
-  put(settings_key, None)
-}
-
-pub fn settings() -> pure.Settings {
-  case get(settings_key) {
-    Ok(Some(settings)) -> settings
-    _ -> pure.default_settings()
-  }
 }

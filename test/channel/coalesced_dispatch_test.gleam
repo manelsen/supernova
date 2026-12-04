@@ -150,3 +150,38 @@ pub fn a_part_delivered_twice_is_joined_once_test() {
   settle(registry)
   inbox.count(box).0 |> should.equal(0)
 }
+
+/// R-04: em produção os canais juntam; os testes que esperam cada turno
+/// montam os hooks sem rajada.
+pub fn production_hooks_join_bursts_test() {
+  channel_kit.no_start_hooks().bursts
+  |> should.equal(Some(pure.default_settings()))
+}
+
+pub fn without_bursts_each_message_is_a_turn_test() {
+  use _box, registry <- with_inbox("sem-rajada")
+  let calls = process.new_subject()
+  let handler = fn(inbound, _events) {
+    case inbound {
+      port.InboundMessage(message) -> process.send(calls, message.content)
+      port.InboundInteraction(_) -> Nil
+    }
+    Error(port.Ignored("test"))
+  }
+  let send = fn(message) {
+    channel_kit.dispatch_inbound_bursting(
+      None,
+      handler,
+      fn(_) { Ok(Nil) },
+      fn(_, _) { Ok(Nil) },
+      port.InboundMessage(message),
+      registry,
+      1000,
+    )
+  }
+  send(msg("1", "7", "um"))
+  send(msg("2", "7", "dois"))
+  process.receive(calls, 2000) |> should.equal(Ok("um"))
+  process.receive(calls, 2000) |> should.equal(Ok("dois"))
+  settle(registry)
+}
