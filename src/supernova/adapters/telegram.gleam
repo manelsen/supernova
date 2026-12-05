@@ -2090,9 +2090,14 @@ fn find_last_space_loop(
 // Streaming Helper
 // ============================================================================
 
-/// Send or update message for streaming
-/// If message_id is None, sends a new message
-/// If message_id is Some, edits the existing message
+/// Send or update a message for the agent, as a rich message.
+///
+/// The agent writes Markdown, so the text goes to `sendRichMessage` (or to
+/// `editMessageText` with `rich_message`) and Telegram renders it: bold,
+/// italics, lists, headings, tables, code. When Telegram refuses the rich
+/// form (`retry_as_plain`), the same text goes again as plain text, as
+/// before rich messages existed: the reply is never lost to formatting.
+/// `options.parse_mode` applies only to that plain fallback.
 pub fn send_or_edit_message(
   config: Config,
   chat_id: ChatId,
@@ -2100,11 +2105,142 @@ pub fn send_or_edit_message(
   message_id: Option(Int),
   options: SendMessageOptions,
 ) -> Result(SentMessage, TelegramError) {
-  case message_id {
-    None -> send_message_with_options(config, chat_id, text, options)
-    Some(id) ->
-      edit_message_text_with_options(config, chat_id, id, text, options)
+  case string.length(text) > max_message_length, message_id {
+    True, _ -> Error(MessageTooLongError)
+    False, None ->
+      send_rich_message(config, chat_id, text, options)
+      |> or_plain(fn() {
+        send_message_with_options(config, chat_id, text, options)
+      })
+    False, Some(id) ->
+      edit_rich_message(config, chat_id, id, text, options)
+      |> or_plain(fn() {
+        edit_message_text_with_options(config, chat_id, id, text, options)
+      })
   }
+}
+
+fn or_plain(
+  rich: Result(SentMessage, TelegramError),
+  plain: fn() -> Result(SentMessage, TelegramError),
+) -> Result(SentMessage, TelegramError) {
+  case rich {
+    Error(error) ->
+      case retry_as_plain(error) {
+        True -> plain()
+        False -> rich
+      }
+    Ok(_) -> rich
+  }
+}
+
+/// Whether a failed rich message should go again as plain text: only when
+/// Telegram answered and refused the request itself (400, or 404 from a Bot
+/// API server that predates rich messages). An edit that changes nothing is
+/// not retried, or the plain edit would strip the formatting. A failure
+/// that may have reached Telegram (timeout, network) is not retried either:
+/// the message could arrive twice.
+pub fn retry_as_plain(error: TelegramError) -> Bool {
+  case error {
+    ApiError(code: 400, description: description) ->
+      !string.contains(description, "message is not modified")
+    ApiError(code: 404, ..) -> True
+    _ -> False
+  }
+}
+
+/// Send Markdown as a rich message (`sendRichMessage`, Bot API 10.1).
+pub fn send_rich_message(
+  config: Config,
+  chat_id: ChatId,
+  markdown: String,
+  options: SendMessageOptions,
+) -> Result(SentMessage, TelegramError) {
+  build_rich_send_body(chat_id, markdown, options)
+  |> api_post(config, "sendRichMessage", _)
+  |> result.try(parse_sent_message_response)
+}
+
+/// Replace a message's content with Markdown as a rich message.
+pub fn edit_rich_message(
+  config: Config,
+  chat_id: ChatId,
+  message_id: Int,
+  markdown: String,
+  options: SendMessageOptions,
+) -> Result(SentMessage, TelegramError) {
+  build_rich_edit_body(chat_id, message_id, markdown, options)
+  |> api_post(config, "editMessageText", _)
+  |> result.try(parse_sent_message_response)
+}
+
+fn rich_message_json(markdown: String) -> String {
+  "{\"markdown\":\"" <> escape_json_string(markdown) <> "\"}"
+}
+
+/// Build the JSON body for sendRichMessage. A reply goes in
+/// `reply_parameters`; the method has no `reply_to_message_id`.
+pub fn build_rich_send_body(
+  chat_id: ChatId,
+  markdown: String,
+  options: SendMessageOptions,
+) -> String {
+  let disable_notification_json = case options.disable_notification {
+    True -> ",\"disable_notification\":true"
+    False -> ""
+  }
+  let reply_json = case options.reply_to_message_id {
+    Some(id) ->
+      ",\"reply_parameters\":{\"message_id\":" <> int.to_string(id) <> "}"
+    None -> ""
+  }
+  let message_thread_json = case options.message_thread_id {
+    Some(id) -> ",\"message_thread_id\":" <> int.to_string(id)
+    None -> ""
+  }
+  let protect_content_json = case options.protect_content {
+    True -> ",\"protect_content\":true"
+    False -> ""
+  }
+  let reply_markup_json = case options.reply_markup {
+    Some(markup) -> ",\"reply_markup\":" <> encode_reply_markup(markup)
+    None -> ""
+  }
+  "{\"chat_id\":\""
+  <> chat_id
+  <> "\",\"rich_message\":"
+  <> rich_message_json(markdown)
+  <> disable_notification_json
+  <> reply_json
+  <> message_thread_json
+  <> protect_content_json
+  <> reply_markup_json
+  <> "}"
+}
+
+fn build_rich_edit_body(
+  chat_id: ChatId,
+  message_id: Int,
+  markdown: String,
+  options: SendMessageOptions,
+) -> String {
+  let reply_markup_json = case options.reply_markup {
+    Some(markup) -> ",\"reply_markup\":" <> encode_reply_markup(markup)
+    None -> ""
+  }
+  let message_thread_json = case options.message_thread_id {
+    Some(id) -> ",\"message_thread_id\":" <> int.to_string(id)
+    None -> ""
+  }
+  "{\"chat_id\":\""
+  <> chat_id
+  <> "\",\"message_id\":"
+  <> int.to_string(message_id)
+  <> ",\"rich_message\":"
+  <> rich_message_json(markdown)
+  <> message_thread_json
+  <> reply_markup_json
+  <> "}"
 }
 
 // ============================================================================

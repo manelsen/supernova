@@ -259,7 +259,7 @@ pub fn a_reply_that_fails_is_counted_test() {
   let fake = telegram_fake.start(requests)
   telegram_fake.queue(
     fake,
-    "sendMessage",
+    "sendRichMessage",
     403,
     telegram_fake.error_body(403, "Forbidden: bot was blocked by the user"),
   )
