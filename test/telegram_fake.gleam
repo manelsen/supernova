@@ -1,7 +1,8 @@
 //// A local stand-in for the Telegram Bot API, for tests of the live client.
 ////
-//// It answers `getUpdates`, `sendMessage`, `editMessageText`,
-//// `sendChatAction` and `leaveChat` the way Telegram does, including the 400
+//// It answers `getUpdates`, `sendMessage`, `sendRichMessage`,
+//// `editMessageText` (plain or rich), `sendChatAction` and `leaveChat` the
+//// way Telegram does, including the 400
 //// "message is not modified" for an edit that changes nothing. A test can
 //// queue scripted answers per method, and every request is forwarded to the
 //// test's subject.
@@ -186,7 +187,9 @@ fn default_answer(
   recorded: Recorded,
 ) -> #(#(Int, String), State) {
   let sends =
-    recorded.method == "sendMessage" || recorded.method == "editMessageText"
+    recorded.method == "sendMessage"
+    || recorded.method == "sendRichMessage"
+    || recorded.method == "editMessageText"
   case sends && has_long_callback_data(recorded.body) {
     True -> #(
       #(400, error_body(400, "Bad Request: BUTTON_DATA_INVALID")),
@@ -216,9 +219,9 @@ fn answer_method(state: State, recorded: Recorded) -> #(#(Int, String), State) {
       process.sleep(50)
       #(#(200, "{\"ok\":true,\"result\":[]}"), state)
     }
-    "sendMessage" -> {
+    "sendMessage" | "sendRichMessage" -> {
       let id = state.next_id
-      let text = field(recorded.body, "text") |> option.unwrap("")
+      let text = message_text(recorded.body)
       #(
         #(200, ok_message(id, chat_id(recorded.body), text)),
         State(
@@ -230,7 +233,7 @@ fn answer_method(state: State, recorded: Recorded) -> #(#(Int, String), State) {
     }
     "editMessageText" -> {
       let id = int_field(recorded.body, "message_id") |> option.unwrap(0)
-      let text = field(recorded.body, "text") |> option.unwrap("")
+      let text = message_text(recorded.body)
       case dict.get(state.texts, id) {
         Ok(current) if current == text -> #(
           #(
@@ -301,6 +304,16 @@ fn has_long_callback_data(body: String) -> Bool {
     Ok(rows) ->
       list.any(list.flatten(rows), fn(data) { string.byte_size(data) > 64 })
     Error(_) -> False
+  }
+}
+
+/// The text of a send or edit: `text`, or the Markdown of a rich message.
+pub fn message_text(body: String) -> String {
+  case field(body, "text") {
+    Some(text) -> text
+    None ->
+      json.parse(body, decode.at(["rich_message", "markdown"], decode.string))
+      |> result.unwrap("")
   }
 }
 

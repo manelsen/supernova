@@ -189,7 +189,7 @@ fn texts(
   case process.receive(requests, within: 300) {
     Ok(recorded) ->
       case recorded.method {
-        "sendMessage" | "editMessageText" ->
+        "sendMessage" | "sendRichMessage" | "editMessageText" ->
           texts(requests, [#(recorded.method, recorded.body), ..acc])
         _ -> texts(requests, acc)
       }
@@ -232,7 +232,7 @@ pub fn streamed_reply_edits_the_placeholder_into_the_answer_test() {
 
   process.receive(done, within: 5000) |> should.equal(Ok(Ok(Nil)))
   let sent = texts(requests, [])
-  let assert [#("sendMessage", placeholder), ..edits] = sent
+  let assert [#("sendRichMessage", placeholder), ..edits] = sent
   string.contains(placeholder, "Thinking...") |> should.be_true()
   let assert Ok(#("editMessageText", last)) = list.last(edits)
   string.contains(last, "Olá, tudo bem?") |> should.be_true()
@@ -301,7 +301,7 @@ pub fn approval_buttons_reach_telegram_test() {
   let assert Ok(Nil) =
     registry.send(channels, "telegram", aprovacao_amostra.reply("42", 123_456))
   let sent = texts(requests, [])
-  let assert [#("sendMessage", body)] = sent
+  let assert [#("sendRichMessage", body)] = sent
   string.contains(body, "aprovacao:123456:sim") |> should.be_true
   string.contains(body, "aprovacao:123456:nao") |> should.be_true
   string.contains(body, "aprovacao:123456:sempre") |> should.be_true
@@ -446,4 +446,111 @@ pub fn silent_poller_does_not_crash_the_loop_test() {
   let silent = process.new_subject()
   telegram.start_polling_loop_reporting(silent, fn(_) { Nil }, fn(_) { Nil })
   |> should.equal(Error(telegram.TimeoutError))
+}
+
+// ----------------------------------------------------------------------------
+// Rich messages: the agent's Markdown reaches Telegram formatted
+// ----------------------------------------------------------------------------
+
+const markdown_reply =
+  "Uma *ideia* e uma tabela:\n\n| a | b |\n|---|---|\n| 1 | 2 |"
+
+pub fn a_reply_goes_as_a_rich_message_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  let channels = live_registry(fake)
+
+  registry.send(channels, "telegram", reply(markdown_reply))
+  |> should.equal(Ok(Nil))
+
+  let assert [#("sendRichMessage", body)] = texts(requests, [])
+  telegram_fake.message_text(body) |> should.equal(markdown_reply)
+  string.contains(body, "\"text\"") |> should.be_false()
+  registry.stop_channels(channels)
+}
+
+pub fn a_refused_rich_message_goes_as_plain_text_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  let channels = live_registry(fake)
+  telegram_fake.queue(
+    fake,
+    "sendRichMessage",
+    400,
+    telegram_fake.error_body(400, "Bad Request: can't parse rich message"),
+  )
+
+  registry.send(channels, "telegram", reply(markdown_reply))
+  |> should.equal(Ok(Nil))
+
+  let assert [#("sendRichMessage", _), #("sendMessage", plain)] =
+    texts(requests, [])
+  telegram_fake.message_text(plain) |> should.equal(markdown_reply)
+  registry.stop_channels(channels)
+}
+
+pub fn a_blocked_bot_is_not_retried_as_plain_text_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  let channels = live_registry(fake)
+  telegram_fake.queue(
+    fake,
+    "sendRichMessage",
+    403,
+    telegram_fake.error_body(403, "Forbidden: bot was blocked by the user"),
+  )
+
+  let assert Error(_) = registry.send(channels, "telegram", reply("oi"))
+  let assert [#("sendRichMessage", _)] = texts(requests, [])
+  registry.stop_channels(channels)
+}
+
+pub fn a_refused_rich_edit_falls_back_to_a_plain_edit_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  let channels = live_registry(fake)
+  telegram_fake.queue(
+    fake,
+    "editMessageText",
+    400,
+    telegram_fake.error_body(400, "Bad Request: can't parse rich message"),
+  )
+  let #(events, done) = stream(channels, reply(""))
+
+  process.send(events, port.StreamComplete(reply(markdown_reply)))
+
+  process.receive(done, within: 5000) |> should.equal(Ok(Ok(Nil)))
+  let edits =
+    texts(requests, [])
+    |> list.filter(fn(sent) { sent.0 == "editMessageText" })
+  let assert [rich, plain] = edits
+  string.contains(rich.1, "rich_message") |> should.be_true()
+  string.contains(plain.1, "rich_message") |> should.be_false()
+  telegram_fake.message_text(plain.1) |> should.equal(markdown_reply)
+  registry.stop_channels(channels)
+}
+
+pub fn only_a_refusal_of_the_format_falls_back_to_plain_text_test() {
+  telegram.retry_as_plain(telegram.ApiError(
+    400,
+    "Bad Request: can't parse rich message",
+  ))
+  |> should.be_true()
+  // An older Bot API server that does not know sendRichMessage.
+  telegram.retry_as_plain(telegram.ApiError(404, "Not Found"))
+  |> should.be_true()
+  telegram.retry_as_plain(telegram.ApiError(
+    400,
+    "Bad Request: message is not modified: specified new message content",
+  ))
+  |> should.be_false()
+  telegram.retry_as_plain(telegram.ApiError(403, "Forbidden: bot was blocked"))
+  |> should.be_false()
+  telegram.retry_as_plain(telegram.RateLimitError(3)) |> should.be_false()
+  telegram.retry_as_plain(telegram.InvalidTokenError) |> should.be_false()
+  // The request may have reached Telegram: resending would duplicate it.
+  telegram.retry_as_plain(telegram.TimeoutError) |> should.be_false()
+  telegram.retry_as_plain(telegram.NetworkError("closed")) |> should.be_false()
+  telegram.retry_as_plain(telegram.HttpError("closed")) |> should.be_false()
+  telegram.retry_as_plain(telegram.JsonDecodeError("x")) |> should.be_false()
 }

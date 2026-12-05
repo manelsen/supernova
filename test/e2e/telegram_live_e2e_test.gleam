@@ -176,7 +176,7 @@ pub fn buttons_and_selects_become_an_inline_keyboard_test() {
     ])
 
   send(channels, Some(keyboard)) |> should.equal(Ok(Nil))
-  let assert Ok(sent) = next(requests, "sendMessage", 3000)
+  let assert Ok(sent) = next(requests, "sendRichMessage", 3000)
   string.contains(sent.body, "\"callback_data\":\"picker_provider:mistral\"")
   |> should.be_true()
   string.contains(
@@ -206,7 +206,7 @@ pub fn a_button_too_long_for_telegram_does_not_sink_the_message_test() {
     ])
 
   send(channels, Some(keyboard)) |> should.equal(Ok(Nil))
-  let assert Ok(sent) = next(requests, "sendMessage", 3000)
+  let assert Ok(sent) = next(requests, "sendRichMessage", 3000)
   string.contains(sent.body, "mistral|small") |> should.be_true()
   string.contains(sent.body, long_model) |> should.be_false()
   registry.stop_channels(channels)
@@ -218,19 +218,19 @@ pub fn send_errors_map_to_channel_errors_test() {
   let channels = start(cfg(fake), [], [5], 30_000)
   telegram_fake.queue(
     fake,
-    "sendMessage",
+    "sendRichMessage",
     403,
     telegram_fake.error_body(403, "Forbidden: bot was blocked by the user"),
   )
   telegram_fake.queue(
     fake,
-    "sendMessage",
+    "sendRichMessage",
     429,
     "{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests: retry after 3\",\"parameters\":{\"retry_after\":3}}",
   )
   telegram_fake.queue(
     fake,
-    "sendMessage",
+    "sendRichMessage",
     401,
     telegram_fake.error_body(401, "Unauthorized"),
   )
@@ -276,7 +276,7 @@ pub fn injected_inbound_is_answered_through_the_bot_api_test() {
 
   registry.inject(channels, handler, inbound("42", "beber água"))
   |> should.equal(Ok(Nil))
-  let assert Ok(sent) = next(requests, "sendMessage", 3000)
+  let assert Ok(sent) = next(requests, "sendRichMessage", 3000)
   string.contains(sent.body, "Lembrete: beber água") |> should.be_true()
   registry.stop_channels(channels)
 }
