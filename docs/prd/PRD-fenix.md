@@ -1,8 +1,10 @@
 [PRD]
-# PRD R: Protocolo Fênix
+# Protocolo Fênix: o quê e o porquê
 
 > **Situação em 05/12/2026:** aprovada pelo mantenedor, com D1 a D7.
-> O como está no [RFC R](../rfc/RFC-R-fenix.md).
+> Antes se chamava PRD-R, com épicos R1 a R5; a letra colidia com a
+> [PRD-R das rajadas](PRD-R-rajadas.md). O E1 entrou na #133 como R1.
+> O como está no [RFC Fênix](../rfc/RFC-fenix.md).
 >
 > **Depende de:** nada. É pré-requisito de qualquer piloto longo.
 
@@ -103,71 +105,71 @@ vale também para quem mandou let it crash.** Ninguém na árvore é isento.
 
 Cada épico é um issue e uma PR.
 
-### Épico R1: o Telegram não cai por timeout (issue: #127)
+### Épico E1: o Telegram não cai por timeout (issue: #127)
 
 Correção pontual, pequena e urgente, antes da árvore.
 
-- **R1-01.** `get_updates` não entra em pânico: o timeout da chamada ao
+- **E1-01.** `get_updates` não entra em pânico: o timeout da chamada ao
   poller vira `Error(TimeoutError)` e segue o backoff. O pedido HTTP de
   `getUpdates` tem timeout explícito maior que o `polling_timeout`, e a
   chamada ao poller, maior que o do HTTP.
-- **R1-02.** As demais chamadas do `polling_loop` ao poller
+- **E1-02.** As demais chamadas do `polling_loop` ao poller
   (`GetState`, `StartPolling`) também devolvem `Error` em vez de pânico.
 
-### Épico R2: a árvore e o recado (issue: #128)
+### Épico E2: a árvore e o recado (issue: #128)
 
-- **R2-01.** Subárvore `vida_longa` sob uma raiz ligada ao `main`, com
+- **E2-01.** Subárvore `vida_longa` sob uma raiz ligada ao `main`, com
   limite de reinícios. Estourou, morre e leva o `main` (D1).
-- **R2-02.** O recado da Fênix (D5): o motivo é gravado em
+- **E2-02.** O recado da Fênix (D5): o motivo é gravado em
   `data/fenix/ultima.json` antes da morte, e um boot que o encontra avisa
   os admins e o arquiva.
-- **R2-03.** Métrica `supervisor_restarts_total{filho}` e uma linha de log
+- **E2-03.** Métrica `supervisor_restarts_total{filho}` e uma linha de log
   por reinício.
 
-### Épico R3: os canais (issue: #129)
+### Épico E3: os canais (issue: #129)
 
-- **R3-01.** Polling do Telegram como ator supervisionado, com o poller,
+- **E3-01.** Polling do Telegram como ator supervisionado, com o poller,
   sem `spawn_unlinked` e sem `sleep`.
-- **R3-02.** Ponte e conexão do Discord sob supervisão, com o
+- **E3-02.** Ponte e conexão do Discord sob supervisão, com o
   subject da ponte reencontrado depois de um reinício.
-- **R3-03.** Webhook: o listener do mist é filho direto da árvore; o
+- **E3-03.** Webhook: o listener do mist é filho direto da árvore; o
   guardião some.
 
-### Épico R4: os relógios (issue: #130)
+### Épico E4: os relógios (issue: #130)
 
-- **R4-01.** Relógio da proativa como ator com timer.
-- **R4-02.** Varredura da agenda.
-- **R4-03.** Relógio das aprovações.
-- **R4-04.** Varredura da reflexão.
-- **R4-05.** Novas tentativas de esquecimento e medidores do computador.
+- **E4-01.** Relógio da proativa como ator com timer.
+- **E4-02.** Varredura da agenda.
+- **E4-03.** Relógio das aprovações.
+- **E4-04.** Varredura da reflexão.
+- **E4-05.** Novas tentativas de esquecimento e medidores do computador.
 
-### Épico R5: os trabalhos curtos (issue: #131)
+### Épico E5: os trabalhos curtos (issue: #131)
 
-- **R5-01.** Entrega de tarefa monitorada: se cai, sai de `delivering` e
+- **E5-01.** Entrega de tarefa monitorada: se cai, sai de `delivering` e
   volta para a fila, até 3 vezes; depois fica como não entregue e os
   admins são avisados.
-- **R5-02.** Nova tentativa do ledger monitorada: se cai, conta como
+- **E5-02.** Nova tentativa do ledger monitorada: se cai, conta como
   tentativa perdida e segue o caminho de `ledger_write_lost` e alerta.
-- **R5-03.** Os demais disparos soltos do inventário (RFC, seção 6)
+- **E5-03.** Os demais disparos soltos do inventário (RFC, seção 6)
   recebem quem os monitore ou uma linha no RFC dizendo por que não
   precisam.
 
 ## 6. Invariantes (cada uma com teste)
 
-- **R-I1.** Matar qualquer um dos dez processos de vida longa: ele volta,
+- **I1.** Matar qualquer um dos dez processos de vida longa: ele volta,
   e volta funcionando (o teste confere uma volta completa depois).
-- **R-I2.** Matar o mesmo filho além do limite: a subárvore morre, e a
+- **I2.** Matar o mesmo filho além do limite: a subárvore morre, e a
   morte chega a quem a supervisiona. Nenhum nível engole a queda.
-- **R-I3.** Nenhum processo de vida longa usa `process.sleep` nem
+- **I3.** Nenhum processo de vida longa usa `process.sleep` nem
   `spawn_unlinked`. Um teste varre `src/` e falha se aparecer um novo
   `spawn_unlinked` fora de uma lista com justificativa.
-- **R-I4.** Uma falha de rede no `getUpdates` não derruba nada e não
+- **I4.** Uma falha de rede no `getUpdates` não derruba nada e não
   conta como reinício.
-- **R-I4b.** Token rejeitado (401) derruba o polling; cinco seguidos em
+- **I4b.** Token rejeitado (401) derruba o polling; cinco seguidos em
   60 s levam à Fênix (D7).
-- **R-I5.** Uma queda que leva o `main` deixa `fenix/ultima.json`, e o boot
+- **I5.** Uma queda que leva o `main` deixa `fenix/ultima.json`, e o boot
   seguinte avisa os admins uma vez só.
-- **R-I6.** Nenhum consumo de LLM se perde sem `ledger_write_lost`.
+- **I6.** Nenhum consumo de LLM se perde sem `ledger_write_lost`.
 
 ## 7. Riscos
 

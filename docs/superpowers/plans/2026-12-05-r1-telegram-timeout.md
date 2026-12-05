@@ -8,7 +8,7 @@
 
 **Tech Stack:** Gleam 1.19.2, gleam_otp 1.3, hackney via FFI, gleeunit, `test/telegram_fake.gleam` (mist local).
 
-**Spec:** `docs/prd/PRD-R-fenix.md` (épico R1, issue #127) e `docs/rfc/RFC-R-fenix.md` seção 4. Na branch `docs/atualiza-roadmap` / PR #132.
+**Spec:** `docs/prd/PRD-fenix.md` (épico R1, issue #127) e `docs/rfc/RFC-fenix.md` seção 4. Na branch `docs/atualiza-roadmap` / PR #132.
 
 ## Global Constraints
 

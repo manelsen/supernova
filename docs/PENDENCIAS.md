@@ -34,7 +34,7 @@ A primeira rodada deixou em aberto a aprovação em turno paralelo, o aviso de l
 
 | # | Item | Situação | Próximo passo |
 |---|---|---|---|
-| 1 | **Protocolo Fênix** ([PRD-R](prd/PRD-R-fenix.md), [RFC-R](rfc/RFC-R-fenix.md)) | Aprovada em 05/12, depois de o polling do Telegram cair sem supervisor em 04/12 e a Selene ficar surda por horas. Épicos R1 a R5, um issue cada. | Executar R1 (timeout do `getUpdates`), depois R2 a R5. |
+| 1 | **Protocolo Fênix** ([PRD](prd/PRD-fenix.md), [RFC](rfc/RFC-fenix.md)) | Aprovada em 05/12, depois de o polling do Telegram cair sem supervisor em 04/12 e a Selene ficar surda por horas. Épicos E1 a E5, um issue cada. | E1 mergeada (#133). Executar E2 a E5. |
 | 2 | **[PRD-D](prd/PRD-D-discord.md): Discord com paridade do Telegram** ([3.2](#32-canais)) | Executada e mergeada em 25/11 (D-01 a D-07, #79). Verificada contra gateway e API falsos e as capturas de fevereiro; falta o bot real. | Piloto manual: criar o bot ([`operations/DISCORD.md`](operations/DISCORD.md)) e conversar. |
 | 3 | **Cenários de harness de tarefas e sondas** | PRD-F fase B (#82), PRD-S (#83) e o ambiente limpo do MCP (#84) mergeados em 26/11. O passo `wait_tasks` do harness existe ([`HARNESS.md`](HARNESS.md)). | Escrever o cenário "levantamento demorado" e a rubrica, com transcripts de calibração. |
 | 4 | **[PRD-S](prd/PRD-S-sondas.md)**: piloto das sondas (S-09) | Mergeada ([relatório](relatorios/PRD-S.md)). Busca com SearXNG (Tavily de reserva); um Chromium compartilhado com contexto por sonda; computador com 3 GB. | Subir `searxng` e o computador novo e pedir uma pesquisa, uma organização de arquivos e (admin) um script. |
