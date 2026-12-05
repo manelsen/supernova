@@ -101,10 +101,9 @@ vale também para quem mandou let it crash.** Ninguém na árvore é isento.
 
 ## 5. Épicos e histórias
 
-Cada épico é um issue e uma PR. Os números dos issues entram aqui quando
-o PRD for aprovado.
+Cada épico é um issue e uma PR.
 
-### Épico R1: o Telegram não cai por timeout (issue: #?)
+### Épico R1: o Telegram não cai por timeout (issue: #127)
 
 Correção pontual, pequena e urgente, antes da árvore.
 
@@ -115,7 +114,7 @@ Correção pontual, pequena e urgente, antes da árvore.
 - **R1-02.** As demais chamadas do `polling_loop` ao poller
   (`GetState`, `StartPolling`) também devolvem `Error` em vez de pânico.
 
-### Épico R2: a árvore e o recado (issue: #?)
+### Épico R2: a árvore e o recado (issue: #128)
 
 - **R2-01.** Subárvore `vida_longa` sob uma raiz ligada ao `main`, com
   limite de reinícios. Estourou, morre e leva o `main` (D1).
@@ -125,7 +124,7 @@ Correção pontual, pequena e urgente, antes da árvore.
 - **R2-03.** Métrica `supervisor_restarts_total{filho}` e uma linha de log
   por reinício.
 
-### Épico R3: os canais (issue: #?)
+### Épico R3: os canais (issue: #129)
 
 - **R3-01.** Polling do Telegram como ator supervisionado, com o poller,
   sem `spawn_unlinked` e sem `sleep`.
@@ -134,7 +133,7 @@ Correção pontual, pequena e urgente, antes da árvore.
 - **R3-03.** Webhook: o listener do mist é filho direto da árvore; o
   guardião some.
 
-### Épico R4: os relógios (issue: #?)
+### Épico R4: os relógios (issue: #130)
 
 - **R4-01.** Relógio da proativa como ator com timer.
 - **R4-02.** Varredura da agenda.
@@ -142,7 +141,7 @@ Correção pontual, pequena e urgente, antes da árvore.
 - **R4-04.** Varredura da reflexão.
 - **R4-05.** Novas tentativas de esquecimento e medidores do computador.
 
-### Épico R5: os trabalhos curtos (issue: #?)
+### Épico R5: os trabalhos curtos (issue: #131)
 
 - **R5-01.** Entrega de tarefa monitorada: se cai, sai de `delivering` e
   volta para a fila, até 3 vezes; depois fica como não entregue e os
