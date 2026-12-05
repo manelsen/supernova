@@ -33,6 +33,7 @@ pub type Fake {
 
 pub opaque type Message {
   Queue(method: String, status: Int, body: String)
+  Hang(method: String)
   Answer(recorded: Recorded, reply: Subject(#(Int, String)))
 }
 
@@ -42,13 +43,14 @@ type State {
     texts: Dict(Int, String),
     next_id: Int,
     requests: Subject(Recorded),
+    hanging: List(String),
   )
 }
 
 /// Start the fake; every request is sent to `requests`.
 pub fn start(requests: Subject(Recorded)) -> Fake {
   let assert Ok(started) =
-    actor.new(State(dict.new(), dict.new(), 100, requests))
+    actor.new(State(dict.new(), dict.new(), 100, requests, []))
     |> actor.on_message(handle)
     |> actor.start
   let state = started.data
@@ -66,6 +68,12 @@ pub fn start(requests: Subject(Recorded)) -> Fake {
 /// Answer the next `method` request with this status and JSON body.
 pub fn queue(fake: Fake, method: String, status: Int, body: String) -> Nil {
   process.send(fake.state, Queue(method, status, body))
+}
+
+/// Never answer the next `method` request: the connection stays open with
+/// no response, like a Bot API that accepted the request and went quiet.
+pub fn hang(fake: Fake, method: String) -> Nil {
+  process.send(fake.state, Hang(method))
 }
 
 /// A `getUpdates` result with one private text message per `#(update_id,
@@ -132,24 +140,43 @@ fn handle(state: State, message: Message) -> actor.Next(State, Message) {
         ),
       )
     }
+    Hang(method) ->
+      actor.continue(State(..state, hanging: [method, ..state.hanging]))
     Answer(recorded, reply) -> {
       process.send(state.requests, recorded)
-      case dict.get(state.scripts, recorded.method) {
-        Ok([next, ..rest]) -> {
-          process.send(reply, next)
+      case list.contains(state.hanging, recorded.method) {
+        True ->
           actor.continue(
             State(
               ..state,
-              scripts: dict.insert(state.scripts, recorded.method, rest),
+              hanging: list.filter(state.hanging, fn(m) { m != recorded.method }),
             ),
           )
-        }
-        _ -> {
-          let #(answer, state) = default_answer(state, recorded)
-          process.send(reply, answer)
-          actor.continue(state)
-        }
+        False -> answer(state, recorded, reply)
       }
+    }
+  }
+}
+
+fn answer(
+  state: State,
+  recorded: Recorded,
+  reply: Subject(#(Int, String)),
+) -> actor.Next(State, Message) {
+  case dict.get(state.scripts, recorded.method) {
+    Ok([next, ..rest]) -> {
+      process.send(reply, next)
+      actor.continue(
+        State(
+          ..state,
+          scripts: dict.insert(state.scripts, recorded.method, rest),
+        ),
+      )
+    }
+    _ -> {
+      let #(answer, state) = default_answer(state, recorded)
+      process.send(reply, answer)
+      actor.continue(state)
     }
   }
 }
