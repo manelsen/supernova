@@ -106,17 +106,23 @@ enviado de fora. Nenhum teste espera um intervalo real.
 
 ## 4. Timeouts
 
-- **A causa de 04/12.** `supernova_hackney_ffi:configure` põe
-  `recv_timeout` global de 120 s, e `get_updates` espera o poller só 60 s.
-  O HTTP pode durar mais que a espera, e a espera estoura em pânico.
+- **A causa de 04/12.** O `getUpdates` não tinha timeout de recepção:
+  o hackney 4.12 não lê timeouts do ambiente (`supernova_hackney_ffi:configure`
+  nunca é chamado) e deixa `recv_timeout` em infinito. O `get_updates`
+  esperava o poller só 60 s, com `actor.call`, e a espera estourou em pânico.
 - **Regra.** Para cada chamada síncrona dentro dos atores da árvore:
-  `timeout_do_chamador > timeout_do_chamado + margem`. No `getUpdates`:
-  - HTTP com `recv_timeout = polling_timeout + 10 s`, passado na própria
-    requisição (há FFI com opções em `supernova_telegram_ffi.erl`);
-  - `actor.call` ao poller com `recv_timeout + 5 s`;
-  - o timeout da chamada vira `Error(TimeoutError)` (R1-01). Em
-    `gleam_otp` 1.x, `actor.call` e `process.call` entram em pânico no
-    timeout; o executor cria o subject de resposta, faz `process.send` e
+  `timeout_do_chamador > timeout_do_chamado + margem`, com todo timeout do
+  hackney passado explicitamente. No `getUpdates` (feito no R1, PR #133):
+  - `recv_timeout = polling_timeout + 10 s`, `connect_timeout` e
+    `checkout_timeout` de 10 s, num pool próprio
+    (`supernova_telegram_poll`): o hackney guarda o `recv_timeout` na
+    conexão do pool, e ele chegaria às outras chamadas;
+  - a espera do loop é `4 × connect + recv + folga` (90 s): antes da
+    resposta há quatro etapas limitadas pelo connect (regulação, checkout,
+    conexão, TLS);
+  - o timeout da espera vira `Error(TimeoutError)`. Em `gleam_otp` 1.x,
+    `actor.call` e `process.call` entram em pânico no timeout; o código
+    cria o subject de resposta, faz `process.send` e
     `process.receive(resposta, timeout)`, que devolve `Result`.
 - **Chamadas ao LLM** feitas pelos relógios (proativa, reflexão) já têm
   timeout do cliente; o executor confere e registra o valor no código.

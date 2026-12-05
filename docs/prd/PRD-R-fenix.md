@@ -61,8 +61,8 @@ vale também para quem mandou let it crash.** Ninguém na árvore é isento.
 - **A causa imediata de 04/12:** `get_updates` faz `actor.call` com 60 s;
   o timeout vira pânico dentro de `process.call` (`telegram.gleam:547`)
   em vez de `Error` para o backoff que o loop já tem. O HTTP desse pedido
-  herda o `recv_timeout` global de 120 s (`supernova_hackney_ffi`), maior
-  que a espera de 60 s.
+  não tinha timeout de recepção nenhum: o hackney 4 não lê o ambiente, e
+  `supernova_hackney_ffi:configure` nunca é chamado.
 
 ## 3. Decisões (mantenedor, 04/12/2026)
 
