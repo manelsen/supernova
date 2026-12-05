@@ -223,7 +223,7 @@ fn answer_method(state: State, recorded: Recorded) -> #(#(Int, String), State) {
       let id = state.next_id
       let text = message_text(recorded.body)
       #(
-        #(200, ok_message(id, chat_id(recorded.body), text)),
+        #(200, ok_message(id, chat_id(recorded.body), text, is_rich(recorded))),
         State(
           ..state,
           next_id: id + 1,
@@ -246,7 +246,10 @@ fn answer_method(state: State, recorded: Recorded) -> #(#(Int, String), State) {
           state,
         )
         _ -> #(
-          #(200, ok_message(id, chat_id(recorded.body), text)),
+          #(
+            200,
+            ok_message(id, chat_id(recorded.body), text, is_rich(recorded)),
+          ),
           State(..state, texts: dict.insert(state.texts, id, text)),
         )
       }
@@ -255,12 +258,48 @@ fn answer_method(state: State, recorded: Recorded) -> #(#(Int, String), State) {
   }
 }
 
-fn ok_message(id: Int, chat: Int, text: String) -> String {
-  json.object([
-    #("ok", json.bool(True)),
-    #("result", message_json(id, chat, text)),
-  ])
+/// A sent or edited message. Like Telegram, a rich message comes back with
+/// its content as `rich_message` blocks and no `text` field.
+fn ok_message(id: Int, chat: Int, text: String, rich: Bool) -> String {
+  let result = case rich {
+    False -> message_json(id, chat, text)
+    True -> rich_message_json(id, chat, text)
+  }
+  json.object([#("ok", json.bool(True)), #("result", result)])
   |> json.to_string
+}
+
+fn is_rich(recorded: Recorded) -> Bool {
+  recorded.method == "sendRichMessage"
+  || result.is_ok(json.parse(
+    recorded.body,
+    decode.at(["rich_message"], decode.dynamic),
+  ))
+}
+
+fn rich_message_json(id: Int, chat: Int, text: String) -> json.Json {
+  json.object([
+    #("message_id", json.int(id)),
+    #("date", json.int(1_795_000_000)),
+    #(
+      "chat",
+      json.object([#("id", json.int(chat)), #("type", json.string("private"))]),
+    ),
+    #(
+      "rich_message",
+      json.object([
+        #(
+          "blocks",
+          json.preprocessed_array([
+            json.object([
+              #("type", json.string("paragraph")),
+              #("text", json.string(text)),
+            ]),
+          ]),
+        ),
+      ]),
+    ),
+  ])
 }
 
 fn message_json(id: Int, chat: Int, text: String) -> json.Json {
