@@ -441,22 +441,24 @@ pub fn with_poll_grace_ms(config: Config, ms: Int) -> Config {
 }
 
 /// How long the `getUpdates` HTTP request may wait for an answer: the long
-/// poll plus the grace. Explicit per request, so it never inherits the
-/// global hackney default (120 s).
+/// poll plus the grace. Explicit per request: hackney 4 otherwise waits
+/// forever (`recv_timeout` infinity), which is how the poll hung on 04/12.
 pub fn recv_timeout_ms(config: Config) -> Int {
   int.max(config.polling_timeout, 0) * 1000 + config.poll_grace_ms
 }
 
 /// How long the polling loop waits for the poller to answer a `getUpdates`.
-/// Always longer than the request it waits for (connect, 30 s, plus
-/// `recv_timeout_ms`, plus the grace), so the HTTP request ends first and an
-/// answer never arrives after the loop gave up on it (PRD-R, RFC section 4).
+/// Always longer than the request it waits for, so the HTTP request ends
+/// first and an answer never arrives after the loop gave up on it (PRD-R,
+/// RFC section 4). Before the answer, hackney has four stages bounded by
+/// `connect_timeout_ms` (load regulation, pool checkout, dial, TLS), then
+/// `recv_timeout_ms`; the grace covers the rest.
 pub fn call_timeout_ms(config: Config) -> Int {
-  connect_timeout_ms + recv_timeout_ms(config) + config.poll_grace_ms
+  4 * connect_timeout_ms + recv_timeout_ms(config) + config.poll_grace_ms
 }
 
-/// hackney's connect timeout, set globally in `supernova_hackney_ffi`.
-const connect_timeout_ms = 30_000
+/// The `getUpdates` connect and pool checkout timeout, passed explicitly.
+const connect_timeout_ms = 10_000
 
 /// Set polling interval (in seconds between polls)
 pub fn with_polling_interval(config: Config, interval: Int) -> Config {
@@ -585,6 +587,7 @@ fn fetch_updates(
       [#("user-agent", "SupernovaBot/1.0")],
       "",
       recv_timeout_ms(config),
+      connect_timeout_ms,
     )
   {
     Ok(response) ->
@@ -605,6 +608,7 @@ fn timed_request(
   headers: List(#(String, String)),
   body: String,
   recv_timeout_ms: Int,
+  connect_timeout_ms: Int,
 ) -> Result(Response(String), String)
 
 /// Parse getUpdates response

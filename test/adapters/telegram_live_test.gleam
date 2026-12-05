@@ -2,6 +2,8 @@
 //// path the pilot runs, which the recorder-based tests never reach.
 
 import aprovacao_amostra
+import gleam/dynamic
+import gleam/erlang/atom
 import gleam/erlang/process
 import gleam/list
 import gleam/option.{None, Some}
@@ -416,7 +418,28 @@ pub fn get_updates_within_returns_timeout_when_the_poller_is_silent_test() {
 pub fn recv_timeout_covers_the_long_poll_test() {
   let config = telegram.new_config("t")
   telegram.recv_timeout_ms(config) |> should.equal(40_000)
-  telegram.call_timeout_ms(config) |> should.equal(80_000)
+  // Four connect-bounded stages (load regulation, pool checkout, dial, TLS)
+  // of 10 s each, the 40 s request, and the grace.
+  telegram.call_timeout_ms(config) |> should.equal(90_000)
+}
+
+@external(erlang, "supernova_telegram_ffi", "request_options")
+fn request_options(
+  recv_timeout_ms: Int,
+  connect_timeout_ms: Int,
+) -> List(#(atom.Atom, dynamic.Dynamic))
+
+/// The long poll runs on its own pool, with every timeout explicit: the
+/// per-request recv timeout sticks to a pooled connection, and must not
+/// reach sendMessage and the other calls on the shared default pool.
+pub fn get_updates_has_its_own_pool_and_explicit_timeouts_test() {
+  let options = request_options(40_000, 10_000)
+  let get = fn(key) { list.key_find(options, atom.create(key)) |> should.be_ok }
+  get("pool")
+  |> should.equal(atom.to_dynamic(atom.create("supernova_telegram_poll")))
+  get("recv_timeout") |> should.equal(dynamic.int(40_000))
+  get("connect_timeout") |> should.equal(dynamic.int(10_000))
+  get("checkout_timeout") |> should.equal(dynamic.int(10_000))
 }
 
 pub fn silent_poller_does_not_crash_the_loop_test() {
