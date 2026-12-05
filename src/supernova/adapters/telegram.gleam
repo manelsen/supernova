@@ -1277,9 +1277,9 @@ pub fn start_polling_loop_reporting(
   report: fn(Result(Nil, String)) -> Nil,
   callback: fn(Update) -> Nil,
 ) -> Result(Nil, TelegramError) {
-  case actor.call(poller, waiting: 1000, sending: StartPolling) {
+  case ask(poller, 1000, StartPolling) |> result.flatten {
     Ok(Nil) -> {
-      polling_loop(poller, report, callback, 0)
+      polling_loop(poller, report, callback, 0, call_timeout_ms(new_config("")))
       Ok(Nil)
     }
     Error(error) -> Error(error)
@@ -1292,24 +1292,32 @@ fn polling_loop(
   report: fn(Result(Nil, String)) -> Nil,
   callback: fn(Update) -> Nil,
   failures: Int,
+  waiting: Int,
 ) -> Nil {
-  let state = actor.call(poller, waiting: 1000, sending: GetState)
-
-  case state.is_running {
-    False -> Nil
-    True ->
-      case get_updates_within(poller, call_timeout_ms(state.config)) {
+  // The poller may still be finishing a long poll: wait as long as a
+  // `getUpdates` may take, and back off instead of panicking.
+  case ask(poller, waiting, GetState) {
+    Error(error) -> {
+      report(Error(describe_poll_error(error)))
+      process.sleep(poll_backoff_ms(error, failures))
+      polling_loop(poller, report, callback, failures + 1, waiting)
+    }
+    Ok(PollingState(is_running: False, ..)) -> Nil
+    Ok(state) -> {
+      let waiting = call_timeout_ms(state.config)
+      case get_updates_within(poller, waiting) {
         Ok(updates) -> {
           report(Ok(Nil))
           list.each(updates, callback)
-          polling_loop(poller, report, callback, 0)
+          polling_loop(poller, report, callback, 0, waiting)
         }
         Error(error) -> {
           report(Error(describe_poll_error(error)))
           process.sleep(poll_backoff_ms(error, failures))
-          polling_loop(poller, report, callback, failures + 1)
+          polling_loop(poller, report, callback, failures + 1, waiting)
         }
       }
+    }
   }
 }
 

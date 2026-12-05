@@ -418,3 +418,9 @@ pub fn recv_timeout_covers_the_long_poll_test() {
   telegram.recv_timeout_ms(config) |> should.equal(40_000)
   telegram.call_timeout_ms(config) |> should.equal(80_000)
 }
+
+pub fn silent_poller_does_not_crash_the_loop_test() {
+  let silent = process.new_subject()
+  telegram.start_polling_loop_reporting(silent, fn(_) { Nil }, fn(_) { Nil })
+  |> should.equal(Error(telegram.TimeoutError))
+}
