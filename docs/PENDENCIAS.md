@@ -1,15 +1,15 @@
 # Pendências da Supernova
 
-Consolidado em 22/11/2026 e atualizado em 25/11, a partir de:
+Consolidado em 22/11/2026 e atualizado em 28/11, a partir de:
 
 - os PRDs, hoje em [`docs/prd/`](prd/);
 - os relatórios, em [`docs/relatorios/`](relatorios/);
 - os planos de março (`TODO.md`, `IMPLEMENTATION_TODO.md`, `IMPLEMENTATION_READY.md`, `UX.md`), hoje em [`docs/arquivo/`](arquivo/);
 - `audit/production.md` e `audit/STATUS_2026-11.md`;
 - as notas do mantenedor sobre o pós-piloto;
-- o que apareceu no piloto e na fase 1 do computador.
+- os resultados das rodadas anteriores e da homologação em andamento.
 
-Cada item foi conferido no código e, quando possível, no piloto rodando. As caixas dos PRDs são critérios de aceite e nunca foram marcadas, então valem o código e os relatórios, não elas.
+A situação de cada item vem do código, das PRs e dos relatórios. As caixas dos PRDs registram os critérios de aceite e podem estar desatualizadas.
 
 Itens sobre Postgres e pgvector foram retirados: o banco saiu na PR #33.
 
@@ -24,27 +24,32 @@ Este documento tem quatro partes:
 
 ## 0. Roadmap
 
-Atualizado em 25/11/2026. Esta é a única lista em ordem. Uma PRD nova entra aqui quando é proposta, e um item sai quando a PR dele é mergeada: vai para a parte 1 ou fica riscado no tema dele, na parte 3. O detalhe de cada item fica no tema; aqui ficam só a ordem e o próximo passo.
+Atualizado em 28/11/2026. A fila principal registra a ordem definida pelo mantenedor. Rascunhos e pendências sem posição definida ficam em [0.4](#04-sem-data). Quando uma PR entra na `master`, registre a entrega em [Feito](#1-feito) ou no tema correspondente. Se ainda houver piloto ou outro aceite, mantenha o próximo passo na fila.
+
+**A Supernova está em homologação.** Em 27/11, a Belle testou o computador pelo WhatsApp e o Claude trabalhou nos retornos dela. As correções da primeira rodada entraram na `master`. O aceite do K-13 continua pendente. [Aceite do K-13](prd/PRD-K-computador-e-aprovacao.md#k-13-piloto-manual)
+
+A primeira rodada deixou em aberto a aprovação em turno paralelo, o aviso de limite durante a tarefa, o envio de captura de tela à pessoa e o redirecionamento seguro em `web_fetch`. Valide as correções na homologação e registre o desfecho de cada retorno. [PR #116](https://github.com/manelsen/supernova/pull/116)
 
 ### 0.1 Fila principal, em ordem
 
 | # | Item | Situação | Próximo passo |
 |---|---|---|---|
-| 1 | **[PRD-D](prd/PRD-D-discord.md): Discord com paridade do Telegram** ([3.2](#32-canais)) | Executada e mergeada em 25/11 (D-01 a D-07, #79). Verificada contra gateway e API falsos e as capturas de fevereiro; falta o bot real. | Piloto manual: criar o bot ([`operations/DISCORD.md`](operations/DISCORD.md)) e conversar. |
-| 2 | **Cenários de harness de tarefas e sondas** | PRD-F fase B (#82), PRD-S (#83) e o ambiente limpo do MCP (#84) mergeados em 26/11. O passo `wait_tasks` do harness existe ([`HARNESS.md`](HARNESS.md)). | Escrever o cenário "levantamento demorado" e a rubrica, com transcripts de calibração. |
-| 3 | **[PRD-S](prd/PRD-S-sondas.md)**: piloto das sondas (S-09) | Mergeada ([relatório](relatorios/PRD-S.md)). Busca com SearXNG (Tavily de reserva); um Chromium compartilhado com contexto por sonda; computador com 3 GB. | Subir `searxng` e o computador novo e pedir uma pesquisa, uma organização de arquivos e (admin) um script. |
-| 4 | **[PRD-K](prd/PRD-K-computador-e-aprovacao.md): um computador por pessoa e aprovação** ([3.3](#33-interação-e-computador)) | Aprovada em 26/11. Feitas: K-00 (linha de base, #92), K-01 (aprovações no núcleo, #93), K-02 (o pedido no canal, #94), K-03 (o despachante, #95), K-04 (um computador por pessoa, #96), K-05 (saída do shell pela lista, #97), K-06 (portão do navegador, #99), K-07 (arquivos da pessoa, #100), K-08 (cofre de senhas, #101), K-09 (a tela e o túnel, #102), K-10 (teto de gasto, #103), K-11 (para todos os membros, #104), K-12 (esquecimento, telemetria, harness e docs); esquecimento confiável (#98, revisão da Astra). Execução de K-00 a K-12 concluída. | O piloto manual (K-13), com o mantenedor e uma pessoa do piloto., depois o piloto (K-13). |
-| 5 | **[PRD-W](prd/PRD-W-wizard.md): instalar com Docker e gVisor** ([2.1](#21-quickstart-nativo-com-curl--systemd-docsprdprd-wizardmd)) | Executada e mergeada em 29/11 (W-00 a W-09, #120, [relatório](relatorios/PRD-W.md)), na versão v0.6.0: `instalar.sh` (detecção, gVisor e firewall, perguntas na imagem, código do primeiro admin, sem perguntas com smoke test no CI, atualizar com backup) e `release.yml`. | O piloto manual (W-10), numa máquina limpa, seguindo só o [guia](operations/INSTALAR.md). |
-| 6 | **[PRD-T](prd/PRD-T-cache-de-prompt.md): o prompt que o cache reaproveita** | Executada e mergeada em 29/11 (T-01 a T-03, #119), na versão v0.6.0. Experimento: −64% por turno no Gemini 3.8 Flash. | Corrigir o preço do 3.8 Flash no `supernova.yaml` da homologação (0,75 / 0,075 / 3,75) e medir uma semana (T-04). |
-| 7 | **[PRD-G](prd/PRD-G-google.md): a Agenda Google, fase 1 pelo iCal** | D1 e D2 decididas em 30/11; a OAuth parou na D3 (verificação do app). Fase 1 (seção 8) mergeada em 30/11 (#121): `/conectar agenda`, o endereço secreto selado e a ferramenta `agenda_google`, só leitura. | Conectar uma agenda real no piloto. A OAuth (Drive e escrever na Agenda) espera a D3. |
+| 1 | **Protocolo Fênix** ([PRD-R](prd/PRD-R-fenix.md), [RFC-R](rfc/RFC-R-fenix.md)) | Aprovada em 05/12, depois de o polling do Telegram cair sem supervisor em 04/12 e a Selene ficar surda por horas. Épicos R1 a R5, um issue cada. | Executar R1 (timeout do `getUpdates`), depois R2 a R5. |
+| 2 | **[PRD-D](prd/PRD-D-discord.md): Discord com paridade do Telegram** ([3.2](#32-canais)) | Executada e mergeada em 25/11 (D-01 a D-07, #79). Verificada contra gateway e API falsos e as capturas de fevereiro; falta o bot real. | Piloto manual: criar o bot ([`operations/DISCORD.md`](operations/DISCORD.md)) e conversar. |
+| 3 | **Cenários de harness de tarefas e sondas** | PRD-F fase B (#82), PRD-S (#83) e o ambiente limpo do MCP (#84) mergeados em 26/11. O passo `wait_tasks` do harness existe ([`HARNESS.md`](HARNESS.md)). | Escrever o cenário "levantamento demorado" e a rubrica, com transcripts de calibração. |
+| 4 | **[PRD-S](prd/PRD-S-sondas.md)**: piloto das sondas (S-09) | Mergeada ([relatório](relatorios/PRD-S.md)). Busca com SearXNG (Tavily de reserva); um Chromium compartilhado com contexto por sonda; computador com 3 GB. | Subir `searxng` e o computador novo e pedir uma pesquisa, uma organização de arquivos e (admin) um script. |
+| 5 | **[PRD-K](prd/PRD-K-computador-e-aprovacao.md): um computador por pessoa e aprovação** ([3.3](#33-interação-e-computador)) | Aprovada em 26/11. Feitas: K-00 (linha de base, #92), K-01 (aprovações no núcleo, #93), K-02 (o pedido no canal, #94), K-03 (o despachante, #95), K-04 (um computador por pessoa, #96), K-05 (saída do shell pela lista, #97), K-06 (portão do navegador, #99), K-07 (arquivos da pessoa, #100), K-08 (cofre de senhas, #101), K-09 (a tela e o túnel, #102), K-10 (teto de gasto, #103), K-11 (para todos os membros, #104), K-12 (esquecimento, telemetria, harness e docs); esquecimento confiável (#98, revisão da Astra). Execução de K-00 a K-12 concluída. | O piloto manual (K-13), com o mantenedor e uma pessoa do piloto., depois o piloto (K-13). |
+| 6 | **[PRD-W](prd/PRD-W-wizard.md): instalar com Docker e gVisor** ([2.1](#21-quickstart-nativo-com-curl--systemd-docsprdprd-wizardmd)) | Executada e mergeada em 29/11 (W-00 a W-09, #120, [relatório](relatorios/PRD-W.md)), na versão v0.6.0: `instalar.sh` (detecção, gVisor e firewall, perguntas na imagem, código do primeiro admin, sem perguntas com smoke test no CI, atualizar com backup) e `release.yml`. | O piloto manual (W-10), numa máquina limpa, seguindo só o [guia](operations/INSTALAR.md). |
+| 7 | **[PRD-T](prd/PRD-T-cache-de-prompt.md): o prompt que o cache reaproveita** | Executada e mergeada em 29/11 (T-01 a T-03, #119), na versão v0.6.0. Experimento: −64% por turno no Gemini 3.8 Flash. | Corrigir o preço do 3.8 Flash no `supernova.yaml` da homologação (0,75 / 0,075 / 3,75) e medir uma semana (T-04). |
+| 8 | **[PRD-G](prd/PRD-G-google.md): a Agenda Google, fase 1 pelo iCal** | D1 e D2 decididas em 30/11; a OAuth parou na D3 (verificação do app). Fase 1 (seção 8) mergeada em 30/11 (#121): `/conectar agenda`, o endereço secreto selado e a ferramenta `agenda_google`, só leitura. | Conectar uma agenda real no piloto. A OAuth (Drive e escrever na Agenda) espera a D3. |
 
 ### 0.2 Esperando algo de fora
 
 | Item | Espera | Depois |
 |---|---|---|
-| **WhatsApp da Belle** ([PRD-C](prd/PRD-C-canais-whatsapp.md), [PRD-A](prd/PRD-A-midia.md)) | Um chip para o número da agente. Nada rodou contra o WhatsApp real. | Parear pelo roteiro em [`operations/WHATSAPP.md`](operations/WHATSAPP.md) e conferir a resposta do `login-with-code`, que segue só o openapi do GOWA. |
+| **Número definitivo da agente no WhatsApp** ([PRD-C](prd/PRD-C-canais-whatsapp.md), [PRD-A](prd/PRD-A-midia.md)) | Confirmar o número definitivo. A homologação de 27/11 já usou o WhatsApp real. | Verificar o pareamento por código e a reconexão nesse número pelo [guia do WhatsApp](operations/WHATSAPP.md). |
 | **Memória no piloto** ([3.1](#31-conversa-e-memória)) | Decisão do mantenedor: chave da Perplexity e `recall.enabled: true`. | Medir a recusa do filtro de segurança e a taxa de correção. |
-| **Tirar `routing.parallel`** ([3.1](#31-conversa-e-memória)) | Uma semana de piloto sem regressão desde a #64 (25/11), ou seja, a partir de 02/12. | PR pequena tirando a chave e o caminho antigo. |
+| **Tirar `routing.parallel`** ([3.1](#31-conversa-e-memória)) | Uma semana de piloto sem regressão. A [#112](https://github.com/manelsen/supernova/pull/112) corrigiu o descarte de mensagens do WhatsApp no caminho paralelo. | Confirmar uma semana sem regressão com a correção em uso. Abrir uma PR para tirar a chave e o caminho antigo. |
 | **Medir a janela de contexto** ([3.1](#31-conversa-e-memória)) | Uma ou duas semanas de conversas guardadas. | `scripts/janela/medir_janela.py`, e a curva qualidade × custo no harness. |
 | **Cenários do harness com o modelo do piloto** ([3.1](#31-conversa-e-memória)) | Uma rodada com o modelo do piloto. | `nao_inventar` (crítico) e uma bateria maior do pedido natural de esquecer. |
 | **Agenda no canal de origem** ([PRD-C-I](relatorios/PRD-C-I.md)) | Decisão do mantenedor. Hoje a tarefa vai para o privado do canal canônico da pessoa. | Levar a identidade de origem no contexto do turno, se a decisão for essa. |
@@ -61,8 +66,10 @@ Atualizado em 25/11/2026. Esta é a única lista em ordem. Uma PRD nova entra aq
 
 ### 0.4 Sem data
 
-Estudo ou decisão antes de virar trabalho:
+Itens sem posição definida na fila principal.
 
+- **Conta Google por pessoa.** A proposta usa OAuth e limita o acesso à conta ao computador da pessoa. A seção 4 ainda aguarda decisão do mantenedor. [PRD-G](prd/PRD-G-google.md) · [PR #114](https://github.com/manelsen/supernova/pull/114)
+- **Proatividade.** O primeiro fluxo já está na `master`. Faltam gatilhos para eventos fixos fora do teto de mensagens (Q-03), aprendizado de temas (Q-05) e teto diário de custo por pessoa (Q-I5). [PRD-Q](prd/PRD-Q-proatividade.md) · [PR #117](https://github.com/manelsen/supernova/pull/117) · [PR #118](https://github.com/manelsen/supernova/pull/118)
 - grupo em que todas as agentes veem o grupo ([3.1](#31-conversa-e-memória));
 - onboarding do modo aberto ([2.2](#22-onboarding-antigo-e-bootstrap-de-agente-por-sessão));
 - Slack e Matrix com paridade, os outros canais e o QQ ([3.2](#32-canais)): esperam o Discord;
@@ -104,8 +111,8 @@ As decisões por tema continuam valendo:
 | Loop de ferramentas no runtime de canal | `TODO.md` P0, `IMPLEMENTATION_TODO.md` 4.4 | `core/executor.gleam`, usado pela agente no piloto |
 | Bootstrap real de canais no `main`, contrato Port ↔ Adapter, resposta rica | `IMPLEMENTATION_TODO.md` P3 | `supernova.gleam`, `channel/registry.gleam`, `channel/port.gleam` |
 | Threading, streaming, indicador de digitação, chunking por limite de canal | `IMPLEMENTATION_TODO.md` P2, `IMPLEMENTATION_READY.md` M3 | `channel/registry.gleam`, `channel/chunking.gleam` |
-| Adaptadores nativos: Slack, Matrix, WhatsApp, Lark, Google Chat, Mattermost, WeChat Work | `IMPLEMENTATION_TODO.md` P0 | `adapters/*`; a orquestração continua genérica (ver 3.2) |
-| Ferramentas browser, process, github, canvas, gateway (os stubs saíram) | `IMPLEMENTATION_TODO.md` P1 | `tools/`; nenhum `not implemented` restante |
+| Adaptadores nativos: Slack, Matrix, WhatsApp, Lark, Google Chat, Mattermost, WeChat Work | `IMPLEMENTATION_TODO.md` P0 | `adapters/*`. [Canais](#32-canais) |
+| Ferramentas `github`, `canvas` e `gateway` | `IMPLEMENTATION_TODO.md` P1 | `tools/` |
 | Health checks `/health`, `/health/live`, `/health/ready` | `production-ready-v1` REQ-2 | `health/server.gleam`; os três respondem no piloto |
 | Circuit breaker e retry com backoff | `production-ready-v1` REQ-5/6/7, 13/14/15 | `llm/`. O breaker só bloqueava uma vez: a passagem de aberto para meio-aberto não era gravada, e depois dos primeiros 30 s ele liberava tudo para sempre. Corrigido e coberto pelo ciclo completo em `test/llm/circuit_breaker_cycle_test.gleam`. |
 | Fim do fallback silencioso para mock (`mock` só quando configurado) | `production-ready-v1` REQ-1 | `llm/client.gleam` |
@@ -121,6 +128,12 @@ As decisões por tema continuam valendo:
 | Boot recusa provedor sem chave | Revisão da #37 | `config.selected_provider`; a mensagem diz qual variável definir |
 | `/health/ready` com estado real: 503 quando um canal não está pronto; Telegram acompanhado a cada poll, com backoff nos erros | `production-ready-v1` REQ-2, auditoria P7 | `channel/health.gleam`; os outros canais seguem em 3.4 |
 | `/agenda` funciona com o teto estourado, como `/esquecer` | Revisão da #37 | `core/closed_group/runtime.gleam` |
+| Ferramentas supervisionadas, limites de concorrência e tarefas em segundo plano | [PRD-F](prd/PRD-F-ferramentas-atores.md) | #80, #82 e #107. [Relatório da fase B](relatorios/PRD-F-B.md) |
+| Sondas para pesquisa, arquivos e scripts | [PRD-S](prd/PRD-S-sondas.md) | #83. [Relatório](relatorios/PRD-S.md) |
+| Computador gVisor por pessoa, com aprovações no canal, controle de saída, cofre, tela assumível, teto de gasto e limpeza no `/esquecer` | [PRD-K](prd/PRD-K-computador-e-aprovacao.md) | #92 a #105. [Guia do computador](operations/COMPUTADOR.md) |
+| Endurecimento do deploy e das ferramentas antes do piloto | Revisão de segurança | #108 a #111. A Supernova roda sem root, os alertas usam um bot próprio e as ferramentas `browser` do host e `process` foram aposentadas. |
+| Gemini como provedor nativo de conversa, pela API `generateContent` | #113 | `src/supernova/llm/providers/gemini.gleam` |
+| Mensagens proativas com horário de silêncio, teto adaptativo, intervalo por pessoa e agenda disponível para consulta | [PRD-Q](prd/PRD-Q-proatividade.md) | #117 e #118. O intervalo padrão é de três horas e pode variar de uma a doze horas. |
 
 ---
 
@@ -169,8 +182,9 @@ O `/start` com onboarding e a criação de uma agente por sessão (`TODO.md` P0,
 
     Os dois saem de `scripts/janela/medir_janela.py`, que só lê os arquivos e imprime números. O modo de rodar está no cabeçalho do script, e os testes, com conversas sintéticas, rodam com `python3 -I -m unittest discover -s scripts/janela`. Falta ainda a curva qualidade × custo no harness, para janelas de 20 a 320;
   - o `/esquecer` apaga o diretório.
-  - **Falta:** só o texto final do turno é guardado (as chamadas de ferramenta não). O que sai da janela não é resumido; isso fica para o item de deriva.
+  - **Chamadas de ferramenta.** Desde a #59, o histórico guarda cada chamada e seu resultado. O resultado fica limitado a 4.000 caracteres. O resumo do que sai da janela fica para o item de deriva.
   - **Memória** (24/11, [PRD-M](prd/PRD-M-memoria.md), desligada por padrão em `conversation.recall`): a bancada mostrou que a agente quase nunca buscava (6% das perguntas sobre o passado). Um porteiro (modelo de decisão: Perplexity Decider por padrão, Gemini por configuração) decide, só pela mensagem, se ela pergunta sobre o passado; se sim, o turno já começa com a ferramenta `lembrar` chamada. O `lembrar` lê uma lista curta de trechos (vetor e palavras) e responde com a probabilidade de terem falado do assunto, no tom certo ("acho que não", "não lembro bem", confiante), e os trechos literais. Índice vetorial em `conversations/recall.idx`, apagado pelo `/esquecer`. Métricas no painel "Memória". **Ligar no piloto** é decisão do mantenedor: `SUPERNOVA_PERPLEXITY_API_KEY` e `recall.enabled: true` (com o Gemini: chave do plano pago e `provider: gemini`).
+    - A #76 cobre o turno inteiro e verifica que a pré-busca chega ao modelo.
     - **Pendências:**
       - a primeira consulta de uma pessoa monta o índice inteiro (~13 s com 2.600 mensagens), perto do tempo-limite de 15 s. Se passar, o que foi vetorizado fica salvo e a próxima termina. Vetorizar em segundo plano, a cada turno, resolveria;
       - orçamento só da instância, não por pessoa;
@@ -220,9 +234,8 @@ O `/start` com onboarding e a criação de uma agente por sessão (`TODO.md` P0,
 
 - ~~**O menu de comandos do Telegram e o `/help` não batem com o que a Supernova faz.**~~ Feito em 23/11 (#51): `core/closed_group/commands` é a lista única; o `/help` responde por papel, e o boot publica o menu (`setMyCommands`) nos escopos default, privados e grupos, sem idioma, em pt e em en, e o de admin no chat de cada admin do `supernova.yaml`. Um admin adicionado depois por `/acesso` vê o menu de membro até o próximo boot.
 - ~~**O Discord não recebe mensagens.**~~ Feito na [PRD-D](prd/PRD-D-discord.md) (25/11): gateway de verdade, interações, comandos `/` com autocompletar, mídia na entrada, agenda no privado. Também saíram dois defeitos que impediam qualquer envio (a URL no campo de host e o `guild_id` exigido na resposta). Falta conversar com um bot real.
-- **O grupo fechado só existe em Telegram, Discord e WhatsApp.**
-  - Os outros sete canais têm adaptador nativo, mas a orquestração passa pelo `generic_channel_router`, sem o pipeline de acesso e orçamento e sem testes de ponta a ponta. Por isso são "experimentais". O WhatsApp passou a receber (webhook próprio, `C-02` e `C-03`, e pareamento pela API do GOWA, `C-04`, na #71) e continua nesse caminho genérico.
-  - Origem: `TODO.md` P1.
+- **Grupo fechado.** Telegram, Discord e WhatsApp usam o fluxo de acesso e orçamento. Os demais canais seguem pelo `generic_channel_router` e são experimentais. Origem em `TODO.md` P1.
+- **WhatsApp.** A #71 entregou o webhook e o pareamento pela API do GOWA. A #112 corrigiu o roteamento no caminho paralelo e confirmou o processamento de mensagens na homologação. A Belle usou o canal na rodada do computador registrada na #116. [Guia do WhatsApp](operations/WHATSAPP.md)
 - ~~**O Slack monta a URL no campo de host.**~~ Corrigido em 26/11: contra um servidor local, o envio nem saía (`ConnectTimeout`); o Slack não enviava nada. Agora o pedido vai para a URL (`request.to`), com teste.
 - **Slack e Matrix sem paridade com Telegram e Discord.** Faltam sessão, comandos, interações e testes de ponta a ponta. Origem: `TODO.md`, pós-PRD.
 - **Nunca testados com mensagem real:** Slack e Matrix. Origem: `audit/production.md`.
@@ -234,14 +247,9 @@ O `/start` com onboarding e a criação de uma agente por sessão (`TODO.md` P0,
 
 ### 3.3 Interação e computador
 
-- **Interface de aprovação.** Botões de aprovar ou recusar antes de uma ação, com o ciclo de vida no Port. Origem: `UX.md` 4.
-- **Computador, fase 2.** Encaixa com a interface de aprovação.
-  - um computador por pessoa, apagado no `/esquecer`;
-  - uma tela que a pessoa pode assumir (noVNC) para login e captcha;
-  - confirmação garantida pelo código antes de qualquer efeito fora da máquina;
-  - tarefas longas assíncronas;
-  - **objetivo (25/11):** a Belle ter uma agente com computador, o mais cedo que o roadmap permitir. Hoje há um computador por instância (`computador.gleam` ignora a pessoa), só para admins;
-  - a descrição da ferramenta promete "a Linux machine that is yours alone, isolated from … other people": só é verdade com um admin. Corrigir junto com o computador por pessoa.
+- **Aprovações no canal.** O pedido chega com botões nos canais que os oferecem. No WhatsApp, a pessoa responde por texto ou voz. A #116 pôs o que está sendo pedido e como responder no começo da mensagem para o leitor de tela.
+- **Computador, fase 2.** K-00 a K-12 estão na `master`. Na homologação de 27/11, a Belle usou o computador pelo WhatsApp com uma conta Google de teste. A #116 corrigiu o login em duas páginas, o texto de aprovação, a descrição de capturas de tela e a recuperação de um computador cujo contêiner sumiu.
+- **Aceite do K-13.** Completar o piloto manual com aprovação por voz num site real, login no gov.br pelo cofre, organização de arquivos e captcha pelo link da tela. O relatório deve registrar os resultados e o tempo das aprovações. [PRD-K](prd/PRD-K-computador-e-aprovacao.md#k-13-piloto-manual)
 - **Yield manual de sessão.** O checkpoint por orçamento e por tempo existe no executor. Uma ferramenta para a agente ceder a vez por conta própria nunca foi exposta. Origem: `IMPLEMENTATION_TODO.md` 2.5.
 
 ### 3.4 Observabilidade e desempenho
@@ -250,7 +258,7 @@ O `/start` com onboarding e a criação de uma agente por sessão (`TODO.md` P0,
   - **Etapa 1, feita:** exposição no formato do Prometheus (um `TYPE` por família, buckets cumulativos com `+Inf`, escape, newline final; antes o `TYPE` repetido fazia o Prometheus recusar o scrape inteiro, e os histogramas não tinham buckets); durações em segundos; `agents_active` como gauge; o score de complexidade saiu dos labels. O tracer e o circuit breaker nunca eram encontrados no global (a checagem de vida recebia o Subject, não o pid): nenhum span era aberto e o breaker nunca era consultado. Corrigido; o breaker conta só indisponibilidade do provedor (rede, 5xx, 429). O `/metrics` "vazio no piloto" era efeito de restart: depois de uma conversa, ele está preenchido.
   - **Etapa 2, feita:** mensagens por canal, duração e desfecho de cada turno, respostas que não chegaram (antes descartadas em silêncio), recusas de fila, decisões do gate, tokens e custo, agenda, erros de poll; o caminho de streaming passa pelo mesmo span, breaker e métricas. Um log não derruba mais um turno cujo group leader morreu (`infra/safe_io`).
   - **Etapa 3, feita:** Prometheus (90 dias, até 2 GB) e Grafana no compose, no perfil `observabilidade`, só no loopback do host (acesso por túnel SSH), com o painel Supernova provisionado. O Prometheus 3 recusa scrape sem `Content-Type` reconhecido; o do `/metrics` agora tem teste.
-  - **Alertas, feitos (23/11):** cinco regras no Grafana (Supernova fora do ar, respostas que não chegaram, falhas do modelo, canal sem conexão, custo do dia), na tela de Alerting sempre e no Telegram quando `SUPERNOVA_ALERT_TELEGRAM_CHAT` está no `.env`.
+  - **Alertas.** O Grafana tem cinco regras para indisponibilidade da Supernova, perda de respostas, falhas do modelo, desconexão de canal e custo do dia. Para receber alertas no Telegram, configure `SUPERNOVA_ALERT_TELEGRAM_CHAT` e o token de um bot próprio em `SUPERNOVA_ALERT_TELEGRAM_TOKEN` (#109). [Guia de observabilidade](operations/OBSERVABILITY.md)
   - **Próximo:** exportação OTLP dos spans.
   - ~~**Sem uso:** `core/telemetry`, `core/dashboard` e `core/alerts/actor`.~~ Apagados em 26/11, com o `discord_webhooks` e o `discord_commands` (PRD-D), que também ninguém importava.
 - **Readiness dos outros canais.** O `/health/ready` responde 503 quando um canal não está pronto e acompanha o Telegram a cada poll e o Discord pelo gateway (READY, queda, 120 s sem ACK; PRD-D). Os demais canais só informam que subiram.
@@ -267,7 +275,7 @@ O `/start` com onboarding e a criação de uma agente por sessão (`TODO.md` P0,
   - `COVER_FUNCTIONS="modulo1 modulo2" make coverage` lista as funções descobertas de cada módulo.
   - Origem: retomada.
 - **Testes com Chromium real no CI.** Hoje só rodam com `SUPERNOVA_BROWSER_TESTS=1`. O computador já roda os testes dele no CI. Origem: auditoria 3.4.
-- **Failover entre provedores existe, mas não está ligado.** `llm/failover.gleam` (com cooldown por provedor) está pronto, e o ator de cooldown sobe no boot, mas nenhum caminho chama `failover.chat`: a agente usa um provedor só. Fica no código para quando houver um segundo provedor. Origem: medição de cobertura de 22/11.
+- **Failover entre provedores.** O ator de cooldown sobe no boot. O fluxo de conversa usa o provedor selecionado e ainda precisa ser ligado a `failover.chat`. Origem na medição de cobertura de 22/11.
 
 ### 3.6 Documentação
 
@@ -290,6 +298,10 @@ Feito em 25/11:
 
 - **Os relatórios das PRDs E, C, I, A, M e N estão em `docs/relatorios/`.** Os cinco arquivos (`PRD-E.md`, `PRD-C-I.md`, `PRD-A.md`, `PRD-M.md`, `PRD-N.md`) citam PR, commits e os números que existiam; onde não houve medição, dizem isso.
 
+Feito em 27/11:
+
+- O README passou a ter versões separadas em [português](../README.pt-BR.md) e [inglês](../README.md) na #106.
+
 Ainda aberto:
 
 - **`audit/` continua como está.** A auditoria de março está reconciliada em `audit/STATUS_2026-11.md`.
@@ -300,7 +312,7 @@ Riscos aceitos nos relatórios, mantidos aqui para não se perderem.
 
 **Fila e reinício**
 
-- ~~A fila não é durável: um kill forçado perde as mensagens que ainda não começaram.~~ Saiu dos riscos aceitos em 22/11: cada deploy reinicia o container, então a fila durável será tratada junto com a preservação do histórico (3.1).
+- ~~A fila não é durável: um kill forçado perde as mensagens que ainda não começaram.~~ A #49 entregou a fila durável. A seção [3.1](#31-conversa-e-memória) descreve os limites da recuperação.
 - O uso perdido depois de três tentativas é auditado, mas não entra no total do dia.
 
 **Orçamento e reservas**
@@ -314,7 +326,7 @@ Riscos aceitos nos relatórios, mantidos aqui para não se perderem.
 
 **Agente e memória**
 
-- O `/esquecer` não é transacional e não cancela um turno ou uma reflexão já em andamento.
+- O `/esquecer` espera até 60 segundos pelos turnos em andamento no caminho paralelo ([3.1](#31-conversa-e-memória)). Uma reflexão em andamento verifica a versão do estado antes de escrever. A remoção envolve vários arquivos e serviços. Quando uma etapa falha, o comando avisa que o esquecimento ficou incompleto (#98).
 - Uma trava órfã da reflexão exige remoção manual.
 - O drift não valida o tamanho de 40 a 120 palavras do acréscimo.
 - No modo aberto, o workspace do router e o da política continuam divergentes.

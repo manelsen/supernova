@@ -18,6 +18,7 @@ harness.yaml
 cloudflared/credentials.json
 *.pem
 *.key
+**/erl_crash.dump
 data
 workspaces
 node_modules
