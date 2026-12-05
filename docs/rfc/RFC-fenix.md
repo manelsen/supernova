@@ -1,14 +1,14 @@
 [RFC]
-# RFC R: Protocolo Fênix, o como
+# Protocolo Fênix: o como
 
 > **Situação em 04/12/2026:** proposta, junto com a
-> [PRD R](../prd/PRD-R-fenix.md). O PRD diz o quê e o porquê; aqui está o
+> [PRD Fênix](../prd/PRD-fenix.md). O PRD diz o quê e o porquê; aqui está o
 > desenho técnico que os épicos seguem.
 
 ## 1. Princípios
 
 1. **Todo processo de vida longa tem supervisor.** Nenhum
-   `spawn_unlinked` para loop de vida longa (PRD R-I3).
+   `spawn_unlinked` para loop de vida longa (PRD Fênix-I3).
 2. **Formato de livro.** Loop de vida longa é ator `gleam/otp/actor`
    iniciado por `supervision.worker`. Periodicidade é
    `process.send_after(self, intervalo, Tick)`, nunca `process.sleep`.
@@ -95,7 +95,7 @@ main  (trap_exit desde antes de iniciar a árvore)
 | Telegram polling | **o offset**, só avançado depois de despachar os updates; reinicia em 0 e o Telegram reentrega o que não foi confirmado | ator com mensagem `Poll`; ao fim de cada volta manda `Poll` a si mesmo, em erro usa `send_after(backoff)`. Uma resposta atrasada de um `getUpdates` que já deu timeout chega a um subject que ninguém lê e é descartada; como o offset não avançou, o próximo pedido traz os mesmos updates de novo. Nada se perde (decisão do autor, depois da revisão) |
 | Discord REST, gateway | como hoje | viram filhos; o gateway já faz reconexão com backoff |
 | Discord ponte | assinatura no gateway | `subject` nomeado; com `rest_for_one`, reinício do gateway refaz a assinatura |
-| Discord conexão (`spawn_connection`) | do gateway | hoje é `spawn_unlinked` e só ela monitora o gateway; morta de forma anormal, não manda `ConnDown` e a recuperação depende do heartbeat perdido. **Muda:** o gateway a cria com link e trata o `EXIT` dela como `ConnDown` (reconecta com backoff). Não vira filho de supervisor: é dinâmica, uma por conexão, e o gateway é o supervisor dela. Entra no teste R-I1 pelo gateway |
+| Discord conexão (`spawn_connection`) | do gateway | hoje é `spawn_unlinked` e só ela monitora o gateway; morta de forma anormal, não manda `ConnDown` e a recuperação depende do heartbeat perdido. **Muda:** o gateway a cria com link e trata o `EXIT` dela como `ConnDown` (reconecta com backoff). Não vira filho de supervisor: é dinâmica, uma por conexão, e o gateway é o supervisor dela. Entra no teste I1 pelo gateway |
 | webhook | rotas num global separado, sobrevivem | `mist.supervised` no lugar do guardião com `sleep_forever` |
 | proativa, agenda | `data_dir`, offset, `clock`, closures `decide`/`deliver` | closures montadas em `start_services` e capturadas pela função de start do filho, então o reinício as reaproveita |
 | aprovações | `Context` já publicado em global | idem |
@@ -112,7 +112,7 @@ enviado de fora. Nenhum teste espera um intervalo real.
   esperava o poller só 60 s, com `actor.call`, e a espera estourou em pânico.
 - **Regra.** Para cada chamada síncrona dentro dos atores da árvore:
   `timeout_do_chamador > timeout_do_chamado + margem`, com todo timeout do
-  hackney passado explicitamente. No `getUpdates` (feito no R1, PR #133):
+  hackney passado explicitamente. No `getUpdates` (feito no E1, PR #133):
   - `recv_timeout = polling_timeout + 10 s`, `connect_timeout` e
     `checkout_timeout` de 10 s, num pool próprio
     (`supernova_telegram_poll`): o hackney guarda o `recv_timeout` na
@@ -149,7 +149,7 @@ enviado de fora. Nenhum teste espera um intervalo real.
   recebe os relatórios de supervisor (`child_terminated`,
   `reached_max_restart_intensity`, `shutdown_error`) dos supervisores da
   árvore e guarda os últimos 20 numa tabela ETS pública. O mesmo handler
-  incrementa `supervisor_restarts_total{filho}` (R2-03).
+  incrementa `supervisor_restarts_total{filho}` (E2-03).
 - **Quem escreve o arquivo.** O `main`, ao receber o `EXIT` de `fenix`
   com motivo diferente de `normal`, grava `data/fenix/ultima.json` antes
   de `shutdown(services)`: horário, filho que estourou, quantas quedas,
@@ -161,7 +161,7 @@ enviado de fora. Nenhum teste espera um intervalo real.
   está configurado: se `fenix/ultima.json` existe, cada admin
   (`access.admins`) recebe o recado em uma mensagem curta, e o arquivo vai
   para `fenix/arquivo/<horário>.json`. Se nenhum envio der certo, o
-  arquivo fica e a tentativa se repete no próximo boot (R-I5: uma vez só
+  arquivo fica e a tentativa se repete no próximo boot (I5: uma vez só
   quando der certo).
 
 ## 6. Os trabalhos curtos
@@ -172,8 +172,8 @@ aceitável.
 
 | Ponto | Hoje | Fica |
 |---|---|---|
-| `self/tasks.gleam:613` entrega | solto; morte deixa o par em `delivering` | monitorado pelo registro; `Down` anormal tira de `delivering` e reagenda, até 3 tentativas; na terceira, marca como não entregue, loga e avisa os admins pelo `alert_sender` (R5-01; limite decidido pelo autor) |
-| `closed_group/runtime.gleam:928` ledger | solto; morte perde o consumo | monitorado por quem dispara; morte conta como tentativa perdida e, na última, segue `ledger_write_lost` e alerta (R5-02) |
+| `self/tasks.gleam:613` entrega | solto; morte deixa o par em `delivering` | monitorado pelo registro; `Down` anormal tira de `delivering` e reagenda, até 3 tentativas; na terceira, marca como não entregue, loga e avisa os admins pelo `alert_sender` (E5-01; limite decidido pelo autor) |
+| `closed_group/runtime.gleam:928` ledger | solto; morte perde o consumo | monitorado por quem dispara; morte conta como tentativa perdida e, na última, segue `ledger_write_lost` e alerta (E5-02) |
 | `telegram_channel.gleam:419, 456` sair do grupo | solto | monitor ou `send_after` para um ator; o executor escolhe |
 | `discord_channel.gleam:538` mídia | solto; mensagem some | morte vira log e a mensagem segue sem mídia, ou erro à pessoa |
 | `channel_kit.gleam:276` nova tentativa | solto; mensagem fica no inbox até o boot | aceitável: o inbox durável é a rede; justificar |
@@ -185,7 +185,7 @@ aceitável.
 | `core/tool_runner.gleam`, `channel_kit.gleam:563`, `self/tasks.gleam:570`, `channel_common_router.gleam:2426`, `recall.gleam:664` | já monitorados ou ligados | ficam |
 | `stress/run.gleam` | ferramenta de teste | fora |
 
-A lista justificada de R-I3 é uma constante no teste que varre `src/`, com
+A lista justificada de I3 é uma constante no teste que varre `src/`, com
 `arquivo:função` e o motivo em uma linha.
 
 ## 7. Testes
@@ -193,17 +193,17 @@ A lista justificada de R-I3 é uma constante no teste que varre `src/`, com
 - Matar um filho: `process.monitor` no pid antigo, `process.kill`, esperar
   o `Down`, então esperar o novo pid aparecer pelo nome
   (`process.named`) com um laço de tentativas limitado e sem `sleep`
-  fixo. Depois mandar um `Tick` e conferir o efeito da volta (R-I1).
+  fixo. Depois mandar um `Tick` e conferir o efeito da volta (I1).
 - Estourar a tolerância: árvore de teste com tolerância baixa, matar o
   filho N+1 vezes, conferir que o supervisor morreu e que o processo de
-  teste, ligado a ele com `trap_exit`, recebeu o `EXIT` (R-I2).
-- R-I3: teste que lê `src/` e falha com `spawn_unlinked` fora da lista.
-- R1: poller falso que demora mais que o timeout; o resultado é
-  `Error(TimeoutError)` e o loop segue (R-I4). O relógio de teste
+  teste, ligado a ele com `trap_exit`, recebeu o `EXIT` (I2).
+- I3: teste que lê `src/` e falha com `spawn_unlinked` fora da lista.
+- E1: poller falso que demora mais que o timeout; o resultado é
+  `Error(TimeoutError)` e o loop segue (I4). O relógio de teste
   (`supernova_mock_ffi:clock_set/1`) controla o backoff.
 - Recado: grava `ultima.json`, sobe o boot de teste com um `alert_sender`
   falso, confere uma mensagem por admin e o arquivo movido; segundo boot
-  não repete (R-I5).
+  não repete (I5).
 
 ## 8. O que fica com o executor
 
