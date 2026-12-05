@@ -10,6 +10,7 @@ import supernova
 import supernova/channel/pairing
 import supernova/config
 import supernova/core/access/actor as access_actor
+import supernova/core/access/codigo
 import supernova/core/access/types as access_types
 import supernova/core/agent_identity
 import supernova/core/alerts/group_actor as alerts_actor
@@ -936,6 +937,7 @@ fn send_usage(
         "mock",
         "m",
         prompt_tokens,
+        0,
         completion_tokens,
       )
     None -> Nil
@@ -1134,9 +1136,18 @@ pub fn audit_principal_filter_test() {
 
 pub fn admission_uses_routed_model_price_test() {
   let base = config_with_access(["telegram:1"], ["telegram:123"], [])
-  let cheap = config.PricingEntry(input_per_mtok: 0.01, output_per_mtok: 0.01)
+  let cheap =
+    config.PricingEntry(
+      input_per_mtok: 0.01,
+      output_per_mtok: 0.01,
+      cached_input_per_mtok: option.None,
+    )
   let expensive =
-    config.PricingEntry(input_per_mtok: 1000.0, output_per_mtok: 2000.0)
+    config.PricingEntry(
+      input_per_mtok: 1000.0,
+      output_per_mtok: 2000.0,
+      cached_input_per_mtok: option.None,
+    )
   let provider = fn(model: String) {
     config.ProviderConfig(
       provider: config.OpenAI,
@@ -1180,7 +1191,11 @@ pub fn admission_uses_routed_model_price_test() {
 
 pub fn admission_reserves_routed_model_estimate_test() {
   let expensive =
-    config.PricingEntry(input_per_mtok: 1000.0, output_per_mtok: 2000.0)
+    config.PricingEntry(
+      input_per_mtok: 1000.0,
+      output_per_mtok: 2000.0,
+      cached_input_per_mtok: option.None,
+    )
   let config =
     config.Config(
       ..config_with_access(["telegram:1"], ["telegram:123"], []),
@@ -1201,6 +1216,7 @@ pub fn admission_reserves_routed_model_estimate_test() {
         default: config.PricingEntry(
           input_per_mtok: 0.01,
           output_per_mtok: 0.01,
+          cached_input_per_mtok: None,
         ),
         models: dict.from_list([#("expensive-model", expensive)]),
       ),
@@ -1223,7 +1239,11 @@ pub fn admission_reserves_routed_model_estimate_test() {
     ledger_actor.try_get_open_reservations_total(runtime.ledger)
     |> should.equal(
       Ok(pricing.cost_usd(
-        pricing.Price(input_per_mtok: 1000.0, output_per_mtok: 2000.0),
+        pricing.Price(
+          input_per_mtok: 1000.0,
+          output_per_mtok: 2000.0,
+          cached_input_per_mtok: option.None,
+        ),
         100,
         1000,
       )),
@@ -1338,6 +1358,7 @@ pub fn retry_second_attempt_can_be_denied_by_cap_test() {
         default: config.PricingEntry(
           input_per_mtok: 0.01,
           output_per_mtok: 0.01,
+          cached_input_per_mtok: None,
         ),
         models: dict.new(),
       ),
@@ -1521,4 +1542,105 @@ pub fn agenda_and_forget_bypass_instance_cap_test() {
       }
     })
   })
+}
+
+// PRD-W, W-06 (W10): an access code sent in private makes its sender an
+// admin or a member; one use, private chats only.
+
+fn is_allowed_as(result: cg_types.GateResult, expected: String) -> Bool {
+  case result {
+    cg_types.Allowed(cg_types.PrincipalContext(role:, ..)) -> role == expected
+    _ -> False
+  }
+}
+
+pub fn an_access_code_in_private_makes_an_admin_on_telegram_test() {
+  with_runtime(config_with_access([], [], []), fn(runtime) {
+    let assert Ok(code) =
+      access_actor.issue_code(runtime.access, access_types.Admin)
+    let reply =
+      reply_text(cg_runtime.gate(runtime, "telegram", "77", "77", code))
+    reply |> string.contains("admin") |> should.be_true
+    cg_runtime.gate(runtime, "telegram", "77", "77", "oi")
+    |> is_allowed_as("admin")
+    |> should.be_true
+    // Used up: someone else gets the usual refusal.
+    cg_runtime.gate(runtime, "telegram", "78", "78", code)
+    |> should.equal(cg_types.Reply("Esta instância é privada."))
+  })
+}
+
+pub fn an_access_code_in_private_makes_an_admin_on_discord_test() {
+  with_runtime(config_with_access([], [], []), fn(runtime) {
+    let assert Ok(code) =
+      access_actor.issue_code(runtime.access, access_types.Admin)
+    let reply =
+      reply_text(cg_runtime.gate(
+        runtime,
+        "discord",
+        "dm:w06-55",
+        "w06-55",
+        "  " <> string.lowercase(code) <> " ",
+      ))
+    reply |> string.contains("admin") |> should.be_true
+    cg_runtime.gate(runtime, "discord", "dm:w06-55", "w06-55", "oi")
+    |> is_allowed_as("admin")
+    |> should.be_true
+  })
+}
+
+pub fn an_access_code_in_a_group_is_not_used_test() {
+  with_runtime(config_with_access([], [], []), fn(runtime) {
+    let assert Ok(code) =
+      access_actor.issue_code(runtime.access, access_types.Admin)
+    cg_runtime.gate(runtime, "telegram", "-100500", "77", code)
+    |> is_allowed_as("admin")
+    |> should.be_false
+    access_actor.check(runtime.access, "telegram:77")
+    |> should.equal(access_types.Denied)
+    // Still good in private.
+    cg_runtime.gate(runtime, "telegram", "77", "77", code)
+    |> reply_text
+    |> string.contains("admin")
+    |> should.be_true
+  })
+}
+
+pub fn admins_make_member_codes_with_acesso_codigo_test() {
+  with_runtime(config_with_access(["telegram:1"], [], []), fn(runtime) {
+    let reply =
+      reply_text(cg_runtime.gate(
+        runtime,
+        "telegram",
+        "1",
+        "1",
+        "/acesso codigo",
+      ))
+    reply |> string.contains("30 minutos") |> should.be_true
+    let assert Ok(code) =
+      string.split(reply, " ")
+      |> list.map(fn(word) { string.replace(word, ".", "") })
+      |> list.find(codigo.parece_codigo)
+    cg_runtime.gate(runtime, "telegram", "88", "88", code)
+    |> reply_text
+    |> string.contains("membro")
+    |> should.be_true
+    cg_runtime.gate(runtime, "telegram", "88", "88", "oi")
+    |> is_allowed_as("member")
+    |> should.be_true
+  })
+}
+
+pub fn admins_make_admin_codes_and_members_make_none_test() {
+  with_runtime(
+    config_with_access(["telegram:1"], ["telegram:123"], []),
+    fn(runtime) {
+      cg_runtime.gate(runtime, "telegram", "1", "1", "/acesso codigo admin")
+      |> reply_text
+      |> string.contains("admin")
+      |> should.be_true
+      cg_runtime.gate(runtime, "telegram", "123", "123", "/acesso codigo")
+      |> should.equal(cg_types.Reply("Comando restrito a admins."))
+    },
+  )
 }

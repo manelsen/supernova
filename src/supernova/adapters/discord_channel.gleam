@@ -12,6 +12,7 @@ import supernova/adapters/discord_gateway
 import supernova/adapters/discord_rest
 import supernova/channel/channel_kit
 import supernova/channel/chunking
+import supernova/channel/coalescer/pure as coalescer_pure
 import supernova/channel/health as channel_health
 import supernova/channel/inbound_media
 import supernova/channel/port
@@ -167,6 +168,7 @@ pub fn start_discord_channel(
         on_ready,
         attach_media,
         hooks.registry_id,
+        hooks.bursts,
         hooks.turn_hard_timeout_ms,
       ))
 
@@ -402,6 +404,7 @@ fn start_discord_bridge(
   on_ready: fn(discord_gateway.ReadyData) -> Nil,
   attach_media: AttachMedia,
   registry_id: String,
+  bursts: Option(coalescer_pure.Settings),
   turn_hard_timeout_ms: Int,
 ) -> Result(DiscordBridge, String) {
   let ready = process.new_subject()
@@ -423,6 +426,7 @@ fn start_discord_bridge(
         control,
         done,
         registry_id,
+        bursts,
         turn_hard_timeout_ms,
       )
     })
@@ -445,6 +449,7 @@ fn discord_bridge_loop(
   control: process.Subject(DiscordBridgeControl),
   done: process.Subject(Nil),
   registry_id: String,
+  bursts: Option(coalescer_pure.Settings),
   turn_hard_timeout_ms: Int,
 ) -> Nil {
   case process.receive(control, within: 0) {
@@ -461,6 +466,7 @@ fn discord_bridge_loop(
             attach_media,
             event,
             registry_id,
+            bursts,
             turn_hard_timeout_ms,
           )
           discord_bridge_loop(
@@ -474,6 +480,7 @@ fn discord_bridge_loop(
             control,
             done,
             registry_id,
+            bursts,
             turn_hard_timeout_ms,
           )
         }
@@ -489,6 +496,7 @@ fn discord_bridge_loop(
             control,
             done,
             registry_id,
+            bursts,
             turn_hard_timeout_ms,
           )
       }
@@ -511,6 +519,7 @@ fn dispatch_discord_event(
   attach_media: AttachMedia,
   event: discord_gateway.DiscordEvent,
   registry_id: String,
+  bursts: Option(coalescer_pure.Settings),
   turn_hard_timeout_ms: Int,
 ) -> Nil {
   case event {
@@ -519,7 +528,8 @@ fn dispatch_discord_event(
       case discord_events.parse_event("MESSAGE_CREATE", data) {
         discord_events.EventMessageCreate(message) -> {
           let dispatch = fn(inbound) {
-            channel_kit.dispatch_inbound(
+            channel_kit.dispatch_inbound_bursting(
+              bursts,
               handler,
               send_fn,
               stream_send_fn,
@@ -551,7 +561,8 @@ fn dispatch_discord_event(
           acknowledge(interaction)
           case discord_interaction_to_inbound(interaction) {
             Ok(inbound) ->
-              channel_kit.dispatch_inbound(
+              channel_kit.dispatch_inbound_bursting(
+                bursts,
                 handler,
                 send_fn,
                 stream_send_fn,

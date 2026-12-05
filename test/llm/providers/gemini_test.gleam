@@ -124,6 +124,7 @@ pub fn thoughts_are_left_out_of_the_answer_test() {
       content: "Olá!",
       tool_calls: None,
       reasoning_content: None,
+      usage: None,
     )),
   )
 }
@@ -140,4 +141,45 @@ pub fn the_key_never_leaves_googles_api_test() {
     [],
   )
   |> should.be_error
+}
+
+// PRD-T, T-01: the usage Gemini returns, with the cache.
+
+pub fn usage_with_cache_is_read_test() {
+  let assert Ok(response) =
+    gemini.parse_response(
+      "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Oi\"}]}}],"
+      <> "\"usageMetadata\":{\"promptTokenCount\":7000,"
+      <> "\"cachedContentTokenCount\":6000,\"candidatesTokenCount\":40,"
+      <> "\"thoughtsTokenCount\":25,\"totalTokenCount\":7065}}",
+    )
+  response.usage
+  |> should.equal(
+    Some(provider.Usage(
+      input_tokens: 7000,
+      cached_tokens: 6000,
+      output_tokens: 65,
+    )),
+  )
+}
+
+pub fn usage_without_cache_counts_zero_cached_test() {
+  let assert Ok(response) =
+    gemini.parse_response(
+      "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Oi\"}]}}],"
+      <> "\"usageMetadata\":{\"promptTokenCount\":900,"
+      <> "\"candidatesTokenCount\":12}}",
+    )
+  response.usage
+  |> should.equal(
+    Some(provider.Usage(input_tokens: 900, cached_tokens: 0, output_tokens: 12)),
+  )
+}
+
+pub fn no_usage_metadata_is_no_usage_test() {
+  let assert Ok(response) =
+    gemini.parse_response(
+      "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Oi\"}]}}]}",
+    )
+  response.usage |> should.equal(None)
 }

@@ -207,6 +207,7 @@ pub fn telegram_start_registry(
         leave_group: None,
         leave_retry_ms: [5000, 30_000, 120_000],
         leave_recheck_ms: 30_000,
+        bursts: None,
       ),
     )
   channel_registry
@@ -255,6 +256,7 @@ pub fn telegram_start_registry_with_leave(
         }),
         leave_retry_ms: [5000, 30_000, 120_000],
         leave_recheck_ms: 30_000,
+        bursts: None,
       ),
     )
   channel_registry
@@ -331,6 +333,7 @@ pub fn discord_start_registry_at(
         leave_group: None,
         leave_retry_ms: [5000, 30_000, 120_000],
         leave_recheck_ms: 30_000,
+        bursts: None,
       ),
     )
   channel_registry
@@ -427,6 +430,7 @@ pub fn telegram_start_registry_with_leave_result(
         leave_group: Some(fn(_chat_id) { leave_result }),
         leave_retry_ms: retry_ms,
         leave_recheck_ms: 30_000,
+        bursts: None,
       ),
     )
   channel_registry

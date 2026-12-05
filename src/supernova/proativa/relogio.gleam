@@ -39,7 +39,7 @@ pub fn declare_metrics() -> Nil {
 /// up (Q-I3). No computer, no agenda, no files, nothing that asks for an
 /// approval.
 pub const ferramentas = [
-  "web_fetch", "buscar_conversa", "lembrar", "sonda", "agenda",
+  "web_fetch", "buscar_conversa", "lembrar", "sonda", "agenda", "agenda_google",
 ]
 
 /// A call allowed in such a turn: the agenda only to read it (what the

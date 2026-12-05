@@ -21,6 +21,7 @@ import supernova/adapters/model_picker
 import supernova/agenda/runtime as agenda_runtime
 import supernova/agenda/schedule as agenda_schedule
 import supernova/agenda/store as agenda_store
+import supernova/agenda_google/comando as agenda_google_comando
 import supernova/aprovacao/pedido
 import supernova/aprovacao/permissoes
 import supernova/aprovacao/registro
@@ -64,6 +65,7 @@ import supernova/memory/gate as memory_gate
 import supernova/memory/metrics as memory_metrics
 import supernova/proativa/estado as proativa_estado
 import supernova/proativa/relogio as proativa_relogio
+import supernova/self/agenda_google
 import supernova/self/aprovacoes
 import supernova/self/audit as self_audit
 import supernova/self/birth
@@ -2694,7 +2696,87 @@ fn maybe_handle_control(
   case maybe_handle_senha(msg, profile) {
     Some(reply) -> Some(#(state, reply))
     None ->
-      maybe_handle_control_rest(state, msg, profile, supervisor, rich_session)
+      // So does the secret address of a Google Calendar (PRD-G, fase 1).
+      case maybe_handle_agenda_google(msg, profile) {
+        Some(reply) -> Some(#(state, reply))
+        None ->
+          maybe_handle_control_rest(
+            state,
+            msg,
+            profile,
+            supervisor,
+            rich_session,
+          )
+      }
+  }
+}
+
+/// `/conectar agenda`, the address pasted, `/desconectar agenda` (PRD-G,
+/// fase 1): answered by the code. The address is kept only from the
+/// private chat; anywhere else the message is deleted.
+fn maybe_handle_agenda_google(
+  msg: port.ChannelMessage,
+  profile: SessionProfile,
+) -> Option(String) {
+  case agenda_google_comando.parse(msg.content) {
+    None -> None
+    Some(command) -> {
+      let private =
+        closed_group_pure.is_private_chat(msg.channel, msg.channel_id)
+      let delete = fn() {
+        apagar_mensagem.apagar(msg.channel, msg.channel_id, msg.id)
+        |> result.is_ok
+      }
+      case private, command {
+        False, agenda_google_comando.Guardar(_) -> {
+          let _ = delete()
+          Some(agenda_google_comando.so_no_privado)
+        }
+        _, _ ->
+          case command, cofre.key(), closed_group_global.get_config() {
+            agenda_google_comando.Explicar(errado: False), _, _ ->
+              Some(agenda_google_comando.como_conectar)
+            agenda_google_comando.Explicar(errado: True), _, _ ->
+              Some(
+                agenda_google_comando.endereco_errado
+                <> "\n\n"
+                <> agenda_google_comando.como_conectar,
+              )
+            agenda_google_comando.Desconectar, _, Some(cfg) ->
+              Some(case agenda_google.apagar(cfg.data_dir, profile.agent_id) {
+                Ok(havia) -> agenda_google_comando.desconectada(havia)
+                Error(_) -> "Não consegui desconectar agora. Tente de novo."
+              })
+            agenda_google_comando.Desconectar, _, None ->
+              Some(agenda_google_comando.desconectada(False))
+            agenda_google_comando.Guardar(endereco), Ok(key), Some(cfg) ->
+              Some(
+                case
+                  agenda_google.guardar(
+                    cfg.data_dir,
+                    profile.agent_id,
+                    key,
+                    endereco,
+                  )
+                {
+                  Ok(Nil) -> agenda_google_comando.guardada(delete())
+                  Error(_) -> {
+                    let _ = delete()
+                    "Não consegui guardar o endereço agora. Mande de novo."
+                  }
+                },
+              )
+            agenda_google_comando.Guardar(_), Error(Nil), _ -> {
+              let _ = delete()
+              Some(agenda_google_comando.sem_cofre)
+            }
+            agenda_google_comando.Guardar(_), Ok(_), None ->
+              Some(
+                "Não consegui guardar o endereço agora. Mande de novo daqui a pouco.",
+              )
+          }
+      }
+    }
   }
 }
 
@@ -3235,21 +3317,25 @@ fn turn_messages(
                       Ok(offset) -> agenda_schedule.describe_now(now, offset)
                       Error(_) -> agenda_schedule.describe_now(now, 0) <> " UTC"
                     }
+                  // What changes every turn (the hour, the state) goes at
+                  // the end of the current message, so the system and the
+                  // history stay the same from one turn to the next and
+                  // the provider serves them from its cache (PRD-T, T-02).
                   let system =
                     prose
                     <> addenda_block
                     <> "\n\n"
                     <> agent_guidance(name)
                     <> memories_block
-                    <> "\n\n"
-                    <> now_line
-                    <> "\n"
-                    <> state_block
                     <> case lessons {
                       [] -> ""
                       _ -> "\n\n" <> string.join(lessons, "\n")
                     }
-                  [provider.system_message(system), ..base_messages]
+                  closed_turn_messages(
+                    system,
+                    turn_context_block(now_line, state_block),
+                    base_messages,
+                  )
                 }
                 None ->
                   prompt_assembly.prepare(
@@ -3321,6 +3407,45 @@ fn core_context_fallback(
     relationship_block: Some(relationship.prompt_block(relationship_state)),
     world_model_facts: "Sem fatos relevantes.",
   )
+}
+
+/// The messages of a turn in the closed group: the system, which does not
+/// change from one turn to the next, then the conversation, with what
+/// changes every turn (`turn_context`) at the end of the person's current
+/// message (PRD-T, T-02). The history keeps the message without it.
+pub fn closed_turn_messages(
+  system: String,
+  turn_context: String,
+  messages: List(provider.ChatMessage),
+) -> List(provider.ChatMessage) {
+  [provider.system_message(system), ..with_turn_context(messages, turn_context)]
+}
+
+/// The hour and the agent's state, marked as the system's, not the person's.
+pub fn turn_context_block(now_line: String, state_block: String) -> String {
+  "<contexto do sistema>\n"
+  <> "Isto não foi escrito pela pessoa: é o momento e o seu estado agora.\n"
+  <> now_line
+  <> "\n"
+  <> string.trim_end(state_block)
+  <> "\n</contexto do sistema>"
+}
+
+fn with_turn_context(
+  messages: List(provider.ChatMessage),
+  turn_context: String,
+) -> List(provider.ChatMessage) {
+  case list.reverse(messages) {
+    [last, ..before] if last.role == "user" ->
+      list.reverse([
+        provider.ChatMessage(
+          ..last,
+          content: last.content <> "\n\n" <> turn_context,
+        ),
+        ..before
+      ])
+    _ -> list.append(messages, [provider.user_message(turn_context)])
+  }
 }
 
 /// The conversation as the model receives it. A kept tool call becomes an

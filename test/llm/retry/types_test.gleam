@@ -15,6 +15,7 @@ fn sample_response() -> provider.ChatResponse {
     content: "ok",
     tool_calls: option.None,
     reasoning_content: option.None,
+    usage: option.None,
   )
 }
 

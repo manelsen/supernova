@@ -16,6 +16,7 @@ import supernova/channel/catalog
 import supernova/channel/pairing
 import supernova/config
 import supernova/core/access/actor as access_actor
+import supernova/core/access/codigo
 import supernova/core/access/pure as access_pure
 import supernova/core/access/types as access_types
 import supernova/core/agent_identity
@@ -116,16 +117,12 @@ fn decide(
         False, None -> {
           case access_actor.try_check(runtime.access, principal_id) {
             Error(_) -> fail_closed_gate(runtime, principal_id, "access")
-            Ok(access_types.Denied) -> {
-              audit_denied(runtime, principal_id, "access_denied", channel, now)
-              maybe_abuse_alert(runtime, principal_id, now)
-              case
-                access_actor.take_denied_notice(runtime.access, principal_id)
-              {
-                True -> types.Reply(runtime.config.access.denied_reply)
-                False -> types.Ignored("access denied")
+            Ok(access_types.Denied) ->
+              case is_private && codigo.parece_codigo(content) {
+                True ->
+                  redeem_code(runtime, principal_id, channel, content, now)
+                False -> deny(runtime, principal_id, channel, now)
               }
-            }
             Ok(access_types.Allowed(role)) -> {
               case role {
                 // Admins may manage the current chat even when it is not yet
@@ -187,6 +184,51 @@ fn decide(
           }
         }
       }
+    }
+  }
+}
+
+fn deny(
+  runtime: types.Runtime,
+  principal_id: String,
+  channel: String,
+  now: Int,
+) -> types.GateResult {
+  audit_denied(runtime, principal_id, "access_denied", channel, now)
+  maybe_abuse_alert(runtime, principal_id, now)
+  case access_actor.take_denied_notice(runtime.access, principal_id) {
+    True -> types.Reply(runtime.config.access.denied_reply)
+    False -> types.Ignored("access denied")
+  }
+}
+
+/// PRD-W, W-06: someone without access sends an access code in private.
+/// A good one grants its role at once; anything else is a refusal like
+/// any other, counted towards the abuse alert.
+fn redeem_code(
+  runtime: types.Runtime,
+  principal_id: String,
+  channel: String,
+  content: String,
+  now: Int,
+) -> types.GateResult {
+  case access_actor.redeem_code(runtime.access, principal_id, content) {
+    Error(Nil) -> deny(runtime, principal_id, channel, now)
+    Ok(role) -> {
+      audit_action(
+        runtime,
+        principal_id,
+        "acesso_codigo_usado",
+        principal_id,
+        audit_types.AuditSuccess,
+        pure.role_name(role),
+      )
+      types.Reply(case role {
+        access_types.Admin ->
+          "Pronto: você é admin desta instância. Mande /ajuda para ver os comandos. Para dar acesso a outra pessoa, mande /acesso codigo."
+        access_types.Member ->
+          "Pronto: você é membro desta instância. Pode conversar."
+      })
     }
   }
 }
@@ -531,6 +573,20 @@ fn handle_access_command(
           ))
         access_types.ListChats ->
           Ok(pure.chat_list_reply(access_actor.list_chats(runtime.access)))
+        access_types.IssueCode(role) ->
+          case access_actor.issue_code(runtime.access, role) {
+            Ok(code) ->
+              Ok(
+                "Código de acesso para "
+                <> pure.role_name(role)
+                <> ": "
+                <> code
+                <> " . Vale 30 minutos e uma vez: quem mandar ao bot, em conversa privada, vira "
+                <> pure.role_name(role)
+                <> ".",
+              )
+            Error(reason) -> Error(reason)
+          }
         access_types.AddAccess(target, role) ->
           case principal.is_valid_id(target) {
             False -> Error("principal inválido: use canal:user_id")
@@ -647,17 +703,20 @@ pub fn run_context(
         prompt_tokens,
       )
     }),
-    on_llm_usage: Some(fn(call_id, provider_name, model, prompt, completion) {
-      record_llm_usage(
-        runtime,
-        context.principal_id,
-        call_id,
-        provider_name,
-        model,
-        prompt,
-        completion,
-      )
-    }),
+    on_llm_usage: Some(
+      fn(call_id, provider_name, model, prompt, cached, completion) {
+        record_llm_usage(
+          runtime,
+          context.principal_id,
+          call_id,
+          provider_name,
+          model,
+          prompt,
+          cached,
+          completion,
+        )
+      },
+    ),
     on_llm_unconfirmed: Some(fn(call_id, provider_name, model, prompt_tokens) {
       record_unconfirmed_llm_usage(
         runtime,
@@ -719,6 +778,7 @@ fn model_price(runtime: types.Runtime, model: String) -> pricing.Price {
     pricing.Price(
       input_per_mtok: runtime.config.pricing.default.input_per_mtok,
       output_per_mtok: runtime.config.pricing.default.output_per_mtok,
+      cached_input_per_mtok: runtime.config.pricing.default.cached_input_per_mtok,
     ),
     model_prices(runtime.config.pricing.models),
   )
@@ -780,15 +840,23 @@ fn record_llm_usage(
   provider_name: String,
   model: String,
   prompt_tokens: Int,
+  cached_tokens: Int,
   completion_tokens: Int,
 ) -> Nil {
   let price = model_price(runtime, model)
-  let cost = pricing.cost_usd(price, prompt_tokens, completion_tokens)
+  let cost =
+    pricing.cost_usd_cached(
+      price,
+      prompt_tokens,
+      cached_tokens,
+      completion_tokens,
+    )
   let labels = [#("provider", provider_name), #("model", model)]
   record.count_by("llm_tokens_total", prompt_tokens, [
     #("kind", "prompt"),
     ..labels
   ])
+  record.count_by("llm_cached_tokens_total", cached_tokens, labels)
   record.count_by("llm_tokens_total", completion_tokens, [
     #("kind", "completion"),
     ..labels
@@ -800,12 +868,13 @@ fn record_llm_usage(
     labels,
   )
   case
-    ledger_actor.try_record_llm_usage_with_call_id(
+    ledger_actor.try_record_llm_call(
       live_ledger(runtime),
       principal_id,
       provider_name,
       model,
       prompt_tokens,
+      cached_tokens,
       completion_tokens,
       cost,
       call_id,
@@ -820,6 +889,7 @@ fn record_llm_usage(
         provider_name,
         model,
         prompt_tokens,
+        cached_tokens,
         completion_tokens,
         cost,
         0,
@@ -889,6 +959,7 @@ fn record_unconfirmed_llm_usage(
         provider_name,
         model,
         prompt_tokens,
+        0,
         completion_tokens,
         cost,
         0,
@@ -906,6 +977,7 @@ fn retry_llm_usage(
   provider_name: String,
   model: String,
   prompt_tokens: Int,
+  cached_tokens: Int,
   completion_tokens: Int,
   cost: Float,
   attempt: Int,
@@ -928,12 +1000,13 @@ fn retry_llm_usage(
         process.spawn_unlinked(fn() {
           process.sleep(delay)
           case
-            ledger_actor.try_record_llm_usage_with_call_id(
+            ledger_actor.try_record_llm_call(
               live_ledger(runtime),
               principal_id,
               provider_name,
               model,
               prompt_tokens,
+              cached_tokens,
               completion_tokens,
               cost,
               call_id,
@@ -948,6 +1021,7 @@ fn retry_llm_usage(
                 provider_name,
                 model,
                 prompt_tokens,
+                cached_tokens,
                 completion_tokens,
                 cost,
                 attempt + 1,
@@ -978,6 +1052,7 @@ fn model_prices(
       pricing.Price(
         input_per_mtok: price.input_per_mtok,
         output_per_mtok: price.output_per_mtok,
+        cached_input_per_mtok: price.cached_input_per_mtok,
       ),
     )
   })
@@ -1360,6 +1435,8 @@ fn audit_command(
     access_types.AddChat(target) -> #("acesso_chat_adicionar", target)
     access_types.RemoveChat(target) -> #("acesso_chat_remover", target)
     access_types.ListChats -> #("acesso_chat_listar", "access")
+    // The code itself is never written down.
+    access_types.IssueCode(role) -> #("acesso_codigo", pure.role_name(role))
   }
   audit_action(
     runtime,

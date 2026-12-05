@@ -81,7 +81,7 @@ pub const all = [
   Command(
     name: "acesso",
     description: "Quem pode usar a instância",
-    usage: "/acesso listar | adicionar <principal> [admin|membro] | remover <principal> — quem pode usar a instância. /acesso chat adicionar|remover|listar <id> — grupos liberados.",
+    usage: "/acesso listar | adicionar <principal> [admin|membro] | remover <principal> — quem pode usar a instância. /acesso chat adicionar|remover|listar <id> — grupos liberados. /acesso codigo [membro|admin] — um código de 30 minutos e uso único para alguém entrar.",
     admin_only: True,
     takes_arguments: True,
   ),

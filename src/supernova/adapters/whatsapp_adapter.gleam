@@ -127,7 +127,8 @@ pub fn start(
         }
       },
       dispatch: fn(inbound) {
-        channel_kit.dispatch_inbound(
+        channel_kit.dispatch_inbound_bursting(
+          hooks.bursts,
           handler,
           send_fn,
           stream_fn,

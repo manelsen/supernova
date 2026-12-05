@@ -192,6 +192,7 @@ fn response_decoder() -> decode.Decoder(provider.ChatResponse) {
           content: "",
           tool_calls: None,
           reasoning_content: None,
+          usage: None,
         ),
         "content",
       )
@@ -208,6 +209,7 @@ fn content_block_decoder() -> decode.Decoder(provider.ChatResponse) {
         content: text,
         tool_calls: None,
         reasoning_content: None,
+        usage: None,
       ))
     }
     "tool_use" -> {
@@ -221,6 +223,7 @@ fn content_block_decoder() -> decode.Decoder(provider.ChatResponse) {
           provider.ToolCall(id: id, name: name, arguments: input),
         ]),
         reasoning_content: None,
+        usage: None,
       ))
     }
     _ ->
@@ -230,6 +233,7 @@ fn content_block_decoder() -> decode.Decoder(provider.ChatResponse) {
           content: "",
           tool_calls: None,
           reasoning_content: None,
+          usage: None,
         ),
         "type",
       )

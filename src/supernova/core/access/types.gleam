@@ -69,6 +69,8 @@ pub type Command {
   AddChat(chat_id: String)
   RemoveChat(chat_id: String)
   ListChats
+  /// PRD-W, W-06: an access code for a new person, with this role.
+  IssueCode(role: Role)
 }
 
 // ============================================================================

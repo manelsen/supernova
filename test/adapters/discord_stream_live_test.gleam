@@ -20,6 +20,7 @@ fn start(api: discord_fake.Api) -> registry.ChannelRegistry {
       fn(_inbound, _events) { Error(port.Ignored("test")) },
       channel_kit.StartHooks(
         ..channel_kit.no_start_hooks(),
+        bursts: None,
         discord_gateway: channel_kit.DiscordGatewayAt(
           gateway_url: fake.url,
           api_url: api.base_url,

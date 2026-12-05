@@ -158,3 +158,37 @@ pub fn no_two_services_share_a_host_port_test() {
     })
   list.length(host_ports) |> should.equal(list.length(list.unique(host_ports)))
 }
+
+// PRD-W, section 3.1: the screens' other two tunnels, by token (a domain of
+// the person's) and temporary (Cloudflare's free one). Neither mounts
+// anything, both run without privileges on Supernova's network, and both
+// point only at the dispatcher's screen server.
+pub fn the_installers_tunnels_hold_nothing_test() {
+  ["cloudflared-token", "cloudflared-temporario"]
+  |> list.each(fn(name) {
+    let assert Ok(tunnel) = list.key_find(services(), name)
+    strings(tunnel, "volumes") |> should.equal([])
+    strings(tunnel, "networks") |> should.equal(["default"])
+    strings(tunnel, "cap_drop") |> should.equal(["ALL"])
+    strings(tunnel, "ports") |> should.equal([])
+    yay.select_sugar(tunnel, "read_only")
+    |> should.equal(Ok(yay.NodeBool(True)))
+  })
+  let assert Ok(temporary) = list.key_find(services(), "cloudflared-temporario")
+  strings(temporary, "command")
+  |> list.contains("http://despachante:7073")
+  |> should.be_true
+  let assert Ok(token) = list.key_find(services(), "cloudflared-token")
+  let assert Ok(yay.NodeMap(env)) = yay.select_sugar(token, "environment")
+  list.map(env, fn(pair) { pair.0 })
+  |> should.equal([yay.NodeStr("TUNNEL_TOKEN")])
+}
+
+pub fn the_dispatcher_takes_the_places_and_the_temporary_tunnel_test() {
+  let assert Ok(dispatcher) = list.key_find(services(), "despachante")
+  let assert Ok(yay.NodeMap(env)) = yay.select_sugar(dispatcher, "environment")
+  let names = list.map(env, fn(pair) { pair.0 })
+  list.contains(names, yay.NodeStr("DESPACHANTE_VAGAS")) |> should.be_true
+  list.contains(names, yay.NodeStr("DESPACHANTE_TELA_TEMPORARIA"))
+  |> should.be_true
+}

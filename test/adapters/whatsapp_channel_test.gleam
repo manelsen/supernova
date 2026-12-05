@@ -72,7 +72,7 @@ pub fn whatsapp_end_to_end_test() {
         allow_groups: False,
       ),
       handler,
-      channel_kit.no_start_hooks(),
+      channel_kit.StartHooks(..channel_kit.no_start_hooks(), bursts: None),
       fn(reason) { process.send(downs, reason) },
     )
   let assert Ok(server) = webhook_server.start("127.0.0.1", webhook_port)
@@ -253,7 +253,7 @@ pub fn with_voice_the_answer_is_a_voice_note_test() {
         allow_groups: False,
       ),
       handler,
-      channel_kit.no_start_hooks(),
+      channel_kit.StartHooks(..channel_kit.no_start_hooks(), bursts: None),
       fn(_) { Nil },
     )
   let assert Ok(server) = webhook_server.start("127.0.0.1", webhook_port + 1)

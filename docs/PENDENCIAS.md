@@ -35,11 +35,13 @@ A primeira rodada deixou em aberto a aprovação em turno paralelo, o aviso de l
 | # | Item | Situação | Próximo passo |
 |---|---|---|---|
 | 1 | **Protocolo Fênix** ([PRD-R](prd/PRD-R-fenix.md), [RFC-R](rfc/RFC-R-fenix.md)) | Aprovada em 05/12, depois de o polling do Telegram cair sem supervisor em 04/12 e a Selene ficar surda por horas. Épicos R1 a R5, um issue cada. | Executar R1 (timeout do `getUpdates`), depois R2 a R5. |
-| 2 | **Piloto do Discord** ([PRD-D](prd/PRD-D-discord.md), [3.2](#32-canais)) | D-01 a D-07 entraram na #79. A verificação usou gateway e API falsos e as capturas de fevereiro. | Criar um bot real pelo [guia do Discord](operations/DISCORD.md) e conversar com a agente. |
-| 3 | **Cenários de harness de tarefas e sondas** | `wait_tasks` e a captura de mensagens injetadas entraram na #85. Os cenários de tarefa e aprovação de site usam a rubrica provisória. | Escrever o cenário de levantamento demorado e calibrar a rubrica com transcrições que passam e que falham. [Harness](HARNESS.md) |
-| 4 | **Piloto das sondas** ([PRD-S](prd/PRD-S-sondas.md), S-09) | S-00 a S-08 entraram na #83. [Relatório](relatorios/PRD-S.md) | Subir o SearXNG e o computador. Pedir uma pesquisa, uma organização de arquivos e, como admin, a execução de um script. |
-| 5 | **Piloto do computador por pessoa** ([PRD-K](prd/PRD-K-computador-e-aprovacao.md), K-13) | K-00 a K-12 entraram na `master`. A primeira rodada com a Belle pelo WhatsApp gerou correções na [#116](https://github.com/manelsen/supernova/pull/116). | Completar o roteiro do K-13 e registrar o que funcionou, o que confundiu e o tempo de cada aprovação. [3.3](#33-interação-e-computador) |
-| 6 | **Instalação com Docker e gVisor** ([PRD-W](prd/PRD-W-wizard.md)) | Aprovada em 26/11 na #91. Substitui o quickstart com `systemd` e vem depois da PRD-K. | Executar W-00 a W-10. |
+| 2 | **[PRD-D](prd/PRD-D-discord.md): Discord com paridade do Telegram** ([3.2](#32-canais)) | Executada e mergeada em 25/11 (D-01 a D-07, #79). Verificada contra gateway e API falsos e as capturas de fevereiro; falta o bot real. | Piloto manual: criar o bot ([`operations/DISCORD.md`](operations/DISCORD.md)) e conversar. |
+| 3 | **Cenários de harness de tarefas e sondas** | PRD-F fase B (#82), PRD-S (#83) e o ambiente limpo do MCP (#84) mergeados em 26/11. O passo `wait_tasks` do harness existe ([`HARNESS.md`](HARNESS.md)). | Escrever o cenário "levantamento demorado" e a rubrica, com transcripts de calibração. |
+| 4 | **[PRD-S](prd/PRD-S-sondas.md)**: piloto das sondas (S-09) | Mergeada ([relatório](relatorios/PRD-S.md)). Busca com SearXNG (Tavily de reserva); um Chromium compartilhado com contexto por sonda; computador com 3 GB. | Subir `searxng` e o computador novo e pedir uma pesquisa, uma organização de arquivos e (admin) um script. |
+| 5 | **[PRD-K](prd/PRD-K-computador-e-aprovacao.md): um computador por pessoa e aprovação** ([3.3](#33-interação-e-computador)) | Aprovada em 26/11. Feitas: K-00 (linha de base, #92), K-01 (aprovações no núcleo, #93), K-02 (o pedido no canal, #94), K-03 (o despachante, #95), K-04 (um computador por pessoa, #96), K-05 (saída do shell pela lista, #97), K-06 (portão do navegador, #99), K-07 (arquivos da pessoa, #100), K-08 (cofre de senhas, #101), K-09 (a tela e o túnel, #102), K-10 (teto de gasto, #103), K-11 (para todos os membros, #104), K-12 (esquecimento, telemetria, harness e docs); esquecimento confiável (#98, revisão da Astra). Execução de K-00 a K-12 concluída. | O piloto manual (K-13), com o mantenedor e uma pessoa do piloto., depois o piloto (K-13). |
+| 6 | **[PRD-W](prd/PRD-W-wizard.md): instalar com Docker e gVisor** ([2.1](#21-quickstart-nativo-com-curl--systemd-docsprdprd-wizardmd)) | Executada e mergeada em 29/11 (W-00 a W-09, #120, [relatório](relatorios/PRD-W.md)), na versão v0.6.0: `instalar.sh` (detecção, gVisor e firewall, perguntas na imagem, código do primeiro admin, sem perguntas com smoke test no CI, atualizar com backup) e `release.yml`. | O piloto manual (W-10), numa máquina limpa, seguindo só o [guia](operations/INSTALAR.md). |
+| 7 | **[PRD-T](prd/PRD-T-cache-de-prompt.md): o prompt que o cache reaproveita** | Executada e mergeada em 29/11 (T-01 a T-03, #119), na versão v0.6.0. Experimento: −64% por turno no Gemini 3.8 Flash. | Corrigir o preço do 3.8 Flash no `supernova.yaml` da homologação (0,75 / 0,075 / 3,75) e medir uma semana (T-04). |
+| 8 | **[PRD-G](prd/PRD-G-google.md): a Agenda Google, fase 1 pelo iCal** | D1 e D2 decididas em 30/11; a OAuth parou na D3 (verificação do app). Fase 1 (seção 8) mergeada em 30/11 (#121): `/conectar agenda`, o endereço secreto selado e a ferramenta `agenda_google`, só leitura. | Conectar uma agenda real no piloto. A OAuth (Drive e escrever na Agenda) espera a D3. |
 
 ### 0.2 Esperando algo de fora
 
@@ -60,6 +62,7 @@ A primeira rodada deixou em aberto a aprovação em turno paralelo, o aviso de l
 - **Exportação OTLP dos spans** ([3.4](#34-observabilidade-e-desempenho)).
 - **Defeitos de canal:** `StartHooks` por canal ([3.2](#32-canais)).
 - **Discord:** `/voz` (precisa de um codificador Opus, junto com o `/voz` do Telegram).
+- **[PRD-R](prd/PRD-R-rajadas.md): uma rajada de mensagens, um turno.** R-01 a R-04 na branch `feat/coalescencia-rajadas`; falta o piloto (R-05): colar no Telegram um texto de cerca de 10 mil caracteres.
 
 ### 0.4 Sem data
 
@@ -137,6 +140,8 @@ As decisões por tema continuam valendo:
 ## 2. Incompatível com escolhas posteriores
 
 ### 2.1 Quickstart nativo com `curl` + `systemd` ([`docs/prd/PRD-wizard.md`](prd/PRD-wizard.md))
+
+> **Resolvida pela [PRD-W](prd/PRD-W-wizard.md)** (PR #120, 29/11), com Docker e gVisor: tudo o que a lista abaixo manda aproveitar está no `instalar.sh` e nas perguntas em [`operations/INSTALAR.md`](operations/INSTALAR.md). O CLI de `scripts/quickstart/` e o wizard antigo foram apagados. Fica aqui como histórico.
 
 O PRD tira o Docker do caminho principal e instala o serviço direto no host, com `systemd`. Hoje a Supernova roda em Docker e o computador da agente depende de Docker com gVisor (`runsc`).
 

@@ -23,6 +23,7 @@ import supernova/core/preferences
 import supernova/core/session/history_store
 import supernova/core/session/supervisor as session_supervisor
 import supernova/proativa/estado as proativa_estado
+import supernova/self/agenda_google
 import supernova/self/aprovacoes
 import supernova/self/audit
 import supernova/self/cofre
@@ -72,6 +73,8 @@ pub fn forget(
   use _ <- result.try(delete_file(aprovacoes.path(data_dir, principal)))
   // The person's passwords (PRD-K, K-08).
   use _ <- result.try(delete_file(cofre.path(data_dir, principal)))
+  // The secret address of the person's Google Calendar (PRD-G, fase 1).
+  use _ <- result.try(delete_file(agenda_google.path(data_dir, principal)))
   // The person's computer, with its files and browser sessions (PRD-K).
   let computer_left = forget_computer(principal)
 

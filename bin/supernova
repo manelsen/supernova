@@ -11,7 +11,9 @@ Supernova CLI
 Usage: supernova <command>
 
 Commands:
-    configure    Run the interactive setup wizard
+    configure    Answer the installer's questions here (writes supernova.yaml
+                 and .env in this directory; to install a server, see
+                 docs/operations/INSTALAR.md)
     start        Start the Supernova server
     stop         Stop the running container
     logs         Tail container logs
@@ -31,7 +33,8 @@ EOF
 
 cmd_configure() {
     cd "$PROJECT_DIR"
-    gleam run -m supernova/wizard_main
+    echo "The answers write supernova.yaml and .env in $PROJECT_DIR, after a yes."
+    SUPERNOVA_INSTALAR_DIR="$PROJECT_DIR" gleam run -m supernova/instalacao_main
 }
 
 cmd_start() {

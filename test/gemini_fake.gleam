@@ -160,6 +160,8 @@ pub fn start(requests: Subject(Recorded)) -> String {
             _, True -> serve("file_gone")
             _, False -> serve("file_active")
           }
+        key, "/v1beta/models" <> model, _ if method == "GET" ->
+          models(key, model)
         _, path, _ ->
           case string.ends_with(path, ":generateContent") {
             False ->
@@ -187,6 +189,33 @@ pub fn start(requests: Subject(Recorded)) -> String {
     |> mist.start
   let assert Ok(port) = process.receive(ports, within: 2000)
   "http://127.0.0.1:" <> int.to_string(port)
+}
+
+/// Reading a model or the list, as the installer's key check does (PRD-W,
+/// W11). The bodies follow the API's: an invalid key is a 400 with
+/// API_KEY_INVALID, an unknown model a 404.
+fn models(key: String, model: String) -> response.Response(mist.ResponseData) {
+  let answer = fn(status, body) {
+    response.new(status)
+    |> response.set_header("content-type", "application/json")
+    |> response.set_body(mist.Bytes(bytes_tree.from_string(body)))
+  }
+  case key, model {
+    "chave-ruim", _ ->
+      answer(
+        400,
+        "{\"error\":{\"code\":400,\"message\":\"API key not valid. Please pass a valid API key.\",\"status\":\"INVALID_ARGUMENT\"}}",
+      )
+    _, "/nao-existe" ->
+      answer(
+        404,
+        "{\"error\":{\"code\":404,\"message\":\"models/nao-existe is not found for API version v1beta\",\"status\":\"NOT_FOUND\"}}",
+      )
+    _, "" ->
+      answer(200, "{\"models\":[{\"name\":\"models/gemini-3.8-flash\"}]}")
+    _, "/" <> name -> answer(200, "{\"name\":\"models/" <> name <> "\"}")
+    _, _ -> answer(404, "{}")
+  }
 }
 
 @external(erlang, "supernova_gemini_fake_ffi", "read")

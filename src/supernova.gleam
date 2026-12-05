@@ -151,7 +151,7 @@ pub fn main() -> Nil {
                     "Then set the env var: SUPERNOVA_OPENAI_API_KEY=sk-...",
                   )
                   io.println(
-                    "Or run the wizard for guided setup: gleam run -m supernova/wizard_main",
+                    "Or answer the installer's questions: make configure (servers: docs/operations/INSTALAR.md)",
                   )
                 }
                 False -> Nil

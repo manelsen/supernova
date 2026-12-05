@@ -34,6 +34,7 @@ import gleam/string
 import supernova/aprovacao/senha
 import supernova/channel/port
 import supernova/infra/safe_io
+import supernova/self/agenda_google
 
 /// How long a message is remembered, to recognise a second delivery, and
 /// how old a pending message may be to still be answered after a restart.
@@ -457,12 +458,13 @@ fn message_decoder() -> decode.Decoder(port.ChannelMessage) {
 }
 
 fn encode_in(entry: Pending) -> String {
-  // A password given by /senha never reaches the disk (PRD-K, K-I3); a
+  // A password given by /senha never reaches the disk (PRD-K, K-I3), nor
+  // the secret address of a Google Calendar (PRD-G, fase 1); a
   // replay after a crash finds the command without it, and asks again.
   let message =
     port.ChannelMessage(
       ..entry.message,
-      content: senha.redact(entry.message.content),
+      content: agenda_google.ocultar(senha.redact(entry.message.content)),
     )
   json.object([
     #("ev", json.string("in")),

@@ -317,6 +317,7 @@ pub fn leave_retry_stops_when_group_is_authorized_meanwhile_test() {
         support.telegram_handler(support.mock_config()),
         channel_kit.StartHooks(
           ..channel_kit.no_start_hooks(),
+          bursts: None,
           telegram_updates: [
             support.telegram_chat_member_update("-1003", "member"),
           ],

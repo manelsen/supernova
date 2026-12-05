@@ -1,0 +1,13 @@
+# The installation test only (PRD-W, W-07): a fake Telegram on the
+# Supernova container's loopback, so the channel gets ready without a real
+# bot. Added with COMPOSE_FILE by scripts/instalar/teste-instalacao.sh.
+services:
+  supernova:
+    environment:
+      SUPERNOVA_TELEGRAM_BASE_URL: http://127.0.0.1:8081
+  telegram-falso:
+    image: python:3.13-alpine
+    network_mode: "service:supernova"
+    volumes:
+      - ${TELEGRAM_FALSO}:/telegram_falso.py:ro
+    command: ["python3", "/telegram_falso.py"]

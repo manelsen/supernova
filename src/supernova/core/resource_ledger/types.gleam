@@ -81,6 +81,9 @@ pub type UsageEvent {
     provider: String,
     model: String,
     prompt_tokens: Int,
+    /// Of the prompt tokens, how many the provider served from its cache
+    /// (PRD-T, T-01). Lines written before it read as 0.
+    cached_tokens: Int,
     completion_tokens: Int,
     cost_usd: Float,
     timestamp: Int,

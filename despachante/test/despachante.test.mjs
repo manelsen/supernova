@@ -603,3 +603,83 @@ test('no public address for screens: no screen', async () => {
     assert.equal((await api.call('POST', `/v1/pessoas/${ANA}/tela`)).status, 503);
   } finally { api.close(); pcs.close(); fake.close(); }
 });
+
+// PRD-W, W14: the installer sets the places from the host's memory.
+test('places come from DESPACHANTE_VAGAS, 1 to 4; 4 without it', () => {
+  const env = {
+    DESPACHANTE_TOKEN: 'a', COMPUTADOR_TOKEN: 'b', DESPACHANTE_IMAGEM: 'img',
+    SAIDA_TOKEN: 'c', SAIDA_CREDENCIAL: 'd',
+  };
+  assert.equal(configFromEnv(env).maxOn, LIMITS.maxOn);
+  assert.equal(configFromEnv({ ...env, DESPACHANTE_VAGAS: '2' }).maxOn, 2);
+  for (const bad of ['0', '5', 'x', '2.5', '-1']) {
+    assert.throws(() => configFromEnv({ ...env, DESPACHANTE_VAGAS: bad }), /DESPACHANTE_VAGAS/);
+  }
+});
+
+test('with two places, the third person waits and the state says so', async () => {
+  const fake = await fakeDocker();
+  const pcs = await fakeComputers();
+  const { cfg } = setup(fake, pcs, { maxOn: 2, waitMs: 50 });
+  const api = await serve(cfg);
+  try {
+    await api.call('POST', `/v1/pessoas/${ANA}/run`, {});
+    assert.equal((await api.call('GET', '/v1/estado')).body.vagas, 1);
+    await api.call('POST', `/v1/pessoas/${BIA}/run`, {});
+    assert.equal((await api.call('GET', '/v1/estado')).body.vagas, 0);
+    // Both busy a moment ago: no one to evict, so the third gets no place.
+    const third = await api.call('POST', `/v1/pessoas/${people[0]}/run`, {});
+    assert.equal(third.status, 503);
+  } finally { api.close(); pcs.close(); fake.close(); }
+});
+
+// PRD-W, section 3.1: without a domain, the screens go through Cloudflare's
+// temporary tunnel; its address is known only once cloudflared is up, so
+// the dispatcher asks cloudflared's metrics server for it.
+async function fakeQuickTunnel(hostname) {
+  const server = http.createServer((req, res) => {
+    if (req.url !== '/quicktunnel') { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ hostname }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return { url: `http://127.0.0.1:${server.address().port}/quicktunnel`, close: () => server.close() };
+}
+
+test('the temporary tunnel: the link uses the address cloudflared has now', async () => {
+  const fake = await fakeDocker();
+  const pcs = await fakeComputers();
+  const quick = await fakeQuickTunnel('nome-de-teste.trycloudflare.com');
+  const { cfg } = setup(fake, pcs, { screenQuick: quick.url });
+  const api = await serve(cfg);
+  try {
+    const opened = await api.call('POST', `/v1/pessoas/${ANA}/tela`);
+    assert.equal(opened.status, 200);
+    assert.match(opened.body.url, /^https:\/\/nome-de-teste\.trycloudflare\.com\/tela\/[A-Za-z0-9_-]{32}\/$/);
+  } finally { api.close(); pcs.close(); fake.close(); quick.close(); }
+});
+
+test('the temporary tunnel not up, or with a strange address: no screen', async () => {
+  const fake = await fakeDocker();
+  const pcs = await fakeComputers();
+  const odd = await fakeQuickTunnel('evil.example.org');
+  try {
+    for (const screenQuick of ['http://127.0.0.1:1/quicktunnel', odd.url]) {
+      const { cfg } = setup(fake, pcs, { screenQuick });
+      const api = await serve(cfg);
+      try {
+        assert.equal((await api.call('POST', `/v1/pessoas/${ANA}/tela`)).status, 503);
+      } finally { api.close(); }
+    }
+  } finally { pcs.close(); fake.close(); odd.close(); }
+});
+
+test('DESPACHANTE_TELA_TEMPORARIA turns on the temporary tunnel', () => {
+  const env = {
+    DESPACHANTE_TOKEN: 'a', COMPUTADOR_TOKEN: 'b', DESPACHANTE_IMAGEM: 'img',
+    SAIDA_TOKEN: 'c', SAIDA_CREDENCIAL: 'd',
+    DESPACHANTE_TELA_TEMPORARIA: 'http://cloudflared:2000/quicktunnel',
+  };
+  assert.equal(configFromEnv(env).screenQuick, 'http://cloudflared:2000/quicktunnel');
+});

@@ -348,7 +348,13 @@ pub type RateLimitConfig {
 
 /// USD price per one million tokens for a model.
 pub type PricingEntry {
-  PricingEntry(input_per_mtok: Float, output_per_mtok: Float)
+  PricingEntry(
+    input_per_mtok: Float,
+    output_per_mtok: Float,
+    /// What a token served from the provider's cache costs; none means
+    /// the full input price (PRD-T, D5).
+    cached_input_per_mtok: Option(Float),
+  )
 }
 
 /// Model pricing table used to estimate LLM spend.
@@ -663,7 +669,9 @@ pub fn default_capabilities_config() -> CapabilitiesConfig {
     member: RoleCapabilitiesConfig(
       allowed: [
         "web", "web_fetch", "file_system", "canvas", "github", "agenda",
-        "buscar_conversa", "lembrar", "tarefa", "sonda", "permissoes",
+        // The person's Google Calendar, read only (PRD-G, fase 1).
+        "agenda_google", "buscar_conversa", "lembrar", "tarefa", "sonda",
+        "permissoes",
         // How the agent starts conversations on its own (PRD-Q).
         "proativa",
         // Each person has a computer of their own, behind the gate (PRD-K,
@@ -685,7 +693,11 @@ pub fn default_rate_limit_config() -> RateLimitConfig {
 
 pub fn default_pricing_config() -> PricingConfig {
   PricingConfig(
-    default: PricingEntry(input_per_mtok: 1.0, output_per_mtok: 4.0),
+    default: PricingEntry(
+      input_per_mtok: 1.0,
+      output_per_mtok: 4.0,
+      cached_input_per_mtok: None,
+    ),
     models: dict.new(),
   )
 }
@@ -1314,6 +1326,12 @@ fn decode_pricing_entry(node: yay.Node, default: PricingEntry) -> PricingEntry {
       "output_per_mtok",
       default.output_per_mtok,
     ),
+    cached_input_per_mtok: case
+      get_optional_float(node, "cached_input_per_mtok")
+    {
+      Some(price) -> Some(price)
+      None -> default.cached_input_per_mtok
+    },
   )
 }
 
@@ -1638,6 +1656,9 @@ pub fn apply_env_overrides(config: Config) -> Config {
   // Telegram overrides
   let telegram_token =
     option.or(get_env("SUPERNOVA_TELEGRAM_TOKEN"), config.telegram.token)
+  // A self-hosted Bot API server, or the installer's smoke test (PRD-W).
+  let telegram_base_url =
+    option.or(get_env("SUPERNOVA_TELEGRAM_BASE_URL"), config.telegram.base_url)
   let telegram_enabled = case get_env("SUPERNOVA_TELEGRAM_ENABLED") {
     Some("true") -> True
     Some("false") -> False
@@ -1764,9 +1785,9 @@ pub fn apply_env_overrides(config: Config) -> Config {
       enabled: discord_enabled,
     ),
     telegram: TelegramConfig(
-      ..config.telegram,
       token: telegram_token,
       enabled: telegram_enabled,
+      base_url: telegram_base_url,
     ),
     sim: config.sim,
     webhook: config.webhook,
@@ -2218,7 +2239,7 @@ pub fn selected_provider(
   case providers {
     [] ->
       Error(
-        "no LLM providers configured — add a provider to supernova.yaml or run the wizard (gleam run -m supernova/wizard_main)",
+        "no LLM providers configured — add a provider to supernova.yaml or answer the installer's questions (make configure)",
       )
     [#(name, chosen), ..others] ->
       case

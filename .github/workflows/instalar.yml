@@ -1,0 +1,33 @@
+name: instalar
+
+# The installation without questions on a clean runner, until
+# /health/ready and the first admin's code (PRD-W, W-07): fake keys, no key
+# check, the agents' computer off. scripts/instalar/teste-instalacao.sh.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/instalar.yml"
+      - "scripts/instalar/**"
+      - "scripts/release/**"
+      - "src/supernova/instalacao/**"
+      - "src/supernova/instalacao_main.gleam"
+      - "src/supernova/primeiro_admin_main.gleam"
+      - "src/supernova/core/access/**"
+      - "src/supernova/config.gleam"
+      - "docker-compose.yml"
+      - "Dockerfile"
+
+permissions:
+  contents: read
+
+jobs:
+  instalar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versions
+        run: docker version --format '{{.Server.Version}}' && docker compose version
+      - name: Install without questions
+        run: scripts/instalar/teste-instalacao.sh
