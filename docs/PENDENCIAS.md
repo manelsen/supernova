@@ -34,11 +34,12 @@ A primeira rodada deixou em aberto a aprovação em turno paralelo, o aviso de l
 
 | # | Item | Situação | Próximo passo |
 |---|---|---|---|
-| 1 | **Piloto do Discord** ([PRD-D](prd/PRD-D-discord.md), [3.2](#32-canais)) | D-01 a D-07 entraram na #79. A verificação usou gateway e API falsos e as capturas de fevereiro. | Criar um bot real pelo [guia do Discord](operations/DISCORD.md) e conversar com a agente. |
-| 2 | **Cenários de harness de tarefas e sondas** | `wait_tasks` e a captura de mensagens injetadas entraram na #85. Os cenários de tarefa e aprovação de site usam a rubrica provisória. | Escrever o cenário de levantamento demorado e calibrar a rubrica com transcrições que passam e que falham. [Harness](HARNESS.md) |
-| 3 | **Piloto das sondas** ([PRD-S](prd/PRD-S-sondas.md), S-09) | S-00 a S-08 entraram na #83. [Relatório](relatorios/PRD-S.md) | Subir o SearXNG e o computador. Pedir uma pesquisa, uma organização de arquivos e, como admin, a execução de um script. |
-| 4 | **Piloto do computador por pessoa** ([PRD-K](prd/PRD-K-computador-e-aprovacao.md), K-13) | K-00 a K-12 entraram na `master`. A primeira rodada com a Belle pelo WhatsApp gerou correções na [#116](https://github.com/manelsen/supernova/pull/116). | Completar o roteiro do K-13 e registrar o que funcionou, o que confundiu e o tempo de cada aprovação. [3.3](#33-interação-e-computador) |
-| 5 | **Instalação com Docker e gVisor** ([PRD-W](prd/PRD-W-wizard.md)) | Aprovada em 26/11 na #91. Substitui o quickstart com `systemd` e vem depois da PRD-K. | Executar W-00 a W-10. |
+| 1 | **Protocolo Fênix** ([PRD-R](prd/PRD-R-fenix.md), [RFC-R](rfc/RFC-R-fenix.md)) | Aprovada em 05/12, depois de o polling do Telegram cair sem supervisor em 04/12 e a Selene ficar surda por horas. Épicos R1 a R5, um issue cada. | Executar R1 (timeout do `getUpdates`), depois R2 a R5. |
+| 2 | **Piloto do Discord** ([PRD-D](prd/PRD-D-discord.md), [3.2](#32-canais)) | D-01 a D-07 entraram na #79. A verificação usou gateway e API falsos e as capturas de fevereiro. | Criar um bot real pelo [guia do Discord](operations/DISCORD.md) e conversar com a agente. |
+| 3 | **Cenários de harness de tarefas e sondas** | `wait_tasks` e a captura de mensagens injetadas entraram na #85. Os cenários de tarefa e aprovação de site usam a rubrica provisória. | Escrever o cenário de levantamento demorado e calibrar a rubrica com transcrições que passam e que falham. [Harness](HARNESS.md) |
+| 4 | **Piloto das sondas** ([PRD-S](prd/PRD-S-sondas.md), S-09) | S-00 a S-08 entraram na #83. [Relatório](relatorios/PRD-S.md) | Subir o SearXNG e o computador. Pedir uma pesquisa, uma organização de arquivos e, como admin, a execução de um script. |
+| 5 | **Piloto do computador por pessoa** ([PRD-K](prd/PRD-K-computador-e-aprovacao.md), K-13) | K-00 a K-12 entraram na `master`. A primeira rodada com a Belle pelo WhatsApp gerou correções na [#116](https://github.com/manelsen/supernova/pull/116). | Completar o roteiro do K-13 e registrar o que funcionou, o que confundiu e o tempo de cada aprovação. [3.3](#33-interação-e-computador) |
+| 6 | **Instalação com Docker e gVisor** ([PRD-W](prd/PRD-W-wizard.md)) | Aprovada em 26/11 na #91. Substitui o quickstart com `systemd` e vem depois da PRD-K. | Executar W-00 a W-10. |
 
 ### 0.2 Esperando algo de fora
 

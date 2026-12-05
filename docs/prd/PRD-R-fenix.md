@@ -1,9 +1,8 @@
 [PRD]
 # PRD R: Protocolo Fênix
 
-> **Situação em 04/12/2026:** proposta. Desenho aprovado em conversa pelo
-> mantenedor (jeito "A", formato de livro). O como está no
-> [RFC R](../rfc/RFC-R-fenix.md).
+> **Situação em 05/12/2026:** aprovada pelo mantenedor, com D1 a D7.
+> O como está no [RFC R](../rfc/RFC-R-fenix.md).
 >
 > **Depende de:** nada. É pré-requisito de qualquer piloto longo.
 
@@ -81,12 +80,10 @@ vale também para quem mandou let it crash.** Ninguém na árvore é isento.
 - **D5. A queda deixa recado.** Quem derruba a árvore grava o motivo em
   disco antes de morrer. No boot seguinte, os admins recebem o recado.
 - **D6. Processo: PRD, RFC, um issue por épico, uma PR por épico.**
-- **D7. (aberta) Token revogado é queda ou backoff?** Erros passageiros
-  (rede, timeout, 5xx, 429) são backoff (D4). Erros que não passam sozinhos
-  (401, token inválido, bot apagado) podem: (a) derrubar o polling, levando
-  à Fênix e ao recado, com sobe-e-cai até alguém trocar o token; ou (b)
-  ficar em backoff longo, com um aviso aos admins por outro canal. A
-  proposta é (a), coerente com D1. O cenário do token na seção 4 supõe (a).
+- **D7. Token revogado é queda.** Erros passageiros (rede, timeout,
+  5xx, 429) são backoff (D4). Erros que não passam sozinhos (401, token
+  inválido, bot apagado) derrubam o polling: Fênix e recado, com sobe-e-cai
+  até alguém trocar o token.
 
 ## 4. O que o mantenedor vive
 
@@ -167,6 +164,8 @@ Correção pontual, pequena e urgente, antes da árvore.
   `spawn_unlinked` fora de uma lista com justificativa.
 - **R-I4.** Uma falha de rede no `getUpdates` não derruba nada e não
   conta como reinício.
+- **R-I4b.** Token rejeitado (401) derruba o polling; cinco seguidos em
+  60 s levam à Fênix (D7).
 - **R-I5.** Uma queda que leva o `main` deixa `fenix/ultima.json`, e o boot
   seguinte avisa os admins uma vez só.
 - **R-I6.** Nenhum consumo de LLM se perde sem `ledger_write_lost`.

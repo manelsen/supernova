@@ -17,7 +17,8 @@
    quem é esperado (seção 4).
 4. **Erro previsível é valor.** Rede, 5xx, 429, timeout de HTTP: `Error`,
    tratado no próprio ator com backoff via `send_after`. Não conta como
-   reinício.
+   reinício. Erro que não passa sozinho (401, token inválido, bot
+   apagado) não é previsível nesse sentido: o ator cai (PRD D7).
 5. **Queda é queda.** O handler não envolve a volta inteira em
    `exception.rescue`. Isolamento só onde é regra de negócio: uma pessoa
    com dados ruins não pode impedir a varredura das outras, então o guard
