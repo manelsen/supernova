@@ -2,6 +2,8 @@
 //// path the pilot runs, which the recorder-based tests never reach.
 
 import aprovacao_amostra
+import gleam/dynamic
+import gleam/erlang/atom
 import gleam/erlang/process
 import gleam/list
 import gleam/option.{None, Some}
@@ -374,4 +376,74 @@ pub fn stream_failure_is_returned_to_the_caller_test() {
   process.receive(done, within: 5000)
   |> should.equal(Ok(Error(port.SendFailed("model failed"))))
   registry.stop_channels(channels)
+}
+
+// R1 (PRD-R): a slow getUpdates is an error the loop backs off from, never a
+// panic that leaves the bot deaf.
+
+pub fn slow_get_updates_times_out_and_the_loop_goes_on_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  telegram_fake.hang(fake, "getUpdates")
+  telegram_fake.queue(
+    fake,
+    "getUpdates",
+    200,
+    telegram_fake.updates_body([#(7, "oi")]),
+  )
+  let reports = process.new_subject()
+  let updates = process.new_subject()
+  let assert Ok(poller) =
+    telegram.start_poller(client(fake) |> telegram.with_poll_grace_ms(300))
+  process.spawn_unlinked(fn() {
+    telegram.start_polling_loop_reporting(
+      poller,
+      fn(outcome) { process.send(reports, outcome) },
+      fn(update) { process.send(updates, update.update_id) },
+    )
+  })
+
+  process.receive(reports, within: 5000)
+  |> should.equal(Ok(Error("telegram poll timed out")))
+  process.receive(updates, within: 5000) |> should.equal(Ok(7))
+  telegram.request_stop(poller)
+}
+
+pub fn get_updates_within_returns_timeout_when_the_poller_is_silent_test() {
+  let silent = process.new_subject()
+  telegram.get_updates_within(silent, 50)
+  |> should.equal(Error(telegram.TimeoutError))
+}
+
+pub fn recv_timeout_covers_the_long_poll_test() {
+  let config = telegram.new_config("t")
+  telegram.recv_timeout_ms(config) |> should.equal(40_000)
+  // Four connect-bounded stages (load regulation, pool checkout, dial, TLS)
+  // of 10 s each, the 40 s request, and the grace.
+  telegram.call_timeout_ms(config) |> should.equal(90_000)
+}
+
+@external(erlang, "supernova_telegram_ffi", "request_options")
+fn request_options(
+  recv_timeout_ms: Int,
+  connect_timeout_ms: Int,
+) -> List(#(atom.Atom, dynamic.Dynamic))
+
+/// The long poll runs on its own pool, with every timeout explicit: the
+/// per-request recv timeout sticks to a pooled connection, and must not
+/// reach sendMessage and the other calls on the shared default pool.
+pub fn get_updates_has_its_own_pool_and_explicit_timeouts_test() {
+  let options = request_options(40_000, 10_000)
+  let get = fn(key) { list.key_find(options, atom.create(key)) |> should.be_ok }
+  get("pool")
+  |> should.equal(atom.to_dynamic(atom.create("supernova_telegram_poll")))
+  get("recv_timeout") |> should.equal(dynamic.int(40_000))
+  get("connect_timeout") |> should.equal(dynamic.int(10_000))
+  get("checkout_timeout") |> should.equal(dynamic.int(10_000))
+}
+
+pub fn silent_poller_does_not_crash_the_loop_test() {
+  let silent = process.new_subject()
+  telegram.start_polling_loop_reporting(silent, fn(_) { Nil }, fn(_) { Nil })
+  |> should.equal(Error(telegram.TimeoutError))
 }

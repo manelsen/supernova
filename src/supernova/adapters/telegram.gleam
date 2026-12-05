@@ -285,6 +285,9 @@ pub type Config {
     polling_timeout: Int,
     polling_interval: Int,
     allowed_updates: List(String),
+    /// Slack, in milliseconds, added to the long poll before a `getUpdates`
+    /// counts as timed out. See `recv_timeout_ms` and `call_timeout_ms`.
+    poll_grace_ms: Int,
   )
 }
 
@@ -405,6 +408,7 @@ pub fn new_config(token: String) -> Config {
     polling_timeout: 30,
     polling_interval: 0,
     allowed_updates: [],
+    poll_grace_ms: 10_000,
   )
 }
 
@@ -431,6 +435,31 @@ pub fn with_polling_timeout(config: Config, timeout: Int) -> Config {
   Config(..config, polling_timeout: timeout)
 }
 
+/// Set the slack added to the long poll before a `getUpdates` times out.
+pub fn with_poll_grace_ms(config: Config, ms: Int) -> Config {
+  Config(..config, poll_grace_ms: ms)
+}
+
+/// How long the `getUpdates` HTTP request may wait for an answer: the long
+/// poll plus the grace. Explicit per request: hackney 4 otherwise waits
+/// forever (`recv_timeout` infinity), which is how the poll hung on 04/12.
+pub fn recv_timeout_ms(config: Config) -> Int {
+  int.max(config.polling_timeout, 0) * 1000 + config.poll_grace_ms
+}
+
+/// How long the polling loop waits for the poller to answer a `getUpdates`.
+/// Always longer than the request it waits for, so the HTTP request ends
+/// first and an answer never arrives after the loop gave up on it (PRD-R,
+/// RFC section 4). Before the answer, hackney has four stages bounded by
+/// `connect_timeout_ms` (load regulation, pool checkout, dial, TLS), then
+/// `recv_timeout_ms`; the grace covers the rest.
+pub fn call_timeout_ms(config: Config) -> Int {
+  4 * connect_timeout_ms + recv_timeout_ms(config) + config.poll_grace_ms
+}
+
+/// The `getUpdates` connect and pool checkout timeout, passed explicitly.
+const connect_timeout_ms = 10_000
+
 /// Set polling interval (in seconds between polls)
 pub fn with_polling_interval(config: Config, interval: Int) -> Config {
   Config(..config, polling_interval: interval)
@@ -448,41 +477,6 @@ pub fn with_allowed_updates(config: Config, updates: List(String)) -> Config {
 /// Build API URL for endpoint
 fn build_api_url(config: Config, endpoint: String) -> String {
   config.api_base_url <> config.token <> "/" <> endpoint
-}
-
-/// Make HTTP GET request to Telegram API
-fn api_get(
-  config: Config,
-  endpoint: String,
-  params: List(#(String, String)),
-) -> Result(String, TelegramError) {
-  let url = build_api_url(config, endpoint)
-  let query_string = build_query_string(params)
-  let full_url = case query_string {
-    "" -> url
-    _ -> url <> "?" <> query_string
-  }
-
-  case uri.parse(full_url) {
-    Ok(parsed_uri) -> {
-      case request.from_uri(parsed_uri) {
-        Ok(req_with_url) -> {
-          let req_with_ua =
-            req_with_url
-            |> request.prepend_header("User-Agent", "SupernovaBot/1.0")
-          case hackney.send(req_with_ua) {
-            Ok(response) -> handle_response(response)
-            Error(hackney.InvalidUtf8Response) ->
-              Error(HttpError("Invalid UTF-8 response"))
-            Error(hackney.Other(reason)) ->
-              Error(HttpError(string.inspect(reason)))
-          }
-        }
-        Error(_) -> Error(HttpError("Failed to build request from URI"))
-      }
-    }
-    Error(_) -> Error(HttpError("Failed to parse the Bot API URL"))
-  }
 }
 
 /// Build query string from parameters
@@ -544,7 +538,29 @@ fn parse_error_description(body: String) -> String {
 /// Get updates from Telegram Bot API
 /// Returns list of updates and automatically manages offset
 pub fn get_updates(poller: Poller) -> Result(List(Update), TelegramError) {
-  actor.call(poller, waiting: 60_000, sending: GetUpdates)
+  get_updates_within(poller, call_timeout_ms(new_config("")))
+}
+
+/// Ask the poller for updates, waiting at most `waiting` ms. A poller that
+/// does not answer in time is `Error(TimeoutError)`, never a panic.
+pub fn get_updates_within(
+  poller: Poller,
+  waiting: Int,
+) -> Result(List(Update), TelegramError) {
+  ask(poller, waiting, GetUpdates)
+  |> result.flatten
+}
+
+/// Send a request to the poller and wait for its answer without panicking.
+fn ask(
+  poller: Poller,
+  waiting: Int,
+  make: fn(Subject(a)) -> PollingMessage,
+) -> Result(a, TelegramError) {
+  let reply = process.new_subject()
+  process.send(poller, make(reply))
+  process.receive(reply, waiting)
+  |> result.replace_error(TimeoutError)
 }
 
 /// Fetch updates from API (internal)
@@ -558,11 +574,42 @@ fn fetch_updates(
     #("limit", "100"),
   ]
 
-  case api_get(config, "getUpdates", params) {
-    Ok(body) -> parse_updates_response(body)
-    Error(error) -> Error(error)
+  let url =
+    build_api_url(config, "getUpdates") <> "?" <> build_query_string(params)
+  use _ <- result.try(
+    uri.parse(url)
+    |> result.replace_error(HttpError("Failed to parse the Bot API URL")),
+  )
+  case
+    timed_request(
+      "GET",
+      url,
+      [#("user-agent", "SupernovaBot/1.0")],
+      "",
+      recv_timeout_ms(config),
+      connect_timeout_ms,
+    )
+  {
+    Ok(response) ->
+      handle_response(response) |> result.try(parse_updates_response)
+    Error("timeout") -> Error(TimeoutError)
+    // The URL carries the token; it must never reach an error message.
+    Error(reason) ->
+      Error(HttpError(string.replace(reason, config.token, "<token>")))
   }
 }
+
+/// An HTTP request with its own receive timeout. The error is hackney's
+/// reason, `"timeout"` for a timeout; it never contains the URL.
+@external(erlang, "supernova_telegram_ffi", "send")
+fn timed_request(
+  method: String,
+  url: String,
+  headers: List(#(String, String)),
+  body: String,
+  recv_timeout_ms: Int,
+  connect_timeout_ms: Int,
+) -> Result(Response(String), String)
 
 /// Parse getUpdates response
 fn parse_updates_response(body: String) -> Result(List(Update), TelegramError) {
@@ -1234,9 +1281,9 @@ pub fn start_polling_loop_reporting(
   report: fn(Result(Nil, String)) -> Nil,
   callback: fn(Update) -> Nil,
 ) -> Result(Nil, TelegramError) {
-  case actor.call(poller, waiting: 1000, sending: StartPolling) {
+  case ask(poller, 1000, StartPolling) |> result.flatten {
     Ok(Nil) -> {
-      polling_loop(poller, report, callback, 0)
+      polling_loop(poller, report, callback, 0, call_timeout_ms(new_config("")))
       Ok(Nil)
     }
     Error(error) -> Error(error)
@@ -1249,24 +1296,32 @@ fn polling_loop(
   report: fn(Result(Nil, String)) -> Nil,
   callback: fn(Update) -> Nil,
   failures: Int,
+  waiting: Int,
 ) -> Nil {
-  let state = actor.call(poller, waiting: 1000, sending: GetState)
-
-  case state.is_running {
-    False -> Nil
-    True ->
-      case get_updates(poller) {
+  // The poller may still be finishing a long poll: wait as long as a
+  // `getUpdates` may take, and back off instead of panicking.
+  case ask(poller, waiting, GetState) {
+    Error(error) -> {
+      report(Error(describe_poll_error(error)))
+      process.sleep(poll_backoff_ms(error, failures))
+      polling_loop(poller, report, callback, failures + 1, waiting)
+    }
+    Ok(PollingState(is_running: False, ..)) -> Nil
+    Ok(state) -> {
+      let waiting = call_timeout_ms(state.config)
+      case get_updates_within(poller, waiting) {
         Ok(updates) -> {
           report(Ok(Nil))
           list.each(updates, callback)
-          polling_loop(poller, report, callback, 0)
+          polling_loop(poller, report, callback, 0, waiting)
         }
         Error(error) -> {
           report(Error(describe_poll_error(error)))
           process.sleep(poll_backoff_ms(error, failures))
-          polling_loop(poller, report, callback, failures + 1)
+          polling_loop(poller, report, callback, failures + 1, waiting)
         }
       }
+    }
   }
 }
 
