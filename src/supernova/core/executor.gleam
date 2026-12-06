@@ -223,6 +223,7 @@ pub type RunContext {
     on_llm_unconfirmed: Option(fn(String, String, String, Int) -> Nil),
     on_llm_failure: Option(fn(String) -> Nil),
     invoke_tool: Option(fn(String, String) -> Result(String, String)),
+    on_tool_round: Option(fn(List(provider.ToolCall)) -> Nil),
     on_tool_result: Option(fn(String, Bool) -> Nil),
     /// The most model rounds of one run: 25 for a turn, more for a probe
     /// (PRD-S, S21).
@@ -246,6 +247,7 @@ pub fn empty_run_context() -> RunContext {
     on_llm_unconfirmed: None,
     on_llm_failure: None,
     invoke_tool: None,
+    on_tool_round: None,
     on_tool_result: None,
     max_rounds: max_recursion_depth,
   )
@@ -901,6 +903,10 @@ fn execute_tool_calls(
   tools: List(provider.ToolDefinition),
   context: RunContext,
 ) -> List(provider.ChatMessage) {
+  case context.on_tool_round {
+    option.Some(notify) -> notify(calls)
+    option.None -> Nil
+  }
   // The calls of one round are independent (the APIs ask for them together
   // when the model needs them all), so they run at the same time.
   // Every call of the round starts at once, each under a guard owned by

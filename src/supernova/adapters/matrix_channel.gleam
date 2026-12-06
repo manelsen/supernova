@@ -135,6 +135,16 @@ fn consume_matrix_stream_events(
   remaining_ms: Int,
 ) -> Result(Nil, port.ChannelError) {
   case process.receive(events, within: remaining_ms) {
+    Ok(port.StreamToolRound(_)) ->
+      consume_matrix_stream_events(
+        homeserver_url,
+        access_token,
+        events,
+        event_id,
+        last_content,
+        uncertain,
+        remaining_ms,
+      )
     Ok(port.StreamUpdate(reply)) -> {
       // `last_content` is what the person sees: it advances only when an
       // edit succeeds, so completion resends after a failed or skipped edit.

@@ -2,11 +2,13 @@
 //// unauthorized groups, admin alerts, buttons and send errors.
 
 import e2e/e2e_support as support
+import exception
 import gleam/erlang/process
 import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/adapters/telegram
+import supernova/agenda/runtime as agenda_runtime
 import supernova/channel/channel_kit
 import supernova/channel/port
 import supernova/channel/registry
@@ -19,6 +21,7 @@ fn cfg(fake: telegram_fake.Fake) -> config.Config {
   let base = support.channel_config()
   config.Config(
     ..base,
+    discord: config.DiscordConfig(..base.discord, enabled: False),
     access: support.access_config(["telegram:1"], ["telegram:123"]),
     telegram: config.TelegramConfig(
       token: Some("123:abc"),
@@ -333,4 +336,74 @@ pub fn injected_turn_waits_for_the_turn_already_in_the_chat_test() {
     process.receive(started, within: 3000)
   process.send(second_gate, Nil)
   registry.stop_channels(channels)
+}
+
+fn next_message(
+  requests: process.Subject(telegram_fake.Recorded),
+) -> telegram_fake.Recorded {
+  let assert Ok(request) = process.receive(requests, within: 5000)
+  case request.method {
+    "sendMessage" | "sendRichMessage" | "editMessageText" -> request
+    _ -> next_message(requests)
+  }
+}
+
+pub fn closed_turn_leaves_the_tool_window_and_sends_a_new_reply_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  support.with_runtime_root(cfg(fake), fn(root) {
+    support.seed_core(root, "telegram:123", "Núcleo de teste.")
+    agenda_runtime.configure(
+      agenda_runtime.Context(data_dir: root, offset_minutes: 0, clock: fn() {
+        0
+      }),
+    )
+    use <- exception.defer(agenda_runtime.clear)
+    let channels =
+      start(
+        cfg(fake),
+        [support.telegram_update("123", "123", "[mock-busca <caderno>]")],
+        [5],
+        30_000,
+      )
+
+    let placeholder = next_message(requests)
+    assert placeholder.method == "sendMessage"
+    assert telegram_fake.message_text(placeholder.body) == "Thinking..."
+
+    let window = next_message(requests)
+    assert window.method == "editMessageText"
+    assert string.contains(window.body, "\"message_id\":100")
+    assert string.contains(window.body, "\"parse_mode\":\"HTML\"")
+    assert telegram_fake.message_text(window.body)
+      == "Aguarde…\n<blockquote>⚙️ buscar_conversa: &lt;caderno&gt;</blockquote>"
+
+    let answer = next_message(requests)
+    assert answer.method == "sendRichMessage" || answer.method == "sendMessage"
+    assert telegram_fake.message_text(answer.body) == "Mock response"
+    registry.stop_channels(channels)
+  })
+}
+
+pub fn closed_turn_without_tools_still_edits_the_placeholder_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  support.with_runtime_root(cfg(fake), fn(root) {
+    support.seed_core(root, "telegram:123", "Núcleo de teste.")
+    let channels =
+      start(
+        cfg(fake),
+        [support.telegram_update("123", "123", "[mock-sem-ferramenta]")],
+        [5],
+        30_000,
+      )
+
+    let placeholder = next_message(requests)
+    assert telegram_fake.message_text(placeholder.body) == "Thinking..."
+    let answer = next_message(requests)
+    assert answer.method == "editMessageText"
+    assert string.contains(answer.body, "\"message_id\":100")
+    assert telegram_fake.message_text(answer.body) == "Mock response"
+    registry.stop_channels(channels)
+  })
 }

@@ -59,7 +59,8 @@ fn say(router: sim_router.SimRouter, content: String) -> String {
 fn await_stream(events: process.Subject(port.ChannelStreamEvent)) -> String {
   case process.receive(events, 5000) {
     Ok(port.StreamComplete(reply)) -> reply.content
-    Ok(port.StreamUpdate(_)) -> await_stream(events)
+    Ok(port.StreamUpdate(_)) | Ok(port.StreamToolRound(_)) ->
+      await_stream(events)
     Ok(port.StreamFailure(_)) | Error(_) -> ""
   }
 }

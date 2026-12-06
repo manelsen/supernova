@@ -687,7 +687,7 @@ fn await_late_terminal(
           False
         }
         Ok(port.StreamFailure(_)) -> False
-        Ok(port.StreamUpdate(_)) ->
+        Ok(port.StreamUpdate(_)) | Ok(port.StreamToolRound(_)) ->
           await_late_terminal(events, send_fn, base_reply, chat_key, deadline)
         Error(_) -> give_up()
       }
@@ -992,7 +992,8 @@ fn await_whole(
   wait_ms: Int,
 ) -> Result(port.ChannelReply, port.ChannelError) {
   case process.receive(events, within: wait_ms) {
-    Ok(port.StreamUpdate(_)) -> await_whole(events, base_reply, wait_ms)
+    Ok(port.StreamUpdate(_)) | Ok(port.StreamToolRound(_)) ->
+      await_whole(events, base_reply, wait_ms)
     Ok(port.StreamComplete(reply)) ->
       Ok(
         port.ChannelReply(
@@ -1031,7 +1032,7 @@ fn await_final(
   wait_ms: Int,
 ) -> Result(Nil, port.ChannelError) {
   case process.receive(events, within: wait_ms) {
-    Ok(port.StreamUpdate(_)) ->
+    Ok(port.StreamUpdate(_)) | Ok(port.StreamToolRound(_)) ->
       await_final(base_reply, events, send_fn, max_length, wait_ms)
     Ok(port.StreamComplete(reply)) ->
       case string.trim(reply.content) {
@@ -1114,6 +1115,17 @@ fn consume_recorded_stream_events(
   let wait_ms = stream_wait_ms(remaining_ms, keepalive_ms)
 
   case process.receive(events, within: wait_ms) {
+    Ok(port.StreamToolRound(_)) ->
+      consume_recorded_stream_events(
+        recorder,
+        channel,
+        events,
+        message_id,
+        last_content,
+        typing,
+        remaining_ms,
+        keepalive_ms,
+      )
     Ok(port.StreamUpdate(reply)) ->
       case stream_update_fits(channel, reply.content) {
         True -> {

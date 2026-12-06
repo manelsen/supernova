@@ -61,6 +61,17 @@ pub fn render(window: Window) -> String {
   "Aguarde…\n<blockquote>" <> window.parallel_note <> lines <> "</blockquote>"
 }
 
+/// Keep a shortened preview of the newest call after a size refusal.
+pub fn render_shorter(window: Window) -> String {
+  let recent = case window.recent {
+    [line, ..] -> [
+      string.slice(line, 0, int.min(30, string.length(line) / 2)) <> "…",
+    ]
+    [] -> []
+  }
+  render(Window(recent, ""))
+}
+
 fn escape_html(text: String) -> String {
   text
   |> string.replace("&", "&amp;")

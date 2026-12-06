@@ -198,6 +198,8 @@ pub type ChannelError {
 /// Stream event emitted by the core while building a channel reply.
 pub type ChannelStreamEvent {
   StreamUpdate(reply: ChannelReply)
+  /// Tool names and their plain-text descriptions, in call order.
+  StreamToolRound(calls: List(#(String, String)))
   StreamComplete(reply: ChannelReply)
   StreamFailure(error: ChannelError)
 }

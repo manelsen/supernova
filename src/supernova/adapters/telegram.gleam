@@ -2097,6 +2097,59 @@ fn find_last_space_loop(
 
 /// Send or update a message for the agent, as a rich message.
 ///
+const status_timeout_ms = 2000
+
+@external(erlang, "supernova_telegram_ffi", "send_status")
+fn timed_status_request(
+  method: String,
+  url: String,
+  headers: List(#(String, String)),
+  body: String,
+  recv_timeout_ms: Int,
+  connect_timeout_ms: Int,
+) -> Result(Response(String), String)
+
+/// Send or edit a plain status message with a short deadline and no shared pool.
+pub fn send_or_edit_status(
+  config: Config,
+  chat_id: ChatId,
+  text: String,
+  message_id: Option(Int),
+  options: SendMessageOptions,
+) -> Result(SentMessage, TelegramError) {
+  case string.length(text) > max_message_length {
+    True -> Error(MessageTooLongError)
+    False -> {
+      let #(endpoint, body) = case message_id {
+        Some(id) -> #(
+          "editMessageText",
+          build_edit_message_body(chat_id, id, text, options),
+        )
+        None -> #(
+          "sendMessage",
+          build_send_message_body(chat_id, text, options),
+        )
+      }
+      timed_status_request(
+        "POST",
+        build_api_url(config, endpoint),
+        [
+          #("content-type", "application/json"),
+          #("user-agent", "SupernovaBot/1.0"),
+        ],
+        body,
+        status_timeout_ms,
+        status_timeout_ms,
+      )
+      |> result.map_error(fn(reason) {
+        HttpError(string.replace(reason, config.token, "<token>"))
+      })
+      |> result.try(handle_response)
+      |> result.try(parse_sent_message_response)
+    }
+  }
+}
+
 /// The agent writes Markdown, so the text goes to `sendRichMessage` (or to
 /// `editMessageText` with `rich_message`) and Telegram renders it: bold,
 /// italics, lists, headings, tables, code. When Telegram refuses the rich

@@ -248,7 +248,8 @@ pub fn handle_inbound_for_handler_returns_immediate_and_stream_results_test() {
 
 fn drain_stream_until_done(events: process.Subject(port.ChannelStreamEvent)) {
   case process.receive(events, within: 1000) {
-    Ok(port.StreamUpdate(_)) -> drain_stream_until_done(events)
+    Ok(port.StreamUpdate(_)) | Ok(port.StreamToolRound(_)) ->
+      drain_stream_until_done(events)
     Ok(port.StreamComplete(_)) -> process.sleep(20)
     Ok(port.StreamFailure(_)) -> process.sleep(20)
     Error(_) -> should.fail()

@@ -423,6 +423,7 @@ fn collect_stream(
   base: port.ChannelReply,
 ) -> String {
   case process.receive(events, within: stream_idle_timeout_ms) {
+    Ok(port.StreamToolRound(_)) -> collect_stream(events, store, base)
     Ok(port.StreamUpdate(reply)) -> {
       append(store, reply)
       collect_stream(events, store, base)

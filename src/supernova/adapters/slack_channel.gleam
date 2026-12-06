@@ -103,6 +103,14 @@ fn consume_slack_stream_events(
   remaining_ms: Int,
 ) -> Result(Nil, port.ChannelError) {
   case process.receive(events, within: remaining_ms) {
+    Ok(port.StreamToolRound(_)) ->
+      consume_slack_stream_events(
+        bot_token,
+        session,
+        events,
+        last_content,
+        remaining_ms,
+      )
     Ok(port.StreamUpdate(reply)) -> {
       let #(next_content, streamed) = case session {
         slack_adapter.NativeProgressSession(..) ->
@@ -213,6 +221,14 @@ fn consume_recorded_slack_native_stream_events(
   remaining_ms: Int,
 ) -> Result(Nil, port.ChannelError) {
   case process.receive(events, within: remaining_ms) {
+    Ok(port.StreamToolRound(_)) ->
+      consume_recorded_slack_native_stream_events(
+        recorder,
+        events,
+        message_id,
+        last_content,
+        remaining_ms,
+      )
     Ok(port.StreamUpdate(reply)) -> {
       let streamed = case native_step(last_content, reply.content) {
         Append(delta) -> {

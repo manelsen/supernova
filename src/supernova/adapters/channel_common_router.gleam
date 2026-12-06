@@ -33,6 +33,7 @@ import supernova/channel/catalog as channel_catalog
 import supernova/channel/inbound_media
 import supernova/channel/media_reading
 import supernova/channel/port
+import supernova/channel/tool_description
 import supernova/config
 import supernova/core/agent_identity
 import supernova/core/audit_log/actor as audit_actor
@@ -410,6 +411,7 @@ fn run_executor_for_context(
   context: Option(closed_group_types.PrincipalContext),
   msg: port.ChannelMessage,
   agent_id: String,
+  events: Option(process.Subject(port.ChannelStreamEvent)),
 ) -> #(Result(provider.ChatResponse, executor.ExecutorError), List(ToolRound)) {
   case context, closed_group_global.get_runtime() {
     Some(turn), Some(runtime) -> {
@@ -483,6 +485,18 @@ fn run_executor_for_context(
       let recorded =
         executor.RunContext(
           ..run_context,
+          on_tool_round: option.map(events, fn(events) {
+            fn(calls) {
+              let descriptions =
+                list.map(calls, fn(call: provider.ToolCall) {
+                  #(
+                    call.name,
+                    tool_description.describe(call.name, call.arguments),
+                  )
+                })
+              process.send(events, port.StreamToolRound(descriptions))
+            }
+          }),
           invoke_tool: option.map(run_context.invoke_tool, fn(invoke) {
             fn(name, arguments) {
               let fora_da_proativa =
@@ -1278,6 +1292,7 @@ fn handle_inbound_message_allowed(
                                   context,
                                   msg,
                                   profile.agent_id,
+                                  None,
                                 )
                               case turn_result {
                                 Ok(chat_response) -> {
@@ -2634,6 +2649,7 @@ fn fallback_to_non_streaming_reply(
       context,
       msg,
       profile.agent_id,
+      Some(events),
     )
   case turn_result {
     Ok(chat_response) -> {

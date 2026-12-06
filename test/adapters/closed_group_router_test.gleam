@@ -82,7 +82,8 @@ fn await_final_content(
 ) -> String {
   case process.receive(events, within: 5000) {
     Ok(port.StreamComplete(reply)) -> reply.content
-    Ok(port.StreamUpdate(_)) -> await_final_content(events)
+    Ok(port.StreamUpdate(_)) | Ok(port.StreamToolRound(_)) ->
+      await_final_content(events)
     Ok(port.StreamFailure(_)) -> "<stream failure>"
     Error(_) -> "<timeout>"
   }
@@ -143,7 +144,7 @@ pub fn executor_crash_emits_stream_failure_test() {
 
     case process.receive(events, within: 5000) {
       Ok(port.StreamFailure(_)) -> Nil
-      Ok(port.StreamUpdate(_)) -> should.fail()
+      Ok(port.StreamUpdate(_)) | Ok(port.StreamToolRound(_)) -> should.fail()
       Ok(port.StreamComplete(_)) -> should.fail()
       Error(_) -> should.fail()
     }
@@ -322,4 +323,19 @@ pub fn kept_tool_calls_become_calls_and_answers_test() {
   reply1.content |> should.equal("aqui está")
   user2.content |> should.equal("de novo")
   reply2.content |> should.equal("sem resultado")
+}
+
+pub fn closed_turn_publishes_tool_round_before_the_reply_test() {
+  support.with_runtime_root(cfg(["telegram:123"], 50_000), fn(root) {
+    support.seed_core(root, "telegram:123", "Núcleo de teste.")
+    let handler = support.telegram_handler(support.mock_config())
+    let events = process.new_subject()
+    let assert Ok(port.StreamReply(_)) =
+      handler(telegram_message("123", "[mock-busca caderno]"), events)
+
+    let assert Ok(port.StreamToolRound([
+      #("buscar_conversa", "buscar_conversa: caderno"),
+    ])) = process.receive(events, within: 5000)
+    assert await_final_content(events) == "Mock tool error"
+  })
 }

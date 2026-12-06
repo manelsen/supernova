@@ -739,6 +739,7 @@ pub fn run_context(
         args,
       )
     }),
+    on_tool_round: None,
     on_tool_result: Some(fn(name, ok) {
       let _ =
         ledger_actor.try_record_tool_usage(
