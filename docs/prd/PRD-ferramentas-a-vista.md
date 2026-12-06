@@ -78,12 +78,18 @@ argumento principal.
 | qualquer outra | `<nome>: <primeiro valor de texto ou número dos argumentos, até 60>` |
 | argumentos que não são JSON válido | `<nome>` |
 
-- **Corte:** por grafema, com `…` no fim quando cortou. Quebras de linha
-  dentro da prévia viram espaço.
-- **Nunca mostrar** o valor de um campo cujo nome contenha `senha`,
-  `password`, `token`, `secret`, `segredo`, `credencial`, `credential`,
-  `key` ou `chave` (sem diferenciar maiúsculas). Se esse for o "primeiro
-  valor", pule para o próximo; se não sobrar nenhum, só o nome.
+- **Corte:** `command` até 70 grafemas; `path`, `url` e o primeiro valor
+  genérico até 60. Conta-se por grafema, e `…` vai no fim só quando cortou
+  (o `…` não entra na conta). Quebras de linha dentro da prévia viram
+  espaço antes do corte.
+- **Nunca mostrar** o valor de um campo sensível. O nome do campo, em
+  minúsculas, é partido em `_`, `-` e `.`; ele é sensível se alguma parte
+  for `senha`, `password`, `token`, `secret`, `segredo`, `credencial`,
+  `credential`, `key`, `apikey` ou `chave`. Assim `api_key` e `token` são
+  sensíveis, e `keyboard` ou `monkey` não. (O `key` do `computador`, a
+  tecla, também fica de fora: é um custo aceito.) Se o campo sensível for
+  o "primeiro valor", pule para o próximo; se não sobrar nenhum, só o
+  nome.
 - O texto da prévia é escapado para o modo de formatação em que a mensagem
   vai (HTML no Telegram): um `<` num comando não pode quebrar a mensagem
   nem virar tag.
@@ -107,7 +113,10 @@ Aguarde…
 - **Rodada com mais de uma chamada** (execução paralela): acima da lista, a
   nota `⚡ Orquestração Paralela: Executando N tarefas simultâneas
   (<nomes separados por vírgula>).` e uma linha `─────────────────────`. A
-  nota é a da rodada mais recente com mais de uma chamada.
+  nota é a da rodada mais recente com mais de uma chamada, mesmo que as
+  chamadas dela já tenham saído da janela das 8. `N` é o número de chamadas
+  daquela rodada; os nomes são os das ferramentas (só o nome, sem prévia),
+  na ordem das chamadas, sem repetir.
 
 ### 4.3 Entrega
 
@@ -128,8 +137,9 @@ Aguarde…
   celular vem da resposta, não das edições.
 - **Turno sem ferramentas:** igual a hoje ("Thinking..." editado com a
   resposta).
-- **Turno que falha depois de usar ferramentas:** a janela fica, e o erro
-  vai como hoje.
+- **Turno que falha depois de usar ferramentas:** a janela fica intacta,
+  e o erro vai numa **mensagem nova**, com o mesmo texto de hoje. A janela
+  nunca é editada com o erro.
 - Vale para todo turno com contexto do grupo fechado: mensagem da pessoa,
   agenda, proativa.
 
@@ -156,9 +166,9 @@ novo e continuam como hoje.
 
 | História | Entrega | Aceite |
 |---|---|---|
-| E1-01 | A descrição de uma chamada (4.1), pura | Testes de cada linha da tabela, do corte com `…` por grafema (inclusive com acento e emoji), de quebra de linha virando espaço, dos campos sensíveis pulados e dos argumentos inválidos. |
+| E1-01 | A descrição de uma chamada (4.1), pura | Testes de cada linha da tabela; do corte em 70 e em 60 com `…` por grafema (inclusive com acento e emoji), e de um texto com exatamente o limite, que não leva `…`; de quebra de linha virando espaço; dos campos sensíveis pulados (`api_key` sim, `keyboard` não) e dos argumentos inválidos. |
 | E1-02 | A janela (4.2), pura | Testes: 1 chamada; agrupamento `×N` só de seguidas iguais; janela das 8 últimas; nota de rodada paralela; escape de HTML. |
-| E1-03 | O núcleo avisa o canal a cada rodada, e o Telegram entrega (4.3, 4.4, 4.5) | Teste de ponta a ponta com `test/telegram_fake.gleam` e o provedor mock: turno com ferramentas faz `sendMessage` ("Thinking..."), `editMessageText` com a janela, e a resposta final num `sendMessage`/`sendRichMessage` **novo**; turno sem ferramentas faz o mesmo que hoje; edição que falha manda janela nova; janela igual não edita; falha da janela não impede a resposta. Os testes existentes do Telegram continuam passando. |
+| E1-03 | O núcleo avisa o canal a cada rodada, e o Telegram entrega (4.3, 4.4, 4.5) | Teste de ponta a ponta com `test/telegram_fake.gleam` e o provedor mock: turno com ferramentas faz `sendMessage` ("Thinking..."), `editMessageText` com a janela, e a resposta final num `sendMessage`/`sendRichMessage` **novo**; turno sem ferramentas faz o mesmo que hoje; edição que falha manda janela nova; janela igual não edita; falha da janela não impede a resposta; turno que falha depois de usar ferramentas manda o erro numa mensagem nova e não edita a janela. Os testes existentes do Telegram continuam passando. |
 
 Commit de cada história com a execução que falhou, como manda o
 `AGENTS.md`. O PR fecha o issue do E1.
