@@ -2095,8 +2095,6 @@ fn find_last_space_loop(
 // Streaming Helper
 // ============================================================================
 
-/// Send or update a message for the agent, as a rich message.
-///
 const status_timeout_ms = 2000
 
 @external(erlang, "supernova_telegram_ffi", "send_status")
@@ -2150,6 +2148,8 @@ pub fn send_or_edit_status(
   }
 }
 
+/// Send or update a message for the agent, as a rich message.
+///
 /// The agent writes Markdown, so the text goes to `sendRichMessage` (or to
 /// `editMessageText` with `rich_message`) and Telegram renders it: bold,
 /// italics, lists, headings, tables, code. When Telegram refuses the rich
