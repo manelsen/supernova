@@ -1141,10 +1141,24 @@ fn deliver_tool_window(
             None,
           )
         Some(_), _, False, _ ->
-          deliver_tool_window(config, chat_id, options, None, text, shorter)
+          case refused(error) {
+            True ->
+              deliver_tool_window(config, chat_id, options, None, text, shorter)
+            False -> Error(channel_error)
+          }
         _, _, _, _ -> Error(channel_error)
       }
     }
+  }
+}
+
+/// Telegram answered and refused the edit. A timeout or a network error may
+/// have reached it, and a new window would then be a copy of the edited one
+/// (the same rule as `telegram.retry_as_plain`).
+fn refused(error: telegram.TelegramError) -> Bool {
+  case error {
+    telegram.ApiError(..) -> True
+    _ -> False
   }
 }
 

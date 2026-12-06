@@ -700,17 +700,17 @@ pub fn an_unresponsive_tool_window_does_not_hold_the_final_reply_test() {
   let requests = process.new_subject()
   let fake = telegram_fake.start(requests)
   telegram_fake.hang(fake, "editMessageText")
-  telegram_fake.hang(fake, "sendMessage")
   let channels = live_registry(fake)
   let #(events, done) = stream(channels, reply(""))
   process.send(events, tool_round("first"))
   process.send(events, port.StreamComplete(reply("Pronto")))
 
+  // A timed-out edit may already have been applied: no second window is
+  // sent, or a slow Telegram leaves a copy of the window per round.
   assert process.receive(done, within: 7000) == Ok(Ok(Nil))
   let assert [
     #("sendRichMessage", _),
     #("editMessageText", _),
-    #("sendMessage", _),
     #("sendRichMessage", final),
   ] = texts(requests, [])
   assert telegram_fake.message_text(final) == "Pronto"
