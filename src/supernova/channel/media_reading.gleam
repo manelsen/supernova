@@ -123,13 +123,15 @@ pub fn prepare_turn(
             ),
           )
         _, _, _ -> {
-          case own, wants_transcription(original) {
-            [_, ..], True -> {
+          // The preferences are read only when there is audio to transcribe:
+          // most turns are plain text.
+          case own != [] && wants_transcription(original) {
+            True -> {
               let _ =
                 send(port.reply(to: original, content: transcript_reply(own)))
               Nil
             }
-            _, _ -> Nil
+            False -> Nil
           }
           port.InboundMessage(read)
         }
