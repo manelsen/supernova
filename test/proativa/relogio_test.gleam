@@ -7,6 +7,7 @@ import gleeunit/should
 import supernova/proativa/decisor
 import supernova/proativa/estado
 import supernova/proativa/relogio
+import supernova/self/epoch
 import supernova/tools/proativa as proativa_tool
 
 const offset = -180
@@ -63,6 +64,66 @@ pub fn a_no_uses_the_slot_and_sends_nothing_test() {
   estado.carregar(d, ana).tentativas |> should.equal(1)
   let _ = delete_dir(d)
   Nil
+}
+
+pub fn disabling_during_a_decision_discards_its_result_test() {
+  let d = dir("desliga_durante_decisao")
+  let sent = process.new_subject()
+  let count =
+    relogio.sweep(
+      d,
+      offset,
+      noite,
+      fn(principal, current) {
+        let assert Ok(_) =
+          proativa_tool.execute_for(d, principal, "{\"acao\":\"desligar\"}")
+        sim(principal, current)
+      },
+      fn(message) { process.send(sent, message) },
+    )
+  let after = estado.carregar(d, ana)
+  let delivered = process.receive(sent, 0)
+  let _ = delete_dir(d)
+  after.ligada |> should.be_false
+  count |> should.equal(0)
+  delivered |> should.be_error
+}
+
+pub fn forgetting_during_a_decision_discards_its_result_test() {
+  let d = dir("esquece_durante_decisao")
+  let sent = process.new_subject()
+  let count =
+    relogio.sweep(
+      d,
+      offset,
+      noite,
+      fn(principal, current) {
+        let assert Ok(_) = epoch.bump(d, principal)
+        sim(principal, current)
+      },
+      fn(message) { process.send(sent, message) },
+    )
+  let after = estado.carregar(d, ana)
+  let delivered = process.receive(sent, 0)
+  epoch.drop_cached(d, ana)
+  let _ = delete_dir(d)
+  after.tentativas |> should.equal(0)
+  count |> should.equal(0)
+  delivered |> should.be_error
+}
+
+pub fn a_decision_is_not_delivered_if_saving_failed_test() {
+  let d = dir("estado_sem_gravacao")
+  let assert Ok(_) = ensure_dir(estado.path(d, ana))
+  let sent = process.new_subject()
+  let count =
+    relogio.sweep(d, offset, noite, sim, fn(message) {
+      process.send(sent, message)
+    })
+  let delivered = process.receive(sent, 0)
+  let _ = delete_dir(d)
+  count |> should.equal(0)
+  delivered |> should.be_error
 }
 
 // Q-I1: at night nothing is even decided.
