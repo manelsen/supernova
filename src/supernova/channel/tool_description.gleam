@@ -11,18 +11,25 @@ fn ordered_fields(json: String) -> Result(List(#(String, Dynamic)), Nil)
 
 const sensitive = [
   "senha", "password", "token", "secret", "segredo", "credencial", "credential",
-  "key", "chave",
+  "key", "apikey", "chave",
 ]
+
+/// A field is sensitive when a whole part of its lowercased name, split on
+/// `_`, `-` and `.`, is in the list: `api_key` is, `keyboard` is not.
+fn is_sensitive(name: String) -> Bool {
+  string.lowercase(name)
+  |> string.replace("-", "_")
+  |> string.replace(".", "_")
+  |> string.split("_")
+  |> list.any(list.contains(sensitive, _))
+}
 
 /// Describe a tool call in plain text without displaying sensitive fields.
 pub fn describe(name: String, arguments: String) -> String {
   let fields =
     ordered_fields(arguments)
     |> result.unwrap([])
-    |> list.filter(fn(field) {
-      let key = string.lowercase(field.0)
-      !list.any(sensitive, string.contains(key, _))
-    })
+    |> list.filter(fn(field) { !is_sensitive(field.0) })
   let text = fn(key) {
     list.key_find(fields, key)
     |> result.try(fn(value) {
