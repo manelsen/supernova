@@ -22,6 +22,19 @@ fn with_data_dir(body: fn(String) -> a) -> a {
   body(dir)
 }
 
+/// The wake message asks for the act, not for its account: with tools at
+/// hand, the agent once replied for eleven nights that it had written a
+/// file it never wrote.
+pub fn wake_text_asks_to_act_through_the_tools_test() {
+  use dir <- with_data_dir
+  let assert Ok(entry) =
+    store.add(dir, owner, "0 3 * * *", "Escrever no caderno", now, sp)
+  let text = sweeper.wake_text(entry, sp)
+  string.contains(text, "chame a ferramenta") |> should.be_true
+  string.contains(text, "Não conte como feito o que não fez.")
+  |> should.be_true
+}
+
 pub fn due_entry_becomes_a_private_message_test() {
   use dir <- with_data_dir
   let assert Ok(entry) =

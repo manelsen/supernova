@@ -66,6 +66,8 @@ pub fn wake_text(entry: store.Entry, offset: Int) -> String {
   <> ": "
   <> entry.request
   <> "\nSua pessoa não escreveu agora. Faça o que foi pedido e escreva para ela."
+  <> " Para agir (abrir o computador, ler, gravar um arquivo), chame a ferramenta."
+  <> " Não conte como feito o que não fez."
 }
 
 /// Run every entry due at `now`. Returns how many were handed over.
