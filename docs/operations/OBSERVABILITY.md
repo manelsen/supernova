@@ -76,6 +76,7 @@ docker compose logs supernova | grep '\[TRACE\]'
 | `llm_tokens_total` | counter | `kind` (`prompt`, `completion`), `provider`, `model` |
 | `llm_cost_usd_micros_total` | counter | `provider`, `model`. Cost in millionths of a dollar. |
 | `agenda_runs_total` | counter | `outcome` (`ran`, `dropped`, `missed`, `sweep_crashed`) |
+| `agenda_turns_total` | counter | `asks_computer` (`true` when the task names the computer or a `~/` path), `tools` (`used`, `none`). A task that asks for the computer and ends with no tool told of an act that did not happen. |
 | `inbox_duplicates_total` | counter | `channel`. Messages the channel delivered again (Telegram's last batch after a restart), not answered twice. |
 | `inbox_recovered_total` | counter | `outcome` (`replayed`, `channel_missing`). Messages left waiting by the last stop, answered at boot. |
 
@@ -123,13 +124,14 @@ The dashboard is provisioned from `monitoring/grafana/dashboards/supernova.json`
 
 ### Alerts on Telegram
 
-Grafana checks five rules every minute:
+Grafana checks six rules every minute:
 
 | Alert | Fires when |
 |---|---|
 | Supernova fora do ar | Prometheus cannot read `/metrics` for 2 minutes |
 | Respostas que não chegaram | A reply did not reach the person in the last 15 minutes |
 | Falhas do modelo | Three or more model calls failed in the last 15 minutes (the error series are published at zero at boot, so the first failure counts) |
+| Agenda sem ferramenta | An agenda task that names the computer ended, in the last hour, with no tool called: the agent told of an act it did not do |
 | Canal sem conexão | A channel failed to fetch messages three or more times in 10 minutes, for 5 minutes |
 | Custo do dia | The last 24 hours cost more than `SUPERNOVA_ALERT_DAILY_USD` (4 by default) |
 

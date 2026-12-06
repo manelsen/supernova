@@ -14,6 +14,7 @@ import gleam/option.{None}
 import gleam/string
 import supernova/agenda/schedule
 import supernova/agenda/store
+import supernova/agenda/turno
 import supernova/channel/catalog
 import supernova/channel/port
 import supernova/core/agent_identity
@@ -28,6 +29,7 @@ pub fn declare_metrics() -> Nil {
   list.each(["ran", "dropped", "missed", "sweep_crashed"], fn(outcome) {
     record.declare("agenda_runs_total", [#("outcome", outcome)])
   })
+  turno.declare_metrics()
 }
 
 /// The message the agent receives when an entry comes due.
@@ -65,7 +67,7 @@ pub fn wake_text(entry: store.Entry, offset: Int) -> String {
   <> schedule.format_local(entry.created_at, offset)
   <> ": "
   <> entry.request
-  <> "\nSua pessoa não escreveu agora. Faça o que foi pedido e escreva para ela."
+  <> turno.instrucao
 }
 
 /// Run every entry due at `now`. Returns how many were handed over.

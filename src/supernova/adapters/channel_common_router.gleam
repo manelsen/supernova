@@ -21,6 +21,7 @@ import supernova/adapters/model_picker
 import supernova/agenda/runtime as agenda_runtime
 import supernova/agenda/schedule as agenda_schedule
 import supernova/agenda/store as agenda_store
+import supernova/agenda/turno as agenda_turno
 import supernova/agenda_google/comando as agenda_google_comando
 import supernova/aprovacao/pedido
 import supernova/aprovacao/permissoes
@@ -588,6 +589,9 @@ fn run_executor_for_context(
             content: registro.note(response.content, effects, used_agenda),
           )
         })
+      // An agenda turn is counted by whether its task asks for the computer
+      // and whether a tool was called (`agenda/turno`).
+      agenda_turno.contar(msg.id, msg.content, turn_rounds != [])
       #(outcome, list.append(task_rounds(msg.id), turn_rounds))
     }
     _, _ -> #(ungoverned_run(messages, llm_config, tools), [])
@@ -1279,6 +1283,7 @@ fn handle_inbound_message_allowed(
                                 Ok(chat_response) -> {
                                   record_session_turn(
                                     rich_session,
+                                    msg.id,
                                     msg.content,
                                     rounds,
                                     chat_response.content,
@@ -2570,7 +2575,7 @@ fn consume_executor_stream(
       )
     Ok(llm_stream.Done) -> {
       let final_content = default_response(msg.content, session_id, accumulated)
-      record_session_turn(rich_session, msg.content, [], final_content)
+      record_session_turn(rich_session, msg.id, msg.content, [], final_content)
       apply_success_self_state(
         profile,
         session_id,
@@ -2634,7 +2639,13 @@ fn fallback_to_non_streaming_reply(
     Ok(chat_response) -> {
       let final_content =
         default_response(msg.content, session_id, chat_response.content)
-      record_session_turn(rich_session, msg.content, rounds, final_content)
+      record_session_turn(
+        rich_session,
+        msg.id,
+        msg.content,
+        rounds,
+        final_content,
+      )
       apply_success_self_state(
         profile,
         session_id,
@@ -3541,9 +3552,11 @@ fn toggle_reasoning_preference(profile: SessionProfile, enabled: Bool) -> Bool {
 
 /// The person's message, the turn's tool calls (each a "tool_call" with
 /// its name and arguments, then a "tool" with what it returned, cut to
-/// `max_tool_result_chars`), and the reply.
+/// `max_tool_result_chars`), and the reply An agenda turn that called no tool keeps the
+/// kernel's note after the reply (`agenda/turno`).
 fn record_session_turn(
   rich_session: Option(rich_session.Session),
+  message_id: String,
   user_content: String,
   rounds: List(ToolRound),
   assistant_content: String,
@@ -3582,7 +3595,11 @@ fn record_session_turn(
             [
               rich_session.ChatMessage(
                 role: "assistant",
-                content: assistant_content,
+                content: agenda_turno.resposta_para_historico(
+                  message_id,
+                  rounds != [],
+                  assistant_content,
+                ),
               ),
             ],
           ]),
