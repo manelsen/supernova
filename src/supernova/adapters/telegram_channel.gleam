@@ -936,7 +936,7 @@ fn stream_telegram_reply(
   let placeholder =
     port.ChannelReply(..base_reply, content: "Thinking...", typing: True)
 
-  use placeholder_message <- result.try(send_telegram_placeholder(
+  use placeholder_message <- result.try(telegram_send_message(
     telegram_config,
     placeholder,
   ))
@@ -949,26 +949,6 @@ fn stream_telegram_reply(
     channel_kit.stream_timeout_ms,
     keepalive_ms,
   )
-}
-
-fn send_telegram_placeholder(
-  config: telegram.Config,
-  reply: port.ChannelReply,
-) -> Result(telegram.SentMessage, port.ChannelError) {
-  case closed_group_global.get_runtime() {
-    None -> telegram_send_message(config, reply)
-    Some(_) -> {
-      use options <- result.try(telegram_send_options(reply))
-      use _ <- result.try(telegram_trigger_typing(config, reply))
-      telegram.send_message_with_options(
-        config,
-        reply.channel_id,
-        reply.content,
-        options,
-      )
-      |> result.map_error(map_telegram_send_error)
-    }
-  }
 }
 
 /// What the person sees of a streamed message: its text and its buttons.

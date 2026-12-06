@@ -368,7 +368,7 @@ pub fn closed_turn_leaves_the_tool_window_and_sends_a_new_reply_test() {
       )
 
     let placeholder = next_message(requests)
-    assert placeholder.method == "sendMessage"
+    assert placeholder.method == "sendRichMessage"
     assert telegram_fake.message_text(placeholder.body) == "Thinking..."
 
     let window = next_message(requests)
@@ -399,6 +399,7 @@ pub fn closed_turn_without_tools_still_edits_the_placeholder_test() {
       )
 
     let placeholder = next_message(requests)
+    assert placeholder.method == "sendRichMessage"
     assert telegram_fake.message_text(placeholder.body) == "Thinking..."
     let answer = next_message(requests)
     assert answer.method == "editMessageText"
