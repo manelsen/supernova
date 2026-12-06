@@ -4,6 +4,7 @@
 
 import exception
 import gleam/list
+import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/core/session/history_store.{HistoryStore}
@@ -226,4 +227,25 @@ pub fn between_two_cuts_the_start_stays_put_test() {
 
 fn numbers(count: Int) -> List(Int) {
   list.repeat(Nil, count) |> list.index_map(fn(_, i) { i + 1 })
+}
+
+pub fn a_session_knows_when_the_person_last_wrote_test() {
+  use store <- with_store(40)
+  let assert Ok(Nil) =
+    history_store.append(store, session_id, [
+      history_store.StoredMessage(role: "user", content: "oi", at: 1000),
+      history_store.StoredMessage(role: "assistant", content: "olá", at: 2000),
+      history_store.StoredMessage(role: "user", content: "e aí", at: 3000),
+      history_store.StoredMessage(role: "assistant", content: "tudo", at: 4000),
+    ])
+  let assert Ok(session) = server.new_with_store(session_id, store)
+  server.last_user_at(session) |> should.equal(Some(3000))
+}
+
+pub fn a_new_session_has_no_last_message_until_the_person_writes_test() {
+  let assert Ok(session) = server.new("telegram:7")
+  server.last_user_at(session) |> should.equal(None)
+  let assert Ok(Nil) = server.append_messages(session, exchange(1))
+  let assert Some(_) = server.last_user_at(session)
+  Nil
 }
