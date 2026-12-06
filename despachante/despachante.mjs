@@ -279,8 +279,11 @@ export function computers(config, rebuild = imageBuilder(config)) {
   }
 
   async function start(person) {
-    if (!(await container(person))) await create(person);
-    await joinNetwork(person);
+    if (await container(person)) {
+      await joinNetwork(person);
+    } else {
+      await create(person);
+    }
     const started = await d.request('POST', `/containers/${containerName(person)}/start`);
     if (started.status !== 204 && started.status !== 304) throw new Error(`docker start: ${started.status} ${started.text}`);
     await healthy(person);
