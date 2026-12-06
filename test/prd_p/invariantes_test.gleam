@@ -69,6 +69,7 @@ fn with_supernova_routing(
           #(
             "mock",
             config.ProviderConfig(
+              thinking_level: None,
               provider: config.Mock,
               api_key: None,
               base_url: None,

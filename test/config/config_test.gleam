@@ -1213,3 +1213,22 @@ drift:
   config.drift.min_interval_days |> should_equal(30)
   config.drift.min_pressure_days |> should_equal(6)
 }
+
+pub fn a_provider_reads_its_thinking_level_test() {
+  let yaml =
+    "
+providers:
+  gemini:
+    provider: gemini
+    model: gemini-4-hydrogen
+    thinking_level: low
+  mistral:
+    provider: mistral
+    model: deepseek-v4-1-flash-1017
+"
+  let assert Ok(config) = parse_yaml(yaml)
+  let assert Some(gemini) = get_provider(config, "gemini")
+  gemini.thinking_level |> should_equal(Some("low"))
+  let assert Some(mistral) = get_provider(config, "mistral")
+  mistral.thinking_level |> should_equal(None)
+}

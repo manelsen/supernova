@@ -111,6 +111,7 @@ pub fn a_voice_note_is_read_before_the_turn_and_charged_test() {
     media_reading.configure(settings)
     let assert Ok(router) =
       sim_router.start(provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,
@@ -254,6 +255,7 @@ pub fn a_forwarded_audio_comes_back_transcribed_test() {
       sim_router.start_with_session_supervisor(
         sessions,
         provider.ProviderConfig(
+          thinking_level: None,
           name: "mock",
           api_key: None,
           base_url: None,
@@ -308,6 +310,7 @@ pub fn transcription_of_own_audio_is_a_preference_test() {
     media_reading.configure(settings)
     let assert Ok(router) =
       sim_router.start(provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,
@@ -376,6 +379,7 @@ pub fn detail_is_a_preference_test() {
   support.with_runtime_root(cfg(), fn(root) {
     let assert Ok(router) =
       sim_router.start(provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,

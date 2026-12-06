@@ -42,6 +42,7 @@ fn enabled_discord_and_telegram_config() -> config.Config {
 
 fn mock_provider_config() -> provider.ProviderConfig {
   provider.ProviderConfig(
+    thinking_level: None,
     name: "mock",
     api_key: None,
     base_url: None,

@@ -133,6 +133,7 @@ pub fn the_key_never_leaves_googles_api_test() {
   gemini.chat(
     [provider.user_message("Oi")],
     provider.ProviderConfig(
+      thinking_level: None,
       name: "gemini",
       api_key: Some("k"),
       base_url: Some("https://example.com/"),
@@ -182,4 +183,18 @@ pub fn no_usage_metadata_is_no_usage_test() {
       "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Oi\"}]}}]}",
     )
   response.usage |> should.equal(None)
+}
+
+pub fn a_thinking_level_goes_in_the_generation_config_test() {
+  gemini.request_body([provider.user_message("Oi")], [], Some("low"))
+  |> string.contains(
+    "\"generationConfig\":{\"thinkingConfig\":{\"thinkingLevel\":\"low\"}}",
+  )
+  |> should.be_true
+}
+
+pub fn without_a_thinking_level_the_model_default_stands_test() {
+  gemini.request_body([provider.user_message("Oi")], [], None)
+  |> string.contains("generationConfig")
+  |> should.be_false
 }

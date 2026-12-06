@@ -303,6 +303,7 @@ pub fn build_config(
       #(
         "mock",
         config.ProviderConfig(
+          thinking_level: None,
           provider: config.Mock,
           api_key: None,
           base_url: None,

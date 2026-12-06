@@ -22,6 +22,7 @@ import supernova/self/memory
 
 fn mock_provider() -> provider.ProviderConfig {
   provider.ProviderConfig(
+    thinking_level: None,
     name: "mock",
     api_key: None,
     base_url: None,

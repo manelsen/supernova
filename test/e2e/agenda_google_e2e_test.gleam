@@ -99,6 +99,7 @@ pub fn the_calendar_address_never_reaches_the_model_or_the_disk_test() {
     inbox.set_global(box)
     let llm =
       provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,

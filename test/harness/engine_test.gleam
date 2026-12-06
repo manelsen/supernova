@@ -17,6 +17,7 @@ const start = 1_700_000_000_000
 
 fn mock_agent() -> provider.ProviderConfig {
   provider.ProviderConfig(
+    thinking_level: None,
     name: "mock",
     api_key: None,
     base_url: None,

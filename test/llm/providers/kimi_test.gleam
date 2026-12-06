@@ -15,6 +15,7 @@ pub fn default_model_constant_test() {
 pub fn chat_requires_api_key_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: option.None,
       name: "kimi",
       api_key: option.None,
       base_url: option.None,

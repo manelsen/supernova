@@ -20,6 +20,7 @@ import test_workspace
 
 fn mock_provider_config() -> provider.ProviderConfig {
   provider.ProviderConfig(
+    thinking_level: None,
     name: "mock",
     api_key: None,
     base_url: None,
@@ -243,6 +244,7 @@ fn with_mock_catalog(run: fn() -> a) -> a {
       catalog.Entry(config: default, models: ["mock-model", "mock-alt-model"]),
       catalog.Entry(
         config: provider.ProviderConfig(
+          thinking_level: None,
           name: "openai",
           api_key: Some("openai-key"),
           base_url: None,

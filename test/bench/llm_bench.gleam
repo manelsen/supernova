@@ -19,6 +19,7 @@ fn ms_since(ts: Int) -> Int {
 pub fn mock_llm_latency_bench() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       default_model: "mock",
       api_key: Some("test"),
@@ -37,6 +38,7 @@ pub fn mock_llm_latency_bench() {
 pub fn mock_llm_with_tools_latency_bench() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       default_model: "mock",
       api_key: Some("test"),
@@ -70,6 +72,7 @@ pub fn provider_config_creation_bench() {
   let start = timestamp()
   let _config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "openai",
       default_model: "gpt-4",
       api_key: Some("sk-test"),

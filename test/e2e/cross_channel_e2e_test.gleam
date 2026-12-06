@@ -79,6 +79,7 @@ pub fn what_was_said_on_one_channel_is_found_on_the_other_test() {
   support.with_runtime_root(cfg(), fn(root) {
     let llm =
       provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,

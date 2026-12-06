@@ -12,6 +12,7 @@ fn entry(
   models: List(String),
 ) -> config.ProviderConfig {
   config.ProviderConfig(
+    thinking_level: None,
     provider: kind,
     api_key: key,
     base_url: None,
@@ -121,6 +122,7 @@ pub fn choices_cover_every_pair_test() {
 pub fn current_falls_back_to_the_default_alone_test() {
   let default =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       api_key: None,
       base_url: None,

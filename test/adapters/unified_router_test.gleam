@@ -8,6 +8,7 @@ pub fn start_without_manager_test() {
   let resolver = session.without_manager("matrix")
   let config =
     provider.ProviderConfig(
+      thinking_level: option.None,
       name: "test",
       api_key: option.None,
       base_url: option.None,
@@ -24,6 +25,7 @@ pub fn start_with_empty_channel_test() {
   let resolver = session.without_manager("")
   let config =
     provider.ProviderConfig(
+      thinking_level: option.None,
       name: "test",
       api_key: option.None,
       base_url: option.None,
@@ -43,6 +45,7 @@ pub fn session_resolver_integration_test() {
     })
   let config =
     provider.ProviderConfig(
+      thinking_level: option.None,
       name: "test",
       api_key: option.None,
       base_url: option.None,

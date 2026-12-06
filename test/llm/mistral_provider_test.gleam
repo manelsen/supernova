@@ -24,6 +24,7 @@ pub fn mistral_dispatches_to_the_compatible_client_test() {
     client.chat(
       [provider.user_message("oi")],
       provider.ProviderConfig(
+        thinking_level: None,
         name: "mistral",
         api_key: None,
         base_url: None,

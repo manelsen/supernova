@@ -5,6 +5,7 @@ import supernova/llm/provider
 
 fn anthropic_config(model: String) -> provider.ProviderConfig {
   provider.ProviderConfig(
+    thinking_level: option.None,
     name: "anthropic",
     api_key: option.None,
     base_url: option.None,
