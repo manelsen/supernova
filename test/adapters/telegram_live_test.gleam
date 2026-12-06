@@ -365,6 +365,24 @@ pub fn typing_is_renewed_while_the_model_thinks_test() {
   registry.stop_channels(channels)
 }
 
+pub fn typing_is_renewed_while_the_tool_window_is_open_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  let channels = live_registry_with_keepalive(fake, 100)
+  let #(events, done) =
+    stream(channels, port.ChannelReply(..reply(""), typing: True))
+
+  // A turn with tools can run for a minute between rounds: "typing…" must
+  // keep showing under the window, as it does under "Thinking...".
+  process.send(events, port.StreamToolRound([#("tool", "tool: ls")]))
+  let _ = next_request(requests, "editMessageText")
+  let _ = next_request(requests, "sendChatAction")
+  let _ = next_request(requests, "sendChatAction")
+  process.send(events, port.StreamComplete(reply("Pronto")))
+  process.receive(done, within: 5000) |> should.equal(Ok(Ok(Nil)))
+  registry.stop_channels(channels)
+}
+
 pub fn stream_failure_is_returned_to_the_caller_test() {
   let requests = process.new_subject()
   let fake = telegram_fake.start(requests)

@@ -975,10 +975,7 @@ fn consume_telegram_stream_events(
   remaining_ms: Int,
   keepalive_ms: Int,
 ) -> Result(Nil, port.ChannelError) {
-  let wait_ms = case state.window {
-    Some(_) -> remaining_ms
-    None -> channel_kit.stream_wait_ms(remaining_ms, keepalive_ms)
-  }
+  let wait_ms = channel_kit.stream_wait_ms(remaining_ms, keepalive_ms)
   let next = fn(state) {
     consume_telegram_stream_events(
       telegram_config,
