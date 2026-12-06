@@ -1,4 +1,4 @@
-.PHONY: help configure up down logs rebuild test test-only coverage check-config clean restart
+.PHONY: help configure up up-build down logs rebuild test test-only coverage check-config clean restart
 
 COMPOSE_FILE := -f docker-compose.yml
 
@@ -8,6 +8,7 @@ help: ## Show this help
 configure: ## Answer the installer's questions here: writes supernova.yaml and .env (servers: docs/operations/INSTALAR.md)
 	SUPERNOVA_INSTALAR_DIR=$(CURDIR) gleam run -m supernova/instalacao_main
 
+up: ## Start services without rebuilding
 	docker compose $(COMPOSE_FILE) up -d
 
 up-build: ## Start services, always rebuild first

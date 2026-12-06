@@ -22,6 +22,7 @@ import supernova/metrics/record
 import supernova/proativa/decisor.{type Assunto}
 import supernova/proativa/estado.{type Estado}
 import supernova/self/core
+import supernova/self/epoch
 
 pub const interval_ms = 300_000
 
@@ -138,16 +139,36 @@ pub fn sweep(
         let _ = estado.salvar(data_dir, principal, atual)
         count
       }
-      estado.Aberta ->
-        case decide(principal, atual) {
-          None -> {
+      estado.Aberta -> {
+        let started = epoch.current(data_dir, principal)
+        let decided = decide(principal, atual)
+        // The decision calls the model and takes a while: the person may
+        // have turned it off or asked to forget meanwhile. The result is
+        // kept only if neither happened, on the state as it is now, and
+        // only a saved result is delivered: a crash in delivery never
+        // sends twice.
+        let saved =
+          estado.mudar(data_dir, principal, fn(agora) {
+            case epoch.unchanged(data_dir, principal, started), agora.ligada {
+              False, _ -> Error("forgotten during the decision")
+              _, False -> Error("turned off during the decision")
+              True, True -> {
+                let agora =
+                  agora |> estado.para_o_dia(dia) |> estado.ver_ignorada(now)
+                case decided {
+                  None -> Ok(estado.calou(agora))
+                  Some(_) -> Ok(estado.falou(agora, now))
+                }
+              }
+            }
+          })
+        case saved, decided {
+          Error(_), _ -> count
+          Ok(_), None -> {
             record.count("proativa_total", [#("outcome", "calou")])
-            let _ = estado.salvar(data_dir, principal, estado.calou(atual))
             count
           }
-          Some(assunto) -> {
-            // Saved before the handoff: a crash in delivery never sends twice.
-            let _ = estado.salvar(data_dir, principal, estado.falou(atual, now))
+          Ok(_), Some(assunto) -> {
             io.println(
               "proativa: speaking principal="
               <> principal
@@ -159,6 +180,7 @@ pub fn sweep(
             count + 1
           }
         }
+      }
     }
   })
 }

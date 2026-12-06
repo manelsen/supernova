@@ -80,6 +80,20 @@ fn await_stream(events) -> String {
   }
 }
 
+@external(erlang, "media_reading_test_ffi", "count_preference_loads")
+fn count_preference_loads(run: fn() -> Nil) -> Int
+
+pub fn a_text_turn_does_not_read_media_preferences_test() {
+  support.with_runtime(cfg(), fn() {
+    let original = port.InboundMessage(message("oi", "dora"))
+    count_preference_loads(fn() {
+      media_reading.prepare_turn(original, fn(_) { Ok(Nil) })
+      |> should.equal(original)
+    })
+    |> should.equal(0)
+  })
+}
+
 pub fn a_voice_note_is_read_before_the_turn_and_charged_test() {
   let _ =
     envoy.set(

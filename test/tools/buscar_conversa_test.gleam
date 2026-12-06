@@ -177,6 +177,44 @@ pub fn a_long_run_of_matches_keeps_its_last_lines_test() {
   last |> string.ends_with("pessoa: linha 100") |> should.be_true()
 }
 
+pub fn the_line_cap_preserves_the_recent_window_and_older_suffix_test() {
+  use dir <- with_dir
+  say(
+    dir,
+    "telegram:42:42",
+    list.repeat(Nil, 50)
+      |> list.index_map(fn(_, i) {
+        #("user", "nota antiga " <> string.inspect(i + 1), i)
+      }),
+  )
+  say(
+    dir,
+    "telegram:-100:42",
+    list.repeat(Nil, 25)
+      |> list.index_map(fn(_, i) { #("user", "nota recente", 100 + i) })
+      |> list.append([
+        #("assistant", "primeiro contexto", 125),
+        #("assistant", "segundo contexto", 126),
+      ]),
+  )
+
+  let assert [header, older, newer, _hint] =
+    run(dir, "telegram:42", "nota") |> string.split("\n\n")
+  header
+  |> string.starts_with("75 mensagens encontradas, em 2 trechos; abaixo")
+  |> should.be_true()
+  let older_lines = string.split(older, "\n")
+  let newer_lines = string.split(newer, "\n")
+  list.length(older_lines) |> should.equal(33)
+  list.length(newer_lines) |> should.equal(27)
+  let assert [first, ..] = older_lines
+  first |> string.starts_with("» ") |> should.be_true()
+  first |> string.ends_with("pessoa: nota antiga 18") |> should.be_true()
+  let assert Ok(last) = list.last(newer_lines)
+  last |> string.starts_with("  ") |> should.be_true()
+  last |> string.ends_with("você: segundo contexto") |> should.be_true()
+}
+
 pub fn long_messages_are_cut_test() {
   use dir <- with_dir
   say(dir, "telegram:42:42", [

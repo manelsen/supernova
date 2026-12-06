@@ -317,6 +317,12 @@ test('two people, two computers, two volumes, two networks (K-I4)', async () => 
       assert.ok(n.Options['com.docker.network.bridge.name'].startsWith('brc-'), name);
       const owner = name.slice('computador-'.length);
       assert.equal(fake.state.containers.get(`computador-${owner}`).spec.HostConfig.NetworkMode, name);
+      const network = `/networks/${name}`;
+      assert.deepEqual({
+        inspections: fake.state.requests.filter((r) => r.method === 'GET' && r.url === network).length,
+        connections: fake.state.requests.filter((r) => r.method === 'POST' && r.url === `${network}/connect`).length,
+        registrations: saida.calls.filter((r) => r.method === 'PUT' && r.url === `/v1/pessoas/${owner}`).length,
+      }, { inspections: 1, connections: 2, registrations: 1 });
     }
     // A second call does not make anything new.
     await api.call('POST', `/v1/pessoas/${ANA}/run`, { op: 'exec' });
