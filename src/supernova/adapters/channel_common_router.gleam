@@ -589,6 +589,9 @@ fn run_executor_for_context(
             content: registro.note(response.content, effects, used_agenda),
           )
         })
+      // An agenda turn is counted by whether its task asks for the computer
+      // and whether a tool was called (`agenda/turno`).
+      agenda_turno.contar(msg.id, msg.content, turn_rounds != [])
       #(outcome, list.append(task_rounds(msg.id), turn_rounds))
     }
     _, _ -> #(ungoverned_run(messages, llm_config, tools), [])

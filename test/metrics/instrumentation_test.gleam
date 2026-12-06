@@ -11,6 +11,7 @@ import gleeunit/should
 import supernova
 import supernova/agenda/store
 import supernova/agenda/sweeper
+import supernova/agenda/turno
 import supernova/channel/channel_kit
 import supernova/channel/health as channel_health
 import supernova/channel/port
@@ -342,4 +343,29 @@ pub fn agenda_runs_are_counted_test() {
     metrics_actor.get_metrics(metrics),
     "agenda_runs_total{outcome=\"ran\"} 1",
   )
+}
+
+/// Agenda turns are counted by whether the task names the computer and
+/// whether a tool was called: a task that asks for the computer and ends
+/// with no tool is the turn that tells instead of doing.
+pub fn agenda_turns_are_counted_by_tools_test() {
+  use metrics <- with_metrics
+  sweeper.declare_metrics()
+  has(
+    metrics_actor.get_metrics(metrics),
+    "agenda_turns_total{asks_computer=\"true\",tools=\"none\"} 0",
+  )
+  let asks =
+    "[Agenda] Chegou a hora da tarefa 3: Abrir o meu computador"
+    <> turno.instrucao
+  let reminder =
+    "[Agenda] Chegou a hora da tarefa 4: Beber água" <> turno.instrucao
+  turno.contar("agenda:3:1", asks, False)
+  turno.contar("agenda:4:1", reminder, True)
+  // A person's message is not an agenda turn.
+  turno.contar("1", asks, False)
+  let body = metrics_actor.get_metrics(metrics)
+  has(body, "agenda_turns_total{asks_computer=\"true\",tools=\"none\"} 1")
+  has(body, "agenda_turns_total{asks_computer=\"false\",tools=\"used\"} 1")
+  has(body, "agenda_turns_total{asks_computer=\"true\",tools=\"used\"} 0")
 }

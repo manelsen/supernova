@@ -85,6 +85,31 @@ groups:
               conditions:
                 - evaluator: { type: gt, params: [2.5] }
 
+      - uid: supernova-agenda-sem-ferramenta
+        title: Agenda sem ferramenta
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        annotations:
+          summary: Uma tarefa da agenda pediu o computador e a agente respondeu sem usar nenhuma ferramenta. O que ela contou ter feito não aconteceu.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: sum(increase(agenda_turns_total{asks_computer="true",tools="none"}[1h]))
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.5] }
+
       - uid: supernova-canal-sem-conexao
         title: Canal sem conexão
         condition: C
