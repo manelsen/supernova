@@ -59,6 +59,13 @@ for servico in "${servicos[@]}"; do
   REF="$ref" yq -i ".services.$servico.image = strenv(REF) | del(.services.$servico.build)" "$compose"
 done
 REF="$(referencia computador)" yq -i '.services.despachante.environment.DESPACHANTE_IMAGEM = strenv(REF)' "$compose"
+# A release's computer image comes from the registry, by digest: the
+# dispatcher does not build it, and the package carries no build context.
+yq -i 'del(.services.despachante.environment.DESPACHANTE_CONTEXTO) | del(.services.despachante.volumes[] | select(. == "./computador:/contexto/computador:ro"))' "$compose"
+if yq -e '.services.despachante.volumes[] | select(test("contexto"))' "$compose" >/dev/null 2>&1; then
+  echo "o compose de release ainda monta o contexto do computador" >&2
+  exit 1
+fi
 
 # Nothing may still be built on the host (W4).
 if yq -e '.services[] | select(has("build"))' "$compose" >/dev/null 2>&1; then

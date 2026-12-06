@@ -15,7 +15,8 @@ import http from 'node:http';
 import os from 'node:os';
 import net from 'node:net';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { docker as dockerClient } from './docker.mjs';
+import { docker as dockerClient, BUILD_MS } from './docker.mjs';
+import { tarDirectory } from './tar.mjs';
 import { screens, createScreenServer, SCREEN_MS } from './tela.mjs';
 
 // The person's hash Supernova uses (PRD-S, S19): 16 hex digits.
@@ -84,6 +85,8 @@ export function fixedAddresses(subnet) {
 export class UserError extends Error {}
 export class NoPlace extends Error {}
 export class NoScreen extends Error {}
+/// The computer image is not there and could not be built again: 503.
+export class NoImage extends Error {}
 
 const labels = (person) => ({ [LABEL]: '1', 'supernova.pessoa': person });
 
@@ -148,7 +151,7 @@ export function checkPerson(person) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export function computers(config) {
+export function computers(config, rebuild = imageBuilder(config)) {
   // The installer may give fewer places on a small host (PRD-W, W14).
   const maxOn = config.maxOn || LIMITS.maxOn;
   const d = config.docker;
@@ -244,8 +247,22 @@ export function computers(config) {
     });
     await ensure('volume', '/volumes/create', { Name: volumeName(person), Labels: labels(person) });
     const fixed = await joinNetwork(person);
-    const spec = computerSpec({ ...config, saidaAddress: fixed.saida }, person);
-    const made = await d.request('POST', `/containers/create?name=${containerName(person)}`, spec);
+    const make = () => d.request('POST', `/containers/create?name=${containerName(person)}`,
+      computerSpec({ ...config, saidaAddress: fixed.saida }, person));
+    const tried = config.image;
+    let made = await make();
+    // The pinned image is gone (`docker system prune -a`, 06/12/2026): build
+    // it again, pin the new id, and try once more. Nothing else rebuilds.
+    const noSuchImage = (answer) => answer.status === 404 && /no such image/i.test(answer.text);
+    if (noSuchImage(made)) {
+      await rebuild(tried).catch((e) => {
+        console.error(`despachante: ${e.message}`);
+        throw e;
+      });
+      made = await make();
+      // Built, yet Docker still has no such image: Supernova gets 503.
+      if (noSuchImage(made)) throw new NoImage(`computer image missing: ${config.imageName}: still gone after rebuild`);
+    }
     if (made.status !== 201) throw new Error(`docker create: ${made.status} ${made.text}`);
   }
 
@@ -616,7 +633,8 @@ export function createServer(config, pcs = computers(config), held = screens(con
       return send(res, 200, { ok: true, ...(await actions[req.url](personOf(body))) });
     } catch (e) {
       const message = String(e && e.message ? e.message : e).split('\n')[0].slice(0, 500);
-      const status = e instanceof UserError ? 400 : (e instanceof NoPlace || e instanceof NoScreen) ? 503 : 502;
+      const status = e instanceof UserError ? 400
+        : (e instanceof NoPlace || e instanceof NoScreen || e instanceof NoImage) ? 503 : 502;
       return send(res, status, { ok: false, error: message });
     }
   });
@@ -654,8 +672,86 @@ export async function resolvConfSource(config) {
 /// The image every computer runs, pinned to its id at boot (K20).
 export async function pinImage(d, name) {
   const found = await d.request('GET', `/images/${encodeURIComponent(name)}/json`);
+  if (found.status === 404) throw new NoImage(`image ${name} not found: 404`);
   if (found.status !== 200) throw new Error(`image ${name} not found: ${found.status}`);
   return found.body.Id;
+}
+
+/// Build the computer image from its context (DESPACHANTE_CONTEXTO), tag
+/// it as the configured name, and return the new id. Docker answers a
+/// build with JSON lines: {"stream": ...} as it goes, {"error": ...} when it
+/// fails (with HTTP 200 all the same), {"aux": {"ID": ...}} with the image.
+async function buildImage(config) {
+  const name = config.imageName;
+  const missing = (why) => new NoImage(`computer image missing: ${name}: ${why}`);
+  if (!config.context) throw missing('it is not there and no build context is set (DESPACHANTE_CONTEXTO)');
+  // A published image is pinned by digest; it is pulled, not built.
+  if (name.includes('@')) throw missing('it is pinned by digest and cannot be built here');
+  console.error(`despachante: computer image missing, rebuilding from ${config.context}`);
+  let archive;
+  try {
+    archive = tarDirectory(config.context);
+  } catch (e) {
+    throw missing(`cannot read the build context: ${e.message}`);
+  }
+  let error = null;
+  let id = null;
+  const tail = [];
+  const answer = await config.docker.stream('POST', `/build?t=${encodeURIComponent(name)}&rm=1&forcerm=1`, archive, {
+    contentType: 'application/x-tar',
+    timeoutMs: config.buildMs ?? BUILD_MS,
+    onJson: (line) => {
+      if (line.error) error = String(line.error);
+      if (line.aux && typeof line.aux.ID === 'string') id = line.aux.ID;
+      if (typeof line.stream === 'string' && line.stream.trim()) {
+        tail.push(line.stream.trim());
+        if (tail.length > 5) tail.shift();
+      }
+    },
+  }).catch((e) => { throw missing(`the build failed: ${e.message}`); });
+  if (answer.status !== 200) throw missing(`the build failed: ${answer.status} ${answer.text}`);
+  if (error) {
+    if (tail.length) console.error(`despachante: the build's last lines:\n${tail.join('\n')}`);
+    throw missing(`the build failed: ${error}`);
+  }
+  // The id the build made; else the one the tag names now.
+  return id || pinImage(config.docker, name);
+}
+
+/// Rebuilds the computer image, one build at a time: who finds the image
+/// missing while a build runs waits for that build and gets its result. A
+/// failed build fails everyone waiting on it; the next call may try again.
+/// The new id becomes config.image (K20: computers run only an id the
+/// dispatcher pinned itself, never a tag looked up per request).
+export function imageBuilder(config) {
+  let building = null;
+  return function rebuild(stale) {
+    // Built again already since this caller read the id: use the new one.
+    if (stale !== undefined && config.image && config.image !== stale) return Promise.resolve(config.image);
+    if (!building) {
+      // A failure is logged by whoever started the build (the boot, or the
+      // create that found the image gone), once.
+      building = buildImage(config).then((id) => {
+        config.image = id;
+        console.error(`despachante: computer image rebuilt, computers now run ${id}`);
+        return id;
+      }).finally(() => { building = null; });
+    }
+    return building;
+  };
+}
+
+/// At boot: the image's id or, if it is missing and there is a context,
+/// the id of a fresh build. Without a context, a missing image stops the
+/// dispatcher with a clear message.
+export async function bootImage(config, rebuild) {
+  try {
+    config.image = await pinImage(config.docker, config.imageName);
+    return config.image;
+  } catch (e) {
+    if (!(e instanceof NoImage)) throw e;
+    return rebuild();
+  }
 }
 
 /// The places (computers on at once), from the installer: 1 to 4.
@@ -678,6 +774,10 @@ export function configFromEnv(env) {
     token: required('DESPACHANTE_TOKEN'),
     computerToken: required('COMPUTADOR_TOKEN'),
     imageName: required('DESPACHANTE_IMAGEM'),
+    // The computer image's build context (compose mounts ./computador
+    // here, read-only): a missing image is built again from it. Empty, a
+    // missing image is an error.
+    context: (env.DESPACHANTE_CONTEXTO || '').trim(),
     runtime: (env.DESPACHANTE_RUNTIME || 'runsc').trim(),
     port: Number(env.DESPACHANTE_PORTA || 7071),
     listen: (env.DESPACHANTE_ESCUTA || '').trim(),
@@ -709,10 +809,18 @@ async function main() {
     process.exit(1);
   }
   config.docker = dockerClient(config.socket);
-  config.image = await pinImage(config.docker, config.imageName);
+  const rebuild = imageBuilder(config);
+  // No image and none could be built: say why and stop, as for a bad
+  // configuration.
+  try {
+    await bootImage(config, rebuild);
+  } catch (e) {
+    console.error(`despachante: ${e.message}`);
+    process.exit(1);
+  }
   config.resolvConf = await resolvConfSource(config);
   const addresses = await listenAddresses(config);
-  const pcs = computers(config);
+  const pcs = computers(config, rebuild);
   const held = screens(config);
   await pcs.adopt();
   setInterval(() => {

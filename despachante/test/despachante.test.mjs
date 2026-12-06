@@ -5,9 +5,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { once } from 'node:events';
+import { spawn } from 'node:child_process';
 import {
   createServer, computers, computerSpec, computerTokenFor, personOf, listenAddresses, pinImage,
-  configFromEnv, bridgeName, resolvConfSource, UserError, LIMITS, LABEL,
+  configFromEnv, bridgeName, resolvConfSource, UserError, LIMITS, LABEL, imageBuilder, bootImage,
 } from '../despachante.mjs';
 import { docker } from '../docker.mjs';
 
@@ -15,8 +16,10 @@ const ANA = 'a'.repeat(16);
 const BIA = 'b'.repeat(16);
 const people = ['1', '2', '3', '4', '5'].map((c) => c.repeat(16));
 
-// A fake Docker Engine on a Unix socket: containers, volumes and networks
-// in memory, every request recorded.
+// A fake Docker Engine on a Unix socket: containers, volumes, networks and
+// images in memory, every request recorded. POST /build records the
+// archive and answers Docker's JSON-lines stream: the new image's id, or
+// state.buildError; state.holdBuilds() keeps the answer until released.
 async function fakeDocker() {
   if (saida) saida.close();
   saida = await fakeSaida();
@@ -24,12 +27,19 @@ async function fakeDocker() {
   const socketPath = path.join(dir, 'docker.sock');
   const state = {
     containers: new Map(), volumes: new Map(), networks: new Map(), requests: [],
+    images: new Map([['supernova-computador:latest', 'sha256:abc']]),
+    builds: [], buildError: null, held: false, buildForgets: false,
   };
+  const releases = [];
+  state.holdBuilds = () => { state.held = true; };
+  state.releaseBuilds = () => { state.held = false; releases.splice(0).forEach((r) => r()); };
   const server = http.createServer((req, res) => {
     const chunks = [];
     req.on('data', (c) => chunks.push(c));
-    req.on('end', () => {
-      const text = Buffer.concat(chunks).toString('utf8');
+    req.on('end', async () => {
+      const raw = Buffer.concat(chunks);
+      const json = (req.headers['content-type'] || '').startsWith('application/json');
+      const text = json ? raw.toString('utf8') : '';
       const body = text ? JSON.parse(text) : null;
       state.requests.push({ method: req.method, url: req.url, body });
       const reply = (status, json) => {
@@ -38,8 +48,25 @@ async function fakeDocker() {
       };
       const url = new URL(req.url, 'http://docker');
       let m;
+      if (req.method === 'POST' && url.pathname === '/build') {
+        state.builds.push({ url: req.url, type: req.headers['content-type'], tar: raw });
+        if (state.held) await new Promise((r) => releases.push(r));
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.write(`${JSON.stringify({ stream: 'Step 1/2 : FROM playwright\n' })}\r\n`);
+        if (state.buildError) {
+          res.write(JSON.stringify({ errorDetail: { message: state.buildError }, error: state.buildError }));
+          return res.end('\r\n');
+        }
+        const id = `sha256:built${state.builds.length}`;
+        if (!state.buildForgets) state.images.set(url.searchParams.get('t'), id);
+        res.write(`${JSON.stringify({ aux: { ID: id } })}\r\n`);
+        return res.end(`${JSON.stringify({ stream: `Successfully built ${id.slice(7, 19)}\n` })}\n`);
+      }
       if (req.method === 'POST' && url.pathname === '/containers/create') {
         const name = url.searchParams.get('name');
+        if (![...state.images.values()].includes(body.Image)) {
+          return reply(404, { message: `No such image: ${body.Image}` });
+        }
         if (state.containers.has(name)) return reply(409, { message: 'conflict' });
         state.containers.set(name, { spec: body, running: false });
         return reply(201, { Id: name });
@@ -106,7 +133,8 @@ async function fakeDocker() {
         return reply(200, list);
       }
       if ((m = url.pathname.match(/^\/images\/(.+)\/json$/))) {
-        if (decodeURIComponent(m[1]) === 'supernova-computador:latest') return reply(200, { Id: 'sha256:abc' });
+        const id = state.images.get(decodeURIComponent(m[1]));
+        if (id) return reply(200, { Id: id });
         return reply(404, { message: 'no such image' });
       }
       reply(404, { message: `unknown ${req.method} ${req.url}` });
@@ -184,6 +212,8 @@ function setup(fake, pcs, extra = {}) {
     token: 'segredo',
     computerToken: 'do-computador',
     image: 'sha256:abc',
+    imageName: 'supernova-computador:latest',
+    context: '',
     runtime: 'runsc',
     docker: docker(fake.socketPath),
     computerUrl: pcs.url,
@@ -682,4 +712,185 @@ test('DESPACHANTE_TELA_TEMPORARIA turns on the temporary tunnel', () => {
     DESPACHANTE_TELA_TEMPORARIA: 'http://cloudflared:2000/quicktunnel',
   };
   assert.equal(configFromEnv(env).screenQuick, 'http://cloudflared:2000/quicktunnel');
+});
+
+// Incident, 06/12/2026: `docker system prune -a` deleted the computer image,
+// which no container was using; every create then failed with "No such
+// image" (502 to Supernova) until the image was built and the dispatcher
+// restarted by hand. Now the dispatcher builds it again from the context.
+function buildContext() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'contexto-'));
+  fs.writeFileSync(path.join(dir, 'Dockerfile'), 'FROM scratch\n');
+  return dir;
+}
+
+const creates = (fake, person) => fake.state.requests.filter((r) => r.url === `/containers/create?name=computador-${person}`);
+
+test('DESPACHANTE_CONTEXTO is where the computer image is built from; empty, it is not', () => {
+  const env = {
+    DESPACHANTE_TOKEN: 'a', COMPUTADOR_TOKEN: 'b', DESPACHANTE_IMAGEM: 'img',
+    SAIDA_TOKEN: 'c', SAIDA_CREDENCIAL: 'd',
+  };
+  assert.equal(configFromEnv(env).context, '');
+  assert.equal(configFromEnv({ ...env, DESPACHANTE_CONTEXTO: ' /contexto/computador ' }).context, '/contexto/computador');
+});
+
+test('at boot, no image and a context: it is built and its id pinned', async () => {
+  const fake = await fakeDocker();
+  const pcs = await fakeComputers();
+  const context = buildContext();
+  try {
+    fake.state.images.clear();
+    const { cfg } = setup(fake, pcs, { image: undefined, context });
+    assert.equal(await bootImage(cfg, imageBuilder(cfg)), 'sha256:built1');
+    assert.equal(cfg.image, 'sha256:built1');
+    assert.equal(fake.state.builds.length, 1);
+    const build = new URL(fake.state.builds[0].url, 'http://docker');
+    assert.equal(build.searchParams.get('t'), 'supernova-computador:latest');
+    assert.equal(build.searchParams.get('rm'), '1');
+    assert.equal(build.searchParams.get('forcerm'), '1');
+    assert.equal(fake.state.builds[0].type, 'application/x-tar');
+    // The context's Dockerfile is the archive's first entry.
+    assert.equal(fake.state.builds[0].tar.subarray(0, 10).toString(), 'Dockerfile');
+    // With the image there, boot only pins it.
+    assert.equal(await bootImage(cfg, imageBuilder(cfg)), 'sha256:built1');
+    assert.equal(fake.state.builds.length, 1);
+  } finally { pcs.close(); fake.close(); fs.rmSync(context, { recursive: true, force: true }); }
+});
+
+test('at boot, no image and no context: a clear error', async () => {
+  const fake = await fakeDocker();
+  const pcs = await fakeComputers();
+  try {
+    fake.state.images.clear();
+    const { cfg } = setup(fake, pcs, { image: undefined });
+    await assert.rejects(bootImage(cfg, imageBuilder(cfg)), /computer image missing.*DESPACHANTE_CONTEXTO/);
+    assert.equal(fake.state.builds.length, 0);
+  } finally { pcs.close(); fake.close(); }
+});
+
+test('the pinned image vanished: built again once, the create retried, the computer runs the new id', async () => {
+  const fake = await fakeDocker();
+  const pcs = await fakeComputers();
+  const context = buildContext();
+  const { cfg } = setup(fake, pcs, { context });
+  const api = await serve(cfg);
+  try {
+    assert.equal((await api.call('POST', `/v1/pessoas/${ANA}/run`, {})).status, 200);
+    fake.state.images.clear();
+    const answer = await api.call('POST', `/v1/pessoas/${BIA}/run`, {});
+    assert.equal(answer.status, 200);
+    assert.deepEqual(answer.body, { ok: true, pessoa: BIA });
+    assert.equal(fake.state.builds.length, 1);
+    assert.equal(cfg.image, 'sha256:built1');
+    assert.deepEqual(creates(fake, BIA).map((r) => r.body.Image), ['sha256:abc', 'sha256:built1']);
+    assert.equal(fake.state.containers.get(`computador-${BIA}`).spec.Image, 'sha256:built1');
+  } finally { api.close(); pcs.close(); fake.close(); fs.rmSync(context, { recursive: true, force: true }); }
+});
+
+test('two calls that find the image missing wait for one build', async () => {
+  const fake = await fakeDocker();
+  const pcs = await fakeComputers();
+  const context = buildContext();
+  const { cfg } = setup(fake, pcs, { context });
+  const api = await serve(cfg);
+  try {
+    fake.state.images.clear();
+    fake.state.holdBuilds();
+    const both = [ANA, BIA].map((p) => api.call('POST', `/v1/pessoas/${p}/run`, {}));
+    // Both creates refused, and the build under way.
+    while (creates(fake, ANA).length + creates(fake, BIA).length < 2 || fake.state.builds.length < 1) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    fake.state.releaseBuilds();
+    const answers = await Promise.all(both);
+    assert.deepEqual(answers.map((a) => a.status), [200, 200]);
+    assert.equal(fake.state.builds.length, 1);
+    assert.equal(fake.state.containers.get(`computador-${ANA}`).spec.Image, 'sha256:built1');
+    assert.equal(fake.state.containers.get(`computador-${BIA}`).spec.Image, 'sha256:built1');
+  } finally { api.close(); pcs.close(); fake.close(); fs.rmSync(context, { recursive: true, force: true }); }
+});
+
+test('a build that fails answers 503 with its error; the next call builds again', async () => {
+  const fake = await fakeDocker();
+  const pcs = await fakeComputers();
+  const context = buildContext();
+  const { cfg } = setup(fake, pcs, { context });
+  const api = await serve(cfg);
+  try {
+    fake.state.images.clear();
+    fake.state.buildError = 'apt-get update: no network';
+    const failed = await api.call('POST', `/v1/pessoas/${ANA}/run`, {});
+    assert.equal(failed.status, 503);
+    assert.match(failed.body.error, /^computer image missing: .*apt-get update: no network/);
+    assert.equal(fake.state.builds.length, 1);
+    fake.state.buildError = null;
+    const answer = await api.call('POST', `/v1/pessoas/${ANA}/run`, {});
+    assert.equal(answer.status, 200);
+    assert.equal(fake.state.builds.length, 2);
+    assert.equal(cfg.image, 'sha256:built2');
+  } finally { api.close(); pcs.close(); fake.close(); fs.rmSync(context, { recursive: true, force: true }); }
+});
+
+test('no context: a missing image answers 503 with a clear message, not 502', async () => {
+  const fake = await fakeDocker();
+  const pcs = await fakeComputers();
+  const { cfg } = setup(fake, pcs);
+  const api = await serve(cfg);
+  try {
+    fake.state.images.clear();
+    const answer = await api.call('POST', `/v1/pessoas/${ANA}/run`, {});
+    assert.equal(answer.status, 503);
+    assert.match(answer.body.error, /^computer image missing: .*supernova-computador:latest/);
+    assert.equal(fake.state.builds.length, 0);
+    // Other failures are not about the image: no build, still 502.
+    fake.state.images.set('supernova-computador:latest', 'sha256:abc');
+    fake.state.containers.set(`computador-${BIA}`, { spec: { Labels: {} }, running: false });
+    assert.equal((await api.call('POST', `/v1/pessoas/${BIA}/run`, {})).status, 502);
+    assert.equal(fake.state.builds.length, 0);
+  } finally { api.close(); pcs.close(); fake.close(); }
+});
+
+test('the image still gone after a rebuild: 503, not 502, and no second retry', async () => {
+  const fake = await fakeDocker();
+  const pcs = await fakeComputers();
+  const context = buildContext();
+  const { cfg } = setup(fake, pcs, { context });
+  const api = await serve(cfg);
+  try {
+    fake.state.images.clear();
+    // The build says it made an image, but Docker has none: create answers
+    // "No such image" twice.
+    fake.state.buildForgets = true;
+    const answer = await api.call('POST', `/v1/pessoas/${ANA}/run`, {});
+    assert.equal(answer.status, 503);
+    assert.equal(answer.body.error, 'computer image missing: supernova-computador:latest: still gone after rebuild');
+    assert.equal(fake.state.builds.length, 1);
+    assert.equal(creates(fake, ANA).length, 2);
+  } finally { api.close(); pcs.close(); fake.close(); fs.rmSync(context, { recursive: true, force: true }); }
+});
+
+// A failed boot build ends the process with a logged line and exit 1, like
+// a configuration error, never as an unhandled rejection.
+test('a boot that cannot get the image logs why and exits 1', async () => {
+  const fake = await fakeDocker();
+  try {
+    fake.state.images.clear();
+    const script = new URL('../despachante.mjs', import.meta.url).pathname;
+    const child = spawn(process.execPath, [script], {
+      env: {
+        PATH: process.env.PATH,
+        DESPACHANTE_TOKEN: 'a', COMPUTADOR_TOKEN: 'b', DESPACHANTE_IMAGEM: 'supernova-computador:latest',
+        SAIDA_TOKEN: 'c', SAIDA_CREDENCIAL: 'd', DOCKER_SOCKET: fake.socketPath,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stderr = '';
+    child.stderr.on('data', (c) => { stderr += c; });
+    const [code] = await once(child, 'exit');
+    assert.equal(code, 1);
+    assert.deepEqual(stderr.trim().split('\n'), [
+      'despachante: computer image missing: supernova-computador:latest: it is not there and no build context is set (DESPACHANTE_CONTEXTO)',
+    ]);
+  } finally { fake.close(); }
 });
