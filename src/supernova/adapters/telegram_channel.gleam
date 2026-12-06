@@ -10,6 +10,7 @@ import gleam/result
 import gleam/string
 import supernova/adapters/model_picker
 import supernova/adapters/telegram
+import supernova/adapters/telegram_tool_window as tool_window
 import supernova/channel/channel_kit
 import supernova/channel/chunking
 import supernova/channel/coalescer/pure as coalescer_pure
@@ -799,12 +800,10 @@ fn telegram_send(
       Some(recorder) ->
         channel_kit.record_reply_for_test(recorder, "telegram", replies)
       None ->
-        channel_kit.send_chunked_replies(replies, fn(part) {
-          case telegram_send_message(telegram_config, part) {
-            Ok(_) -> Ok(Nil)
-            Error(error) -> Error(error)
-          }
-        })
+        channel_kit.send_chunked_replies(replies, send_telegram_part(
+          telegram_config,
+          _,
+        ))
     }
   }
 }
@@ -887,6 +886,13 @@ fn telegram_send_message(
   }
 }
 
+fn send_telegram_part(
+  config: telegram.Config,
+  part: port.ChannelReply,
+) -> Result(Nil, port.ChannelError) {
+  telegram_send_message(config, part) |> result.replace(Nil)
+}
+
 fn telegram_send_options(
   reply: port.ChannelReply,
 ) -> Result(telegram.SendMessageOptions, port.ChannelError) {
@@ -939,8 +945,7 @@ fn stream_telegram_reply(
     telegram_config,
     base_reply,
     events,
-    placeholder_message.message_id,
-    #("", None),
+    StreamMessage(placeholder_message.message_id, #("", None), None),
     channel_kit.stream_timeout_ms,
     keepalive_ms,
   )
@@ -950,6 +955,14 @@ fn stream_telegram_reply(
 type Rendered =
   #(String, Option(port.ChannelInteractiveReply))
 
+type StreamMessage {
+  StreamMessage(
+    message_id: Int,
+    last: Rendered,
+    window: Option(tool_window.Window),
+  )
+}
+
 fn rendered(reply: port.ChannelReply) -> Rendered {
   #(reply.content, reply.interactive)
 }
@@ -958,29 +971,42 @@ fn consume_telegram_stream_events(
   telegram_config: telegram.Config,
   base_reply: port.ChannelReply,
   events: process.Subject(port.ChannelStreamEvent),
-  message_id: Int,
-  last: Rendered,
+  state: StreamMessage,
   remaining_ms: Int,
   keepalive_ms: Int,
 ) -> Result(Nil, port.ChannelError) {
   let wait_ms = channel_kit.stream_wait_ms(remaining_ms, keepalive_ms)
+  let next = fn(state) {
+    consume_telegram_stream_events(
+      telegram_config,
+      base_reply,
+      events,
+      state,
+      remaining_ms,
+      keepalive_ms,
+    )
+  }
 
-  case process.receive(events, within: wait_ms) {
-    Ok(port.StreamUpdate(reply)) ->
+  case process.receive(events, within: wait_ms), state.window {
+    Ok(port.StreamToolRound(calls)), window -> {
+      let window =
+        option.unwrap(window, tool_window.new()) |> tool_window.add_round(calls)
+      next(update_tool_window(telegram_config, base_reply, state, window))
+    }
+    Ok(port.StreamUpdate(_)), Some(_) -> next(state)
+    Ok(port.StreamUpdate(reply)), None ->
       case
-        rendered(reply) != last
+        rendered(reply) != state.last
         && channel_kit.stream_update_fits("telegram", reply.content)
       {
         True -> {
           let next_reply =
             port.ChannelReply(
               ..reply,
-              edit_message_id: Some(int.to_string(message_id)),
+              edit_message_id: Some(int.to_string(state.message_id)),
             )
-          // Telegram refuses an edit that changes nothing; that is not a
-          // reason to drop the rest of the answer.
           use _ <- result.try(
-            case telegram_send_message(telegram_config, next_reply) {
+            case send_telegram_part(telegram_config, next_reply) {
               Error(error) ->
                 case channel_kit.is_message_not_modified(error) {
                   True -> Ok(Nil)
@@ -989,50 +1015,38 @@ fn consume_telegram_stream_events(
               Ok(_) -> Ok(Nil)
             },
           )
-          consume_telegram_stream_events(
-            telegram_config,
-            base_reply,
-            events,
-            message_id,
-            rendered(reply),
-            remaining_ms,
-            keepalive_ms,
-          )
+          next(StreamMessage(..state, last: rendered(reply)))
         }
-        False ->
-          consume_telegram_stream_events(
-            telegram_config,
-            base_reply,
-            events,
-            message_id,
-            last,
-            remaining_ms,
-            keepalive_ms,
-          )
+        False -> next(state)
       }
-    Ok(port.StreamComplete(reply)) ->
-      case rendered(reply) == last {
+    Ok(port.StreamComplete(reply)), Some(_) ->
+      port.ChannelReply(..reply, edit_message_id: None)
+      |> chunking.split_reply(chunking.telegram_max_length)
+      |> channel_kit.send_chunked_replies(send_telegram_part(telegram_config, _))
+    Ok(port.StreamComplete(reply)), None ->
+      case rendered(reply) == state.last {
         True -> Ok(Nil)
         False ->
           channel_kit.finish_stream_in_parts(
             reply,
-            int.to_string(message_id),
+            int.to_string(state.message_id),
             chunking.telegram_max_length,
-            fn(part) {
-              telegram_send_message(telegram_config, part)
-              |> result.map(fn(_) { Nil })
-            },
+            send_telegram_part(telegram_config, _),
           )
       }
-    Ok(port.StreamFailure(error)) -> Error(error)
-    Error(_) ->
+    Ok(port.StreamFailure(error)), _ -> Error(error)
+    Error(_), window ->
       case remaining_ms <= wait_ms {
         True -> {
+          let edit_message_id = case window {
+            Some(_) -> None
+            None -> Some(int.to_string(state.message_id))
+          }
           let timeout_reply =
             port.ChannelReply(
               ..base_reply,
               content: "Streaming timed out",
-              edit_message_id: Some(int.to_string(message_id)),
+              edit_message_id: edit_message_id,
               typing: False,
             )
           let _ = telegram_send_message(telegram_config, timeout_reply)
@@ -1047,13 +1061,116 @@ fn consume_telegram_stream_events(
             telegram_config,
             base_reply,
             events,
-            message_id,
-            last,
+            state,
             remaining_ms - wait_ms,
             keepalive_ms,
           )
         }
       }
+  }
+}
+
+fn update_tool_window(
+  config: telegram.Config,
+  reply: port.ChannelReply,
+  state: StreamMessage,
+  window: tool_window.Window,
+) -> StreamMessage {
+  let state = StreamMessage(..state, window: Some(window))
+  let text = tool_window.render(window)
+  case text == state.last.0 {
+    True -> state
+    False -> {
+      let sent = {
+        use options <- result.try(telegram_send_options(reply))
+        let options =
+          options
+          |> telegram.with_parse_mode(telegram.ParseModeHTML)
+          |> telegram.with_disable_notification(True)
+        let shorter = tool_window.render_shorter(window)
+        let retry = case shorter == state.last.0 {
+          True -> None
+          False -> Some(shorter)
+        }
+        deliver_tool_window(
+          config,
+          reply.channel_id,
+          options,
+          Some(state.message_id),
+          text,
+          retry,
+        )
+      }
+      case sent {
+        Ok(#(id, text)) ->
+          StreamMessage(..state, message_id: id, last: #(text, None))
+        Error(_) -> state
+      }
+    }
+  }
+}
+
+fn deliver_tool_window(
+  config: telegram.Config,
+  chat_id: String,
+  options: telegram.SendMessageOptions,
+  message_id: Option(Int),
+  text: String,
+  shorter: Option(String),
+) -> Result(#(Int, String), port.ChannelError) {
+  let sent =
+    telegram.send_or_edit_status(config, chat_id, text, message_id, options)
+  case sent {
+    Ok(message) -> Ok(#(message.message_id, text))
+    Error(error) -> {
+      let channel_error = map_telegram_send_error(error)
+      case
+        message_id,
+        channel_kit.is_message_not_modified(channel_error),
+        window_too_long(error),
+        shorter
+      {
+        Some(id), True, _, _ -> Ok(#(id, text))
+        _, _, True, Some(shorter) ->
+          deliver_tool_window(
+            config,
+            chat_id,
+            options,
+            message_id,
+            shorter,
+            None,
+          )
+        Some(_), _, False, _ ->
+          case refused(error) {
+            True ->
+              deliver_tool_window(config, chat_id, options, None, text, shorter)
+            False -> Error(channel_error)
+          }
+        _, _, _, _ -> Error(channel_error)
+      }
+    }
+  }
+}
+
+/// Telegram answered and refused the edit. A timeout or a network error may
+/// have reached it, and a new window would then be a copy of the edited one
+/// (the same rule as `telegram.retry_as_plain`).
+fn refused(error: telegram.TelegramError) -> Bool {
+  case error {
+    telegram.ApiError(..) -> True
+    _ -> False
+  }
+}
+
+fn window_too_long(error: telegram.TelegramError) -> Bool {
+  case error {
+    telegram.MessageTooLongError -> True
+    telegram.ApiError(400, description) -> {
+      let description = string.lowercase(description)
+      string.contains(description, "too long")
+      || string.contains(description, "message_too_long")
+    }
+    _ -> False
   }
 }
 

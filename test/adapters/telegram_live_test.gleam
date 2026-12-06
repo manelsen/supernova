@@ -365,6 +365,24 @@ pub fn typing_is_renewed_while_the_model_thinks_test() {
   registry.stop_channels(channels)
 }
 
+pub fn typing_is_renewed_while_the_tool_window_is_open_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  let channels = live_registry_with_keepalive(fake, 100)
+  let #(events, done) =
+    stream(channels, port.ChannelReply(..reply(""), typing: True))
+
+  // A turn with tools can run for a minute between rounds: "typing…" must
+  // keep showing under the window, as it does under "Thinking...".
+  process.send(events, port.StreamToolRound([#("tool", "tool: ls")]))
+  let _ = next_request(requests, "editMessageText")
+  let _ = next_request(requests, "sendChatAction")
+  let _ = next_request(requests, "sendChatAction")
+  process.send(events, port.StreamComplete(reply("Pronto")))
+  process.receive(done, within: 5000) |> should.equal(Ok(Ok(Nil)))
+  registry.stop_channels(channels)
+}
+
 pub fn stream_failure_is_returned_to_the_caller_test() {
   let requests = process.new_subject()
   let fake = telegram_fake.start(requests)
@@ -553,4 +571,148 @@ pub fn only_a_refusal_of_the_format_falls_back_to_plain_text_test() {
   telegram.retry_as_plain(telegram.NetworkError("closed")) |> should.be_false()
   telegram.retry_as_plain(telegram.HttpError("closed")) |> should.be_false()
   telegram.retry_as_plain(telegram.JsonDecodeError("x")) |> should.be_false()
+}
+
+fn tool_round(text: String) -> port.ChannelStreamEvent {
+  port.StreamToolRound([#("tool", "tool: " <> text)])
+}
+
+pub fn failed_tool_window_edit_creates_a_new_target_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  telegram_fake.queue(
+    fake,
+    "editMessageText",
+    400,
+    telegram_fake.error_body(400, "Bad Request: message to edit not found"),
+  )
+  let channels = live_registry(fake)
+  let #(events, done) = stream(channels, reply(""))
+  process.send(events, tool_round("first"))
+  process.send(events, tool_round("second"))
+  process.send(events, port.StreamComplete(reply("Resposta final")))
+
+  assert process.receive(done, within: 5000) == Ok(Ok(Nil))
+  let assert [
+    #("sendRichMessage", _),
+    #("editMessageText", failed),
+    #("sendMessage", replacement),
+    #("editMessageText", next),
+    #("sendRichMessage", final),
+  ] = texts(requests, [])
+  assert string.contains(failed, "\"message_id\":100")
+  assert string.contains(replacement, "\"disable_notification\":true")
+  assert telegram_fake.message_text(replacement)
+    == "Aguarde…\n<blockquote>⚙️ tool: first</blockquote>"
+  assert string.contains(next, "\"message_id\":101")
+  assert telegram_fake.message_text(next)
+    == "Aguarde…\n<blockquote>⚙️ tool: first\n→ tool: second</blockquote>"
+  assert telegram_fake.message_text(final) == "Resposta final"
+  registry.stop_channels(channels)
+}
+
+pub fn an_unchanged_window_is_not_edited_again_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  telegram_fake.queue(
+    fake,
+    "editMessageText",
+    400,
+    telegram_fake.error_body(400, "Bad Request: message is not modified"),
+  )
+  let channels = live_registry(fake)
+  let #(events, done) = stream(channels, reply(""))
+  let same_round = port.StreamToolRound(list.repeat(#("tool", "tool"), 8))
+  process.send(events, same_round)
+  process.send(events, same_round)
+  process.send(events, port.StreamComplete(reply("Pronto")))
+
+  assert process.receive(done, within: 5000) == Ok(Ok(Nil))
+  let assert [
+    #("sendRichMessage", _),
+    #("editMessageText", window),
+    #("sendRichMessage", final),
+  ] = texts(requests, [])
+  assert string.contains(telegram_fake.message_text(window), "⚙️ tool ×8")
+  assert telegram_fake.message_text(final) == "Pronto"
+  registry.stop_channels(channels)
+}
+
+pub fn a_window_rejected_for_length_is_shortened_once_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  let too_long =
+    telegram_fake.error_body(400, "Bad Request: message is too long")
+  telegram_fake.queue(fake, "editMessageText", 400, too_long)
+  telegram_fake.queue(
+    fake,
+    "editMessageText",
+    400,
+    telegram_fake.error_body(400, "Bad Request: message is not modified"),
+  )
+  telegram_fake.queue(fake, "editMessageText", 400, too_long)
+  let channels = live_registry(fake)
+  let #(events, done) = stream(channels, reply(""))
+  let line = #("tool", "tool: " <> string.repeat("<", 60))
+  let same_round = port.StreamToolRound(list.repeat(line, 8))
+  process.send(events, same_round)
+  process.send(events, same_round)
+  process.send(events, port.StreamComplete(reply("Pronto")))
+
+  assert process.receive(done, within: 5000) == Ok(Ok(Nil))
+  let assert [
+    #("sendRichMessage", _),
+    #("editMessageText", long),
+    #("editMessageText", short),
+    #("editMessageText", repeated),
+    #("sendRichMessage", _),
+  ] = texts(requests, [])
+  assert repeated == long
+  assert string.length(telegram_fake.message_text(short))
+    < string.length(telegram_fake.message_text(long))
+  assert string.ends_with(telegram_fake.message_text(short), "…</blockquote>")
+  registry.stop_channels(channels)
+}
+
+pub fn failure_to_edit_or_send_the_window_does_not_drop_the_reply_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  let rejected = telegram_fake.error_body(400, "Bad Request: window rejected")
+  telegram_fake.queue(fake, "editMessageText", 400, rejected)
+  telegram_fake.queue(fake, "sendMessage", 400, rejected)
+  let channels = live_registry(fake)
+  let #(events, done) = stream(channels, reply(""))
+  process.send(events, tool_round("first"))
+  process.send(events, port.StreamComplete(reply("Pronto")))
+
+  assert process.receive(done, within: 5000) == Ok(Ok(Nil))
+  let assert [
+    #("sendRichMessage", _),
+    #("editMessageText", _),
+    #("sendMessage", _),
+    #("sendRichMessage", final),
+  ] = texts(requests, [])
+  assert telegram_fake.message_text(final) == "Pronto"
+  registry.stop_channels(channels)
+}
+
+pub fn an_unresponsive_tool_window_does_not_hold_the_final_reply_test() {
+  let requests = process.new_subject()
+  let fake = telegram_fake.start(requests)
+  telegram_fake.hang(fake, "editMessageText")
+  let channels = live_registry(fake)
+  let #(events, done) = stream(channels, reply(""))
+  process.send(events, tool_round("first"))
+  process.send(events, port.StreamComplete(reply("Pronto")))
+
+  // A timed-out edit may already have been applied: no second window is
+  // sent, or a slow Telegram leaves a copy of the window per round.
+  assert process.receive(done, within: 7000) == Ok(Ok(Nil))
+  let assert [
+    #("sendRichMessage", _),
+    #("editMessageText", _),
+    #("sendRichMessage", final),
+  ] = texts(requests, [])
+  assert telegram_fake.message_text(final) == "Pronto"
+  registry.stop_channels(channels)
 }

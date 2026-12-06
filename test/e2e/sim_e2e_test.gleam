@@ -344,7 +344,8 @@ fn await_stream(events: process.Subject(port.ChannelStreamEvent)) -> Nil {
   case process.receive(events, within: 1000) {
     Ok(port.StreamComplete(_)) -> Nil
     Ok(port.StreamFailure(_)) -> Nil
-    Ok(port.StreamUpdate(_)) -> await_stream(events)
+    Ok(port.StreamUpdate(_)) | Ok(port.StreamToolRound(_)) ->
+      await_stream(events)
     Error(_) -> Nil
   }
 }

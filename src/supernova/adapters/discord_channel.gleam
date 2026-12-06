@@ -1182,6 +1182,16 @@ fn consume_discord_stream_events(
   let wait_ms = channel_kit.stream_wait_ms(remaining_ms, keepalive_ms)
 
   case process.receive(events, within: wait_ms) {
+    Ok(port.StreamToolRound(_)) ->
+      consume_discord_stream_events(
+        rest_client,
+        base_reply,
+        events,
+        message_id,
+        last_content,
+        remaining_ms,
+        keepalive_ms,
+      )
     Ok(port.StreamUpdate(reply)) ->
       case channel_kit.stream_update_fits("discord", reply.content) {
         True -> {

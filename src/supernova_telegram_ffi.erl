@@ -1,8 +1,14 @@
 -module(supernova_telegram_ffi).
 
--export([send/6, request_options/2]).
+-export([send/6, send_status/6, request_options/2]).
 
 send(Method, Url, Headers, Body, RecvTimeoutMs, ConnectTimeoutMs) ->
+    send(Method, Url, Headers, Body, RecvTimeoutMs, ConnectTimeoutMs, supernova_telegram_poll).
+
+send_status(Method, Url, Headers, Body, RecvTimeoutMs, ConnectTimeoutMs) ->
+    send(Method, Url, Headers, Body, RecvTimeoutMs, ConnectTimeoutMs, false).
+
+send(Method, Url, Headers, Body, RecvTimeoutMs, ConnectTimeoutMs, Pool) ->
     NormalizedMethod =
         case Method of
             <<"GET">> -> get;
@@ -17,7 +23,7 @@ send(Method, Url, Headers, Body, RecvTimeoutMs, ConnectTimeoutMs) ->
             "DELETE" -> delete;
             _ -> get
         end,
-    Options = request_options(RecvTimeoutMs, ConnectTimeoutMs),
+    Options = request_options(RecvTimeoutMs, ConnectTimeoutMs, Pool),
     case hackney:request(NormalizedMethod, Url, Headers, Body, Options) of
         {ok, Status, ResponseHeaders, ResponseBody} ->
             {ok, {response, Status, ResponseHeaders, ResponseBody}};
@@ -39,8 +45,11 @@ normalize_error(Reason) ->
 %% own, because hackney keeps a request's `recv_timeout` on the pooled
 %% connection, where it would reach every later call that reuses it.
 request_options(RecvTimeoutMs, ConnectTimeoutMs) ->
+    request_options(RecvTimeoutMs, ConnectTimeoutMs, supernova_telegram_poll).
+
+request_options(RecvTimeoutMs, ConnectTimeoutMs, Pool) ->
     [{with_body, true},
-     {pool, supernova_telegram_poll},
+     {pool, Pool},
      {recv_timeout, RecvTimeoutMs},
      {connect_timeout, ConnectTimeoutMs},
      {checkout_timeout, ConnectTimeoutMs}].
