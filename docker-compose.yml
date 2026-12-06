@@ -93,6 +93,11 @@ services:
       # Computers on at once, 1 to 4: the installer sets it from the host's
       # memory (PRD-W, W14). Empty, 4.
       DESPACHANTE_VAGAS: ${SUPERNOVA_COMPUTADOR_VAGAS:-}
+      # The computer image's build context: if the image is gone (e.g.
+      # `docker system prune -a` while no computer is on), the dispatcher
+      # builds it again from here. The release drops it; empty, a missing
+      # image is an error.
+      DESPACHANTE_CONTEXTO: /contexto/computador
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
@@ -103,6 +108,9 @@ services:
       # Handed to every computer, read-only: Docker's DNS does not answer
       # inside gVisor on the computers' networks.
       - ./computador/resolv.conf:/etc/computador/resolv.conf:ro
+      # What `docker compose build computador` builds from, read-only: the
+      # dispatcher sends it to Docker to build a missing computer image.
+      - ./computador:/contexto/computador:ro
     # Each person's computer has a network of its own, which the dispatcher
     # makes and joins (K-I4); it listens only here, on Supernova's network.
     networks: [default]
