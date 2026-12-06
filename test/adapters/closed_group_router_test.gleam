@@ -11,6 +11,7 @@ import gleam/string
 import gleeunit/should
 import supernova/adapters/channel_common_router as router
 import supernova/adapters/telegram_router
+import supernova/agenda/turno
 import supernova/channel/port
 import supernova/config
 import supernova/core/session/history_store
@@ -223,6 +224,71 @@ pub fn tool_calls_stay_in_the_conversation_test() {
     result.role |> should.equal("tool")
     result.content |> should.equal("tool-ok")
     reply.role |> should.equal("assistant")
+    supervisor.stop(sup)
+  })
+}
+
+fn agenda_message(
+  user_id: String,
+  id: String,
+  content: String,
+) -> port.ChannelInbound {
+  port.InboundMessage(port.ChannelMessage(
+    id: id,
+    channel: "telegram",
+    channel_id: user_id,
+    user_id: user_id,
+    username: "",
+    content: content,
+    is_bot: False,
+    reply_to_id: None,
+  ))
+}
+
+/// An agenda turn that called no tool is stored with the kernel's note
+/// that nothing was done, and the person never sees the note; an agenda
+/// turn that used a tool is stored as it was said.
+pub fn an_agenda_turn_without_tools_is_marked_in_history_test() {
+  support.with_runtime_root(cfg(["telegram:123"], 50_000), fn(root) {
+    envoy.set(
+      "SUPERNOVA_CONSTELLATION_PATH",
+      "test/fixtures/constellation_small.json",
+    )
+    let store = history_store.HistoryStore(data_dir: root, limit: 100)
+    let assert Ok(sup) = supervisor.start_with_history(store)
+    let assert Ok(router) =
+      telegram_router.start_with_session_supervisor(sup, support.mock_config())
+    let handler = fn(inbound, events) {
+      telegram_router.route_inbound_for_handler(router, inbound, events)
+    }
+    ensure_born(handler, "123")
+
+    let narrated = "[Agenda] abrir o computador [mock-sem-ferramenta]"
+    let events = process.new_subject()
+    let assert Ok(_) =
+      handler(agenda_message("123", "agenda:3:1", narrated), events)
+    let shown = await_final_content(events)
+    string.contains(shown, turno.nota_sem_ferramenta) |> should.be_false
+
+    let acted = "[Agenda] abrir o computador e agir"
+    let events = process.new_subject()
+    let assert Ok(_) =
+      handler(agenda_message("123", "agenda:3:2", acted), events)
+    await_final_content(events)
+
+    let history = history_store.load(store, "telegram:123:123")
+    let reply_to = fn(content) {
+      let assert [_, ..after] =
+        list.drop_while(history, fn(m) { m.content != content })
+      let assert Ok(reply) = list.find(after, fn(m) { m.role == "assistant" })
+      reply.content
+    }
+    reply_to(narrated)
+    |> string.ends_with("\n\n" <> turno.nota_sem_ferramenta)
+    |> should.be_true()
+    reply_to(acted)
+    |> string.contains(turno.nota_sem_ferramenta)
+    |> should.be_false()
     supervisor.stop(sup)
   })
 }
