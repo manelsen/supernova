@@ -162,7 +162,7 @@ novo e continuam como hoje.
 
 ## 6. Épico
 
-### E1: A janela de ferramentas no Telegram (#ISSUE)
+### E1: A janela de ferramentas no Telegram (#142)
 
 | História | Entrega | Aceite |
 |---|---|---|
