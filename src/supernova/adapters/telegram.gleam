@@ -1896,7 +1896,12 @@ fn decode_sent_message() -> decode.Decoder(SentMessage) {
   use message_id <- decode.field("message_id", decode.int)
   use chat <- decode.field("chat", decode_chat())
   use date <- decode.field("date", decode.int)
-  use text <- decode.field("text", decode.optional(decode.string))
+  // A rich message comes back as `rich_message` blocks, with no `text`.
+  use text <- decode.optional_field(
+    "text",
+    None,
+    decode.optional(decode.string),
+  )
 
   decode.success(SentMessage(
     message_id: message_id,
