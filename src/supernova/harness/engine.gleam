@@ -5,6 +5,7 @@ import envoy
 import gleam/dict
 import gleam/dynamic/decode
 import gleam/int
+import gleam/io
 import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -104,6 +105,21 @@ pub fn run(input: Input, loaded: scenario.Loaded) -> Result(Output, String) {
       tasks_seen: [],
     )
   let played = play(input, loaded, port, token, initial)
+  // A reflection runs after the turn's reply, so the scenario can end while
+  // one is still calling the model. Shutting down under it took the whole
+  // run down; wait for it first.
+  let principals =
+    list.map(loaded.scenario.personas, fn(persona) { "sim:" <> persona.user_id })
+  case
+    await_reflections(
+      input.data_dir,
+      principals,
+      input.turn_timeout_seconds * 1000,
+    )
+  {
+    Ok(Nil) -> Nil
+    Error(reason) -> io.println("harness: " <> reason)
+  }
   clock.stop(clock)
   supernova.shutdown(runtime)
   use state <- result.try(played)
@@ -815,5 +831,33 @@ pub fn agent_pricing(
           cached_input_per_mtok: None,
         ),
       )
+  }
+}
+
+/// Wait until no persona's agent is reflecting: each reflection lock can be
+/// taken (and is given back at once). Gives up after `budget_ms`.
+pub fn await_reflections(
+  data_dir: String,
+  principals: List(String),
+  budget_ms: Int,
+) -> Result(Nil, String) {
+  let busy =
+    list.filter(principals, fn(principal) {
+      case reflection.acquire_lock(data_dir, principal) {
+        True -> {
+          reflection.release_lock(data_dir, principal)
+          False
+        }
+        False -> True
+      }
+    })
+  case busy, budget_ms <= 0 {
+    [], _ -> Ok(Nil)
+    _, True ->
+      Error("reflection still running at shutdown: " <> string.join(busy, ", "))
+    _, False -> {
+      sleeper(100)
+      await_reflections(data_dir, busy, budget_ms - 100)
+    }
   }
 }
