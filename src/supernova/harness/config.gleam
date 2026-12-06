@@ -12,6 +12,12 @@ pub type HarnessConfig {
     agent_provider: String,
     agent_model: String,
     agent_api_key_env: Option(String),
+    /// The agent's thinking level, as in supernova.yaml (`low`...); None
+    /// keeps the model's default.
+    agent_thinking_level: Option(String),
+    /// The agent's price per million tokens, input and output, for the cost
+    /// in the report; None uses the default price.
+    agent_price: Option(#(Float, Float)),
     persona: cli_model.CliConfig,
     judge: cli_model.CliConfig,
     instance_daily_usd: Float,
@@ -47,6 +53,14 @@ pub fn load(path: String) -> Result(HarnessConfig, String) {
     agent_provider: string_or(agent, "provider", ""),
     agent_model: string_or(agent, "model", ""),
     agent_api_key_env: optional_string(agent, "api_key_env"),
+    agent_thinking_level: optional_string(agent, "thinking_level"),
+    agent_price: case
+      float_or(agent, "input_per_mtok", -1.0),
+      float_or(agent, "output_per_mtok", -1.0)
+    {
+      input, output if input >=. 0.0 && output >=. 0.0 -> Some(#(input, output))
+      _, _ -> None
+    },
     persona: cli_config(persona, 0.05, "omp"),
     judge: cli_config(judge, 0.5, "claude"),
     instance_daily_usd: float_or(budget, "instance_daily_usd", 2.0),
@@ -97,13 +111,14 @@ fn int_or(node: yay.Node, key: String, default: Int) -> Int {
   |> result.unwrap(default)
 }
 
+/// A number, written as one (`2.0`, `2`) or as text (`"2.0"`).
 fn float_or(node: yay.Node, key: String, default: Float) -> Float {
-  case yay.extract_string_or(node, key, "") {
-    Ok(raw) ->
-      case float.parse(raw) {
-        Ok(value) -> value
+  case yay.extract_float_or(node, key, default) {
+    Ok(value) -> value
+    Error(_) ->
+      case yay.extract_string_or(node, key, "") {
+        Ok(raw) -> result.unwrap(float.parse(raw), default)
         Error(_) -> default
       }
-    Error(_) -> default
   }
 }

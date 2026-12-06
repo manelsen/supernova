@@ -7,7 +7,7 @@ import gleam/dynamic/decode
 import gleam/int
 import gleam/json
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 import supernova
@@ -49,6 +49,9 @@ pub type Input {
     instance_daily_usd: Float,
     member_daily_usd: Float,
     every_turns: Int,
+    /// The agent's price per million tokens (input, output); None uses the
+    /// default price.
+    agent_price: Option(#(Float, Float)),
   )
 }
 
@@ -156,7 +159,7 @@ fn build_config(
   let base = config.default_config()
   let agent_record =
     config.ProviderConfig(
-      thinking_level: None,
+      thinking_level: input.agent.thinking_level,
       provider: provider_type,
       api_key: input.agent.api_key,
       base_url: input.agent.base_url,
@@ -198,6 +201,7 @@ fn build_config(
         ..base.instance_budget,
         daily_usd: input.instance_daily_usd,
       ),
+      pricing: agent_pricing(base.pricing, input.agent_price),
       conversation: config.ConversationConfig(
         ..base.conversation,
         recall: scenario_recall(
@@ -794,3 +798,22 @@ fn file_exists(path: String) -> Result(Bool, String)
 
 @external(erlang, "supernova_harness_ffi", "dir_exists")
 fn dir_exists(path: String) -> Bool
+
+/// The run's prices: the agent's model at its own price, when given.
+pub fn agent_pricing(
+  base: config.PricingConfig,
+  price: Option(#(Float, Float)),
+) -> config.PricingConfig {
+  case price {
+    None -> base
+    Some(#(input, output)) ->
+      config.PricingConfig(
+        ..base,
+        default: config.PricingEntry(
+          input_per_mtok: input,
+          output_per_mtok: output,
+          cached_input_per_mtok: None,
+        ),
+      )
+  }
+}

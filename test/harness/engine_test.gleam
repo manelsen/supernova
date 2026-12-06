@@ -54,6 +54,7 @@ fn input(_root: String, data_dir: String) -> engine.Input {
     instance_daily_usd: 5.0,
     member_daily_usd: 1.0,
     every_turns: 1,
+    agent_price: None,
   )
 }
 
