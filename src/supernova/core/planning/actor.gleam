@@ -61,6 +61,7 @@ fn create_plan(
   let messages = [provider.user_message(prompt)]
   let config =
     provider.ProviderConfig(
+      thinking_level: option.None,
       name: "zhipu",
       api_key: option.None,
       base_url: option.None,

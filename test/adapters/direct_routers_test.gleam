@@ -32,6 +32,7 @@ pub fn whatsapp_has_a_direct_handler_test() {
 
 fn llm_config() -> provider.ProviderConfig {
   provider.ProviderConfig(
+    thinking_level: None,
     name: "mock",
     api_key: None,
     base_url: None,

@@ -79,6 +79,7 @@ pub fn an_image_reaches_the_model_once_test() {
       sim_router.start_with_session_supervisor(
         sessions,
         provider.ProviderConfig(
+          thinking_level: None,
           name: "mock",
           api_key: None,
           base_url: None,

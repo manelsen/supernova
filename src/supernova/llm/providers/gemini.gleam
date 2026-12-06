@@ -58,7 +58,7 @@ pub fn chat(
         <> "v1beta/models/"
         <> config.default_model
         <> ":generateContent"
-      build_request_body(messages, tools)
+      request_body(messages, tools, config.thinking_level)
       |> post(url, key)
       |> result.try(parse_response)
     }
@@ -69,10 +69,22 @@ pub fn chat(
 // Request
 // ============================================================================
 
-/// The `generateContent` body. Exported for testing.
+/// The `generateContent` body with the model's default thinking. Exported
+/// for testing.
 pub fn build_request_body(
   messages: List(provider.ChatMessage),
   tools: List(provider.ToolDefinition),
+) -> String {
+  request_body(messages, tools, None)
+}
+
+/// The `generateContent` body. A thinking level (`low`, `medium`, `high`,
+/// `xhigh`) goes in `generationConfig.thinkingConfig`; without one the
+/// model thinks at its default, which for Gemini 4 is `high`.
+pub fn request_body(
+  messages: List(provider.ChatMessage),
+  tools: List(provider.ToolDefinition),
+  thinking_level: Option(String),
 ) -> String {
   let system =
     messages
@@ -102,6 +114,21 @@ pub fn build_request_body(
             json.object([
               #("functionDeclarations", json.array(tools, declaration)),
             ]),
+          ]),
+        ),
+      ])
+  }
+  let fields = case thinking_level {
+    None -> fields
+    Some(level) ->
+      list.append(fields, [
+        #(
+          "generationConfig",
+          json.object([
+            #(
+              "thinkingConfig",
+              json.object([#("thinkingLevel", json.string(level))]),
+            ),
           ]),
         ),
       ])

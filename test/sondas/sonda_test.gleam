@@ -85,6 +85,7 @@ fn env(
 ) -> sonda.Env {
   sonda.Env(
     llm_config: provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       api_key: None,
       base_url: None,

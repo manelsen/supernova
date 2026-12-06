@@ -156,6 +156,7 @@ fn build_config(
   let base = config.default_config()
   let agent_record =
     config.ProviderConfig(
+      thinking_level: None,
       provider: provider_type,
       api_key: input.agent.api_key,
       base_url: input.agent.base_url,

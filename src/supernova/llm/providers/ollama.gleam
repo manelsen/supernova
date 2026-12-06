@@ -23,6 +23,7 @@ pub fn chat(
 
   let ollama_config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "ollama",
       api_key: Some("ollama"),
       base_url: Some(base_url),

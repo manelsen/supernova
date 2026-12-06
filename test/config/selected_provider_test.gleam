@@ -14,6 +14,7 @@ fn with_providers(
 
 fn provider(kind: config.Provider, key) -> config.ProviderConfig {
   config.ProviderConfig(
+    thinking_level: None,
     provider: kind,
     api_key: key,
     base_url: None,

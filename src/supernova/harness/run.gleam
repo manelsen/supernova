@@ -175,6 +175,7 @@ fn agent_config(
       }
   }
   Ok(provider.ProviderConfig(
+    thinking_level: None,
     name: agent_config_module.provider_runtime_name(provider_type),
     api_key: api_key,
     base_url: None,
@@ -245,6 +246,7 @@ fn judge_call(harness: harness_config.HarnessConfig, mock: Bool) -> JudgeCall {
 
 fn mock_agent() -> provider.ProviderConfig {
   provider.ProviderConfig(
+    thinking_level: None,
     name: "mock",
     api_key: None,
     base_url: None,

@@ -112,6 +112,7 @@ pub fn tool_definition_test() {
 pub fn client_with_mock_provider_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       api_key: None,
       base_url: None,
@@ -134,6 +135,7 @@ pub fn client_with_mock_provider_test() {
 pub fn client_openai_without_key_uses_real_provider_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "openai",
       api_key: None,
       base_url: None,
@@ -152,6 +154,7 @@ pub fn client_openai_without_key_uses_real_provider_test() {
 pub fn client_anthropic_without_key_uses_real_provider_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "anthropic",
       api_key: None,
       base_url: None,
@@ -170,6 +173,7 @@ pub fn client_anthropic_without_key_uses_real_provider_test() {
 pub fn client_openrouter_without_key_uses_real_provider_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "openrouter",
       api_key: None,
       base_url: None,
@@ -188,6 +192,7 @@ pub fn client_openrouter_without_key_uses_real_provider_test() {
 pub fn client_opencode_zen_without_key_uses_real_provider_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "opencode_zen",
       api_key: None,
       base_url: None,
@@ -206,6 +211,7 @@ pub fn client_opencode_zen_without_key_uses_real_provider_test() {
 pub fn client_zhipu_without_key_uses_real_provider_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "zhipu",
       api_key: None,
       base_url: None,
@@ -224,6 +230,7 @@ pub fn client_zhipu_without_key_uses_real_provider_test() {
 pub fn client_zhipu_coding_without_key_uses_real_provider_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "zhipu_coding",
       api_key: None,
       base_url: None,
@@ -242,6 +249,7 @@ pub fn client_zhipu_coding_without_key_uses_real_provider_test() {
 pub fn client_minimax_without_key_uses_real_provider_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "minimax",
       api_key: None,
       base_url: None,

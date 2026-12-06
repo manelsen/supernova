@@ -88,6 +88,9 @@ pub type ToolDefinition {
 /// Provider configuration.
 pub type ProviderConfig {
   ProviderConfig(
+    /// Thinking level for providers that take one (Gemini: low, medium,
+    /// high, xhigh); None keeps the model's default.
+    thinking_level: Option(String),
     /// Provider name (e.g., "openai", "anthropic", "mock")
     name: String,
     /// API key

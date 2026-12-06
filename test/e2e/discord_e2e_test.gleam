@@ -157,6 +157,7 @@ pub fn llm_error_is_friendly_test() {
     let recorder = process.new_subject()
     let broken =
       provider.ProviderConfig(
+        thinking_level: None,
         name: "missing-provider",
         api_key: None,
         base_url: None,

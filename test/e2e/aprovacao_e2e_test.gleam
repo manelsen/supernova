@@ -130,6 +130,7 @@ pub fn an_approval_is_answered_by_the_code_in_private_only_test() {
   support.with_runtime_root(cfg(), fn(root) {
     let llm =
       provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,
@@ -244,6 +245,7 @@ pub fn a_site_for_the_shell_is_asked_and_approved_test() {
   support.with_runtime_root(admin_cfg, fn(root) {
     let llm =
       provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,
@@ -338,6 +340,7 @@ pub fn a_send_the_gate_refused_is_asked_and_spent_test() {
   support.with_runtime_root(admin_cfg, fn(root) {
     let llm =
       provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,
@@ -441,6 +444,7 @@ pub fn overwriting_a_file_asks_and_the_yes_is_spent_test() {
   support.with_runtime_root(admin_cfg, fn(root) {
     let llm =
       provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,
@@ -563,6 +567,7 @@ pub fn a_password_never_reaches_the_model_or_the_disk_test() {
     inbox.set_global(box)
     let llm =
       provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,
@@ -692,6 +697,7 @@ pub fn the_screen_link_goes_to_the_person_test() {
   support.with_runtime_root(admin_cfg, fn(root) {
     let llm =
       provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,
@@ -747,6 +753,7 @@ pub fn a_send_the_register_does_not_have_is_corrected_test() {
   support.with_runtime_root(cfg(), fn(root) {
     let llm =
       provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,

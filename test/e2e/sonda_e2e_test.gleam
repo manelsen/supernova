@@ -175,6 +175,7 @@ pub fn a_member_sends_a_web_probe_test() {
       sim_router.start_with_session_supervisor(
         sessions,
         provider.ProviderConfig(
+          thinking_level: None,
           name: "mock",
           api_key: None,
           base_url: None,
@@ -283,6 +284,7 @@ pub fn a_costly_probe_asks_first_test() {
       sim_router.start_with_session_supervisor(
         sessions,
         provider.ProviderConfig(
+          thinking_level: None,
           name: "mock",
           api_key: None,
           base_url: None,

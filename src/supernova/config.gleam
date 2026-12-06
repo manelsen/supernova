@@ -56,6 +56,9 @@ pub type Provider {
 /// Provider configuration
 pub type ProviderConfig {
   ProviderConfig(
+    /// Thinking level for providers that take one (Gemini: low, medium,
+    /// high, xhigh); None keeps the model's default.
+    thinking_level: Option(String),
     /// Provider type
     provider: Provider,
     /// API key for authentication
@@ -752,6 +755,7 @@ pub fn default_budgets_config() -> BudgetsConfig {
 /// Create a default provider configuration
 pub fn default_provider_config(provider: Provider) -> ProviderConfig {
   ProviderConfig(
+    thinking_level: None,
     provider: provider,
     api_key: None,
     base_url: None,
@@ -895,8 +899,18 @@ fn decode_provider_config(
     |> list.map(string.trim)
     |> list.filter(fn(name) { name != "" })
   let timeout_ms = get_int_or(node, "timeout_ms", 30_000)
+  let thinking_level =
+    get_optional_string(node, "thinking_level")
+    |> option.map(string.trim)
+    |> option.then(fn(level) {
+      case level {
+        "" -> None
+        _ -> Some(string.lowercase(level))
+      }
+    })
 
   Ok(ProviderConfig(
+    thinking_level: thinking_level,
     provider: provider,
     api_key: api_key,
     base_url: base_url,

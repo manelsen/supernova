@@ -18,6 +18,7 @@ pub fn execute_text_response_test() {
   let messages = [provider.user_message("Hello")]
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       api_key: None,
       base_url: None,
@@ -39,6 +40,7 @@ pub fn execute_with_max_depth_test() {
   let messages = [provider.user_message("Test")]
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       api_key: None,
       base_url: None,
@@ -55,6 +57,7 @@ pub fn executor_result_has_content_test() {
   let messages = [provider.user_message("Hi")]
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       api_key: None,
       base_url: None,
@@ -71,6 +74,7 @@ pub fn executes_builtin_tool_calls_test() {
   let messages = [provider.user_message("Run a safe command")]
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       api_key: None,
       base_url: None,
@@ -311,6 +315,7 @@ pub fn declared_but_unwired_tool_returns_executor_error_message_test() {
 pub fn run_stream_mock_default_chunks_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       api_key: None,
       base_url: None,
@@ -331,6 +336,7 @@ pub fn run_stream_mock_default_chunks_test() {
 pub fn run_stream_mock_echo_model_chunks_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       api_key: None,
       base_url: None,
@@ -352,6 +358,7 @@ pub fn run_stream_mock_echo_model_chunks_test() {
 pub fn run_stream_mock_stream_error_marker_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       api_key: None,
       base_url: None,
@@ -372,6 +379,7 @@ pub fn run_stream_mock_stream_error_marker_test() {
 pub fn run_stream_mock_stream_timeout_marker_emits_no_chunks_test() {
   let config =
     provider.ProviderConfig(
+      thinking_level: None,
       name: "mock",
       api_key: None,
       base_url: None,

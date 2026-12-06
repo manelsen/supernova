@@ -19,6 +19,7 @@ const now = 1_795_273_200_000
 
 fn mock_provider() -> provider.ProviderConfig {
   provider.ProviderConfig(
+    thinking_level: None,
     name: "mock",
     api_key: None,
     base_url: None,

@@ -15,6 +15,7 @@ pub fn main() {
 
 fn unknown_provider(name: String) -> provider.ProviderConfig {
   provider.ProviderConfig(
+    thinking_level: None,
     name: name,
     api_key: None,
     base_url: None,

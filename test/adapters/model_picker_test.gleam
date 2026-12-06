@@ -7,6 +7,7 @@ import supernova/llm/provider
 
 fn config(name: String, model: String) -> provider.ProviderConfig {
   provider.ProviderConfig(
+    thinking_level: None,
     name: name,
     api_key: Some(name <> "-key"),
     base_url: None,

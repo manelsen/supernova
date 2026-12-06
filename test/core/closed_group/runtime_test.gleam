@@ -1150,6 +1150,7 @@ pub fn admission_uses_routed_model_price_test() {
     )
   let provider = fn(model: String) {
     config.ProviderConfig(
+      thinking_level: None,
       provider: config.OpenAI,
       api_key: None,
       base_url: None,
@@ -1203,6 +1204,7 @@ pub fn admission_reserves_routed_model_estimate_test() {
         #(
           "mock",
           config.ProviderConfig(
+            thinking_level: None,
             provider: config.OpenAI,
             api_key: None,
             base_url: None,
@@ -1265,6 +1267,7 @@ pub fn network_failure_once_is_unconfirmed_and_retried_test() {
         )
       let config =
         provider.ProviderConfig(
+          thinking_level: None,
           name: "mock",
           api_key: None,
           base_url: None,
@@ -1319,6 +1322,7 @@ pub fn retry_429_releases_every_reservation_test() {
         )
       let config =
         provider.ProviderConfig(
+          thinking_level: None,
           name: "mock",
           api_key: None,
           base_url: None,
@@ -1376,6 +1380,7 @@ pub fn retry_second_attempt_can_be_denied_by_cap_test() {
       )
     let config =
       provider.ProviderConfig(
+        thinking_level: None,
         name: "mock",
         api_key: None,
         base_url: None,

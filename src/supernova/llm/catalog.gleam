@@ -31,6 +31,7 @@ pub fn runtime_config(
   provider_config: config.ProviderConfig,
 ) -> provider.ProviderConfig {
   provider.ProviderConfig(
+    thinking_level: provider_config.thinking_level,
     name: config.provider_runtime_name(provider_config.provider),
     api_key: provider_config.api_key,
     base_url: provider_config.base_url,
