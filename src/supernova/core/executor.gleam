@@ -369,12 +369,6 @@ fn run_loop(
             )
           {
             Ok(response) -> {
-              let elapsed = current_timestamp() - start
-              record_llm_latency(
-                selected_config.name,
-                selected_config.default_model,
-                elapsed,
-              )
               // Classify the outcome
               let outcome = turn_outcome.classify(response)
 
@@ -449,12 +443,6 @@ fn run_loop_inner_with_checkpoint(
         )
       {
         Ok(response) -> {
-          let elapsed = current_timestamp() - start
-          record_llm_latency(
-            selected_config.name,
-            selected_config.default_model,
-            elapsed,
-          )
           let outcome = turn_outcome.classify(response)
           case outcome {
             turn_outcome.TextResponse -> Ok(response)

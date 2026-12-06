@@ -19,7 +19,9 @@ import supernova/channel/registry
 import supernova/config
 import supernova/core/closed_group/pure as cg_pure
 import supernova/core/closed_group/types as cg_types
+import supernova/core/executor
 import supernova/llm/catalog
+import supernova/llm/provider
 import supernova/metrics/actor as metrics_actor
 import supernova/metrics/global as metrics_global
 import telegram_fake
@@ -98,6 +100,21 @@ pub fn a_member_turn_is_measured_end_to_end_test() {
     has(body, "llm_cost_usd_micros_total{provider=\"mock\"")
     registry.stop_channels(channels)
   })
+}
+
+pub fn a_successful_provider_call_is_measured_once_test() {
+  use metrics <- with_metrics
+  let assert Ok(_) =
+    executor.run([provider.user_message("oi")], support.mock_config(), [])
+  let body = metrics_actor.get_metrics(metrics)
+  has(
+    body,
+    "llm_requests_total{provider=\"mock\",model=\"mock-model\",status=\"success\"} 1\n",
+  )
+  has(
+    body,
+    "llm_request_duration_seconds_count{provider=\"mock\",model=\"mock-model\"} 1\n",
+  )
 }
 
 /// Series declared at boot start at zero, and the real recording sites add
