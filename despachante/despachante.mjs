@@ -253,9 +253,15 @@ export function computers(config, rebuild = imageBuilder(config)) {
     let made = await make();
     // The pinned image is gone (`docker system prune -a`, 06/12/2026): build
     // it again, pin the new id, and try once more. Nothing else rebuilds.
-    if (made.status === 404 && /no such image/i.test(made.text)) {
-      await rebuild(tried);
+    const noSuchImage = (answer) => answer.status === 404 && /no such image/i.test(answer.text);
+    if (noSuchImage(made)) {
+      await rebuild(tried).catch((e) => {
+        console.error(`despachante: ${e.message}`);
+        throw e;
+      });
       made = await make();
+      // Built, yet Docker still has no such image: Supernova gets 503.
+      if (noSuchImage(made)) throw new NoImage(`computer image missing: ${config.imageName}: still gone after rebuild`);
     }
     if (made.status !== 201) throw new Error(`docker create: ${made.status} ${made.text}`);
   }
@@ -723,17 +729,13 @@ export function imageBuilder(config) {
     // Built again already since this caller read the id: use the new one.
     if (stale !== undefined && config.image && config.image !== stale) return Promise.resolve(config.image);
     if (!building) {
-      building = buildImage(config).then(
-        (id) => {
-          config.image = id;
-          console.error(`despachante: computer image rebuilt, computers now run ${id}`);
-          return id;
-        },
-        (e) => {
-          console.error(`despachante: ${e.message}`);
-          throw e;
-        },
-      ).finally(() => { building = null; });
+      // A failure is logged by whoever started the build (the boot, or the
+      // create that found the image gone), once.
+      building = buildImage(config).then((id) => {
+        config.image = id;
+        console.error(`despachante: computer image rebuilt, computers now run ${id}`);
+        return id;
+      }).finally(() => { building = null; });
     }
     return building;
   };
@@ -808,7 +810,14 @@ async function main() {
   }
   config.docker = dockerClient(config.socket);
   const rebuild = imageBuilder(config);
-  await bootImage(config, rebuild);
+  // No image and none could be built: say why and stop, as for a bad
+  // configuration.
+  try {
+    await bootImage(config, rebuild);
+  } catch (e) {
+    console.error(`despachante: ${e.message}`);
+    process.exit(1);
+  }
   config.resolvConf = await resolvConfSource(config);
   const addresses = await listenAddresses(config);
   const pcs = computers(config, rebuild);

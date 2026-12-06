@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { once } from 'node:events';
+import { spawn } from 'node:child_process';
 import {
   createServer, computers, computerSpec, computerTokenFor, personOf, listenAddresses, pinImage,
   configFromEnv, bridgeName, resolvConfSource, UserError, LIMITS, LABEL, imageBuilder, bootImage,
@@ -27,7 +28,7 @@ async function fakeDocker() {
   const state = {
     containers: new Map(), volumes: new Map(), networks: new Map(), requests: [],
     images: new Map([['supernova-computador:latest', 'sha256:abc']]),
-    builds: [], buildError: null, held: false,
+    builds: [], buildError: null, held: false, buildForgets: false,
   };
   const releases = [];
   state.holdBuilds = () => { state.held = true; };
@@ -57,7 +58,7 @@ async function fakeDocker() {
           return res.end('\r\n');
         }
         const id = `sha256:built${state.builds.length}`;
-        state.images.set(url.searchParams.get('t'), id);
+        if (!state.buildForgets) state.images.set(url.searchParams.get('t'), id);
         res.write(`${JSON.stringify({ aux: { ID: id } })}\r\n`);
         return res.end(`${JSON.stringify({ stream: `Successfully built ${id.slice(7, 19)}\n` })}\n`);
       }
@@ -848,4 +849,48 @@ test('no context: a missing image answers 503 with a clear message, not 502', as
     assert.equal((await api.call('POST', `/v1/pessoas/${BIA}/run`, {})).status, 502);
     assert.equal(fake.state.builds.length, 0);
   } finally { api.close(); pcs.close(); fake.close(); }
+});
+
+test('the image still gone after a rebuild: 503, not 502, and no second retry', async () => {
+  const fake = await fakeDocker();
+  const pcs = await fakeComputers();
+  const context = buildContext();
+  const { cfg } = setup(fake, pcs, { context });
+  const api = await serve(cfg);
+  try {
+    fake.state.images.clear();
+    // The build says it made an image, but Docker has none: create answers
+    // "No such image" twice.
+    fake.state.buildForgets = true;
+    const answer = await api.call('POST', `/v1/pessoas/${ANA}/run`, {});
+    assert.equal(answer.status, 503);
+    assert.equal(answer.body.error, 'computer image missing: supernova-computador:latest: still gone after rebuild');
+    assert.equal(fake.state.builds.length, 1);
+    assert.equal(creates(fake, ANA).length, 2);
+  } finally { api.close(); pcs.close(); fake.close(); fs.rmSync(context, { recursive: true, force: true }); }
+});
+
+// A failed boot build ends the process with a logged line and exit 1, like
+// a configuration error, never as an unhandled rejection.
+test('a boot that cannot get the image logs why and exits 1', async () => {
+  const fake = await fakeDocker();
+  try {
+    fake.state.images.clear();
+    const script = new URL('../despachante.mjs', import.meta.url).pathname;
+    const child = spawn(process.execPath, [script], {
+      env: {
+        PATH: process.env.PATH,
+        DESPACHANTE_TOKEN: 'a', COMPUTADOR_TOKEN: 'b', DESPACHANTE_IMAGEM: 'supernova-computador:latest',
+        SAIDA_TOKEN: 'c', SAIDA_CREDENCIAL: 'd', DOCKER_SOCKET: fake.socketPath,
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stderr = '';
+    child.stderr.on('data', (c) => { stderr += c; });
+    const [code] = await once(child, 'exit');
+    assert.equal(code, 1);
+    assert.deepEqual(stderr.trim().split('\n'), [
+      'despachante: computer image missing: supernova-computador:latest: it is not there and no build context is set (DESPACHANTE_CONTEXTO)',
+    ]);
+  } finally { fake.close(); }
 });
