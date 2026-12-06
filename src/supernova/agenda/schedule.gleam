@@ -144,7 +144,15 @@ pub fn format_local(at: Int, offset: Int) -> String {
 /// "sábado, 21/11/2026, 12:00".
 pub fn describe_now(at: Int, offset: Int) -> String {
   let days = floor_div(floor_div(at, minute_ms) + offset, day_minutes)
-  let weekday = case { { days % 7 } + 7 + 4 } % 7 {
+  let weekday = weekday_name(days)
+  case string.split(format_local(at, offset), " ") {
+    [date, time] -> weekday <> ", " <> date <> ", " <> time
+    _ -> weekday <> ", " <> format_local(at, offset)
+  }
+}
+
+fn weekday_name(days: Int) -> String {
+  case { { days % 7 } + 7 + 4 } % 7 {
     0 -> "domingo"
     1 -> "segunda-feira"
     2 -> "terça-feira"
@@ -153,9 +161,65 @@ pub fn describe_now(at: Int, offset: Int) -> String {
     5 -> "sexta-feira"
     _ -> "sábado"
   }
-  case string.split(format_local(at, offset), " ") {
-    [date, time] -> weekday <> ", " <> date <> ", " <> time
-    _ -> weekday <> ", " <> format_local(at, offset)
+}
+
+/// The local time in ISO 8601, to the second and with the offset:
+/// "2026-12-06T18:53:54-03:00". Unambiguous for the model to read.
+pub fn iso_local(at: Int, offset: Int) -> String {
+  let local = floor_div(at, 1000) + offset * 60
+  let days = floor_div(local, 86_400)
+  let in_day = local - days * 86_400
+  let #(year, month, day) = civil_from_days(days)
+  let sign = case offset < 0 {
+    True -> "-"
+    False -> "+"
+  }
+  let abs = int.absolute_value(offset)
+  int.to_string(year)
+  <> "-"
+  <> pad2(month)
+  <> "-"
+  <> pad2(day)
+  <> "T"
+  <> pad2(in_day / 3600)
+  <> ":"
+  <> pad2(in_day % 3600 / 60)
+  <> ":"
+  <> pad2(in_day % 60)
+  <> sign
+  <> pad2(abs / 60)
+  <> ":"
+  <> pad2(abs % 60)
+}
+
+/// The time from `from` to `to`, always in the same shape: "2d 21h 43m 54s".
+/// A negative gap (a clock that went back) is zero.
+pub fn describe_interval(from: Int, to: Int) -> String {
+  let seconds = int.max(floor_div(to - from, 1000), 0)
+  int.to_string(seconds / 86_400)
+  <> "d "
+  <> int.to_string(seconds % 86_400 / 3600)
+  <> "h "
+  <> int.to_string(seconds % 3600 / 60)
+  <> "m "
+  <> int.to_string(seconds % 60)
+  <> "s"
+}
+
+/// The time lines of a turn: now, when the person last wrote and the gap,
+/// computed here because models get date arithmetic wrong.
+pub fn turn_time_lines(now: Int, last: Option(Int), offset: Int) -> String {
+  let days = floor_div(floor_div(now, minute_ms) + offset, day_minutes)
+  let now_line =
+    "Agora: " <> iso_local(now, offset) <> " (" <> weekday_name(days) <> ")"
+  case last {
+    None -> now_line
+    Some(at) ->
+      now_line
+      <> "\nÚltima mensagem da pessoa: "
+      <> iso_local(at, offset)
+      <> "\nIntervalo: "
+      <> describe_interval(at, now)
   }
 }
 

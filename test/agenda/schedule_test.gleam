@@ -134,3 +134,30 @@ pub fn unknown_timezone_is_an_error_test() {
   schedule.timezone_offset("UTC") |> should.equal(Ok(0))
   schedule.timezone_offset("Asia/Kolkata") |> should.be_error
 }
+
+// 2026-12-06T18:53:54-03:00 and 2026-12-03T21:10:00-03:00.
+const agora = 1_796_594_034_000
+
+const antes = 1_796_343_000_000
+
+pub fn iso_local_has_seconds_and_the_offset_test() {
+  schedule.iso_local(agora, -180)
+  |> should.equal("2026-12-06T18:53:54-03:00")
+  schedule.iso_local(agora, 0) |> should.equal("2026-12-06T21:53:54+00:00")
+}
+
+pub fn an_interval_names_days_hours_minutes_and_seconds_test() {
+  schedule.describe_interval(antes, agora) |> should.equal("2d 21h 43m 54s")
+  schedule.describe_interval(agora, antes) |> should.equal("0d 0h 0m 0s")
+}
+
+pub fn the_turn_time_says_now_the_last_message_and_the_gap_test() {
+  schedule.turn_time_lines(agora, Some(antes), -180)
+  |> should.equal(
+    "Agora: 2026-12-06T18:53:54-03:00 (domingo)\n"
+    <> "Última mensagem da pessoa: 2026-12-03T21:10:00-03:00\n"
+    <> "Intervalo: 2d 21h 43m 54s",
+  )
+  schedule.turn_time_lines(agora, None, -180)
+  |> should.equal("Agora: 2026-12-06T18:53:54-03:00 (domingo)")
+}

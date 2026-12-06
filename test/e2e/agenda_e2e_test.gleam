@@ -12,6 +12,8 @@ import supernova/agenda/store
 import supernova/agenda/sweeper
 import supernova/channel/port
 import supernova/config
+import supernova/core/session/history_store
+import supernova/core/session/supervisor as session_supervisor
 import supernova/llm/provider
 
 // 2026-11-21 12:00 in São Paulo (a Saturday).
@@ -165,3 +167,27 @@ fn clear_prompts() -> Nil
 
 @external(erlang, "supernova_mock_ffi", "prompts")
 fn prompt_texts() -> List(String)
+
+pub fn the_agent_knows_when_the_person_last_wrote_test() {
+  use _router, root <- with_agenda
+  let store = history_store.HistoryStore(data_dir: root, limit: 40)
+  let assert Ok(sessions) = session_supervisor.start_with_history(store)
+  let assert Ok(router) =
+    sim_router.start_with_session_supervisor(sessions, mock_provider())
+  // Birth: a greeting, the name, the confirmation.
+  let _ = say(router, "alice", "oi")
+  let _ = say(router, "alice", "Selene")
+  let _ = say(router, "alice", "sim")
+  let _ = say(router, "alice", "primeira conversa")
+
+  clear_prompts()
+  say(router, "alice", "voltei") |> should.not_equal("")
+  prompt_texts()
+  |> list.any(fn(prompt) {
+    string.contains(prompt, "Agora: 20")
+    && string.contains(prompt, "Última mensagem da pessoa: 20")
+    && string.contains(prompt, "Intervalo: ")
+  })
+  |> should.be_true
+  session_supervisor.stop(sessions)
+}

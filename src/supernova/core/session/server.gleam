@@ -74,6 +74,8 @@ pub type SessionMessage {
   GetStatus(reply_to: Subject(SessionStatus))
   /// Get the conversation history
   GetHistory(reply_to: Subject(List(ChatMessage)))
+  /// When the person last wrote (Unix ms), if they ever did
+  GetLastUserAt(reply_to: Subject(Option(Int)))
   /// Get the model override (if any)
   GetModel(reply_to: Subject(Option(String)))
   /// Get the full persisted LLM config override (if any)
@@ -125,6 +127,10 @@ type SessionState {
     /// on its first message: reading it while starting held up the session
     /// supervisor, and with it every channel's router, for each new session.
     loaded: Bool,
+    /// When the person last wrote (Unix ms): from the stored conversation,
+    /// then from each turn added. A turn is recorded after the reply, so
+    /// while a turn is built this is still the previous message.
+    last_user_at: Option(Int),
   )
 }
 
@@ -151,6 +157,11 @@ fn handle_session_message(
 
     GetHistory(reply_to) -> {
       actor.send(reply_to, state.history)
+      actor.continue(state)
+    }
+
+    GetLastUserAt(reply_to) -> {
+      actor.send(reply_to, state.last_user_at)
       actor.continue(state)
     }
 
@@ -260,10 +271,14 @@ fn add_messages(
   messages: List(ChatMessage),
 ) -> SessionState {
   let history = list.append(state.history, messages)
+  let now = now_ms()
+  let state = case list.any(messages, fn(message) { message.role == "user" }) {
+    True -> SessionState(..state, last_user_at: Some(now))
+    False -> state
+  }
   case state.store {
     None -> SessionState(..state, history: history)
     Some(store) -> {
-      let now = now_ms()
       let stored =
         list.map(messages, fn(message) {
           history_store.StoredMessage(
@@ -322,15 +337,22 @@ fn ensure_loaded(state: SessionState) -> SessionState {
   case state.loaded, state.store {
     True, _ | False, None -> SessionState(..state, loaded: True)
     False, Some(store) -> {
+      let loaded = history_store.load(store, state.session_id)
       let stored =
-        history_store.load(store, state.session_id)
-        |> list.map(fn(message) {
+        list.map(loaded, fn(message) {
           ChatMessage(role: message.role, content: message.content)
         })
+      let stored_last =
+        loaded
+        |> list.filter(fn(message) { message.role == "user" })
+        |> list.last
+        |> option.from_result
+        |> option.map(fn(message) { message.at })
       SessionState(
         ..state,
         history: list.append(stored, state.history),
         loaded: True,
+        last_user_at: option.or(state.last_user_at, stored_last),
       )
     }
   }
@@ -351,6 +373,7 @@ fn start_with(
       preferences: default_preferences(),
       store: store,
       loaded: False,
+      last_user_at: None,
     )
 
   actor.new(initial_state)
@@ -372,6 +395,11 @@ pub fn get_status(session: Session) -> SessionStatus {
 /// Get the conversation history.
 pub fn get_history(session: Session) -> List(ChatMessage) {
   actor.call(session, waiting: 5000, sending: GetHistory)
+}
+
+/// When the person last wrote in this session (Unix ms), if they ever did.
+pub fn last_user_at(session: Session) -> Option(Int) {
+  actor.call(session, waiting: 5000, sending: GetLastUserAt)
 }
 
 /// Get the model override (if any).

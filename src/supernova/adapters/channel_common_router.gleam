@@ -3340,16 +3340,21 @@ fn turn_messages(
                       )
                   }
                   let now = closed_group_global.now()
+                  let last_user_at = case rich_session {
+                    Some(session) -> rich_session.last_user_at(session)
+                    None -> None
+                  }
+                  // Now, when the person last wrote and the gap, in ISO 8601
+                  // and computed here: models get date arithmetic wrong.
                   let now_line =
-                    "Agora: "
-                    <> case
+                    agenda_schedule.turn_time_lines(
+                      now,
+                      last_user_at,
                       agenda_schedule.timezone_offset(
                         cfg.instance_budget.timezone,
                       )
-                    {
-                      Ok(offset) -> agenda_schedule.describe_now(now, offset)
-                      Error(_) -> agenda_schedule.describe_now(now, 0) <> " UTC"
-                    }
+                        |> result.unwrap(0),
+                    )
                   // What changes every turn (the hour, the state) goes at
                   // the end of the current message, so the system and the
                   // history stay the same from one turn to the next and
