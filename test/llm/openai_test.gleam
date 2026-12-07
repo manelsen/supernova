@@ -95,3 +95,41 @@ pub fn parse_error_response_test() {
   result
   |> should.be_error
 }
+
+pub fn the_usage_with_the_cache_is_read_test() {
+  let assert Ok(response) =
+    openai.parse_response(
+      "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"ok\"}}],"
+      <> "\"usage\":{\"prompt_tokens\":24610,\"completion_tokens\":2,"
+      <> "\"prompt_tokens_details\":{\"cached_tokens\":24576},"
+      <> "\"completion_tokens_details\":{\"reasoning_tokens\":0}}}",
+    )
+  response.usage
+  |> should.equal(
+    Some(provider.Usage(
+      input_tokens: 24_610,
+      cached_tokens: 24_576,
+      output_tokens: 2,
+    )),
+  )
+}
+
+pub fn a_usage_without_cache_details_has_no_cached_tokens_test() {
+  let assert Ok(response) =
+    openai.parse_response(
+      "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"ok\"}}],"
+      <> "\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":7}}",
+    )
+  response.usage
+  |> should.equal(
+    Some(provider.Usage(input_tokens: 100, cached_tokens: 0, output_tokens: 7)),
+  )
+}
+
+pub fn a_response_without_usage_has_none_test() {
+  let assert Ok(response) =
+    openai.parse_response(
+      "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"ok\"}}]}",
+    )
+  response.usage |> should.equal(None)
+}

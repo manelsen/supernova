@@ -16,7 +16,7 @@ import gleam/http
 import gleam/http/request
 import gleam/json
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
 import gleam/string
 import supernova/llm/provider
 
@@ -84,7 +84,8 @@ pub fn parse_response(
   json_str: String,
 ) -> Result(provider.ChatResponse, provider.LLMError) {
   case json.parse(json_str, response_decoder()) {
-    Ok(response) -> Ok(response)
+    Ok(response) ->
+      Ok(provider.ChatResponse(..response, usage: parse_usage(json_str)))
     Error(_) -> {
       // Try to parse as error
       case json.parse(json_str, error_decoder()) {
@@ -307,4 +308,31 @@ fn error_decoder() -> decode.Decoder(String) {
 fn error_message_decoder() -> decode.Decoder(String) {
   use message <- decode.field("message", decode.string)
   decode.success(message)
+}
+
+/// The tokens the provider counted: the input with what came from its
+/// prefix cache (`prompt_tokens_details.cached_tokens`; Mistral, DeepSeek
+/// and OpenAI send it) and the output. None when the body has no usage.
+fn parse_usage(body: String) -> Option(provider.Usage) {
+  let decoder =
+    decode.at(["usage"], {
+      use input <- decode.optional_field("prompt_tokens", 0, decode.int)
+      // The details may be missing or null.
+      use cached <- decode.optional_field(
+        "prompt_tokens_details",
+        None,
+        decode.optional({
+          use cached <- decode.optional_field("cached_tokens", 0, decode.int)
+          decode.success(cached)
+        }),
+      )
+      let cached = option.unwrap(cached, 0)
+      use output <- decode.optional_field("completion_tokens", 0, decode.int)
+      decode.success(provider.Usage(
+        input_tokens: input,
+        cached_tokens: cached,
+        output_tokens: output,
+      ))
+    })
+  json.parse(body, decoder) |> option.from_result
 }
