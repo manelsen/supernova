@@ -873,6 +873,24 @@ fn get_optional_string(node: yay.Node, key: String) -> Option(String) {
   }
 }
 
+/// A provider key that is a whole "${NAME}" placeholder, as
+/// supernova.yaml.example documents, is read from the environment; without the
+/// variable it is no value, so the boot refuses it instead of sending the
+/// placeholder as a key. Any other value is kept as it is.
+fn expand_placeholder(value: String) -> Option(String) {
+  let trimmed = string.trim(value)
+  case string.starts_with(trimmed, "${") && string.ends_with(trimmed, "}") {
+    False -> Some(value)
+    True -> {
+      let name = trimmed |> string.drop_start(2) |> string.drop_end(1)
+      case name != "" && !string.contains(name, "$") {
+        True -> get_env(name)
+        False -> Some(value)
+      }
+    }
+  }
+}
+
 /// Convert a Node to a string key
 fn node_to_string_key(node: yay.Node) -> Option(String) {
   case node {
@@ -894,7 +912,8 @@ fn decode_provider_config(
 
   use provider <- result.try(parse_provider(provider_str))
 
-  let api_key = get_optional_string(node, "api_key")
+  let api_key =
+    get_optional_string(node, "api_key") |> option.then(expand_placeholder)
   let base_url = get_optional_string(node, "base_url")
   let model = get_optional_string(node, "model")
   let models =

@@ -1,5 +1,6 @@
 //// The provider every agent uses must be usable before the runtime starts.
 
+import envoy
 import gleam/dict
 import gleam/option.{None, Some}
 import gleam/string
@@ -101,4 +102,53 @@ pub fn disabled_or_complete_channels_are_not_reported_test() {
       ),
     )
   config.incomplete_channels(cfg) |> should.equal([])
+}
+
+// The YAML's "${VAR}" placeholders, as supernova.yaml.example documents
+// them: the block's name no longer has to match the variable's.
+pub fn a_placeholder_key_is_read_from_the_environment_test() {
+  envoy.set("SUPERNOVA_TEST_PLACEHOLDER_KEY", "chave-de-teste")
+  let assert Ok(loaded) =
+    config.parse_yaml(
+      "
+providers:
+  deepseek:
+    provider: opencode_go
+    api_key: \"${SUPERNOVA_TEST_PLACEHOLDER_KEY}\"
+    model: deepseek-v4.1-flash
+",
+    )
+  envoy.unset("SUPERNOVA_TEST_PLACEHOLDER_KEY")
+  let assert Ok(#(name, chosen)) = config.selected_provider(loaded)
+  name |> should.equal("deepseek")
+  chosen.api_key |> should.equal(Some("chave-de-teste"))
+}
+
+pub fn a_placeholder_without_its_variable_is_no_key_test() {
+  envoy.unset("SUPERNOVA_TEST_MISSING_KEY")
+  let assert Ok(loaded) =
+    config.parse_yaml(
+      "
+providers:
+  deepseek:
+    provider: opencode_go
+    api_key: \"${SUPERNOVA_TEST_MISSING_KEY}\"
+",
+    )
+  let assert Error(reason) = config.selected_provider(loaded)
+  string.contains(reason, "has no API key") |> should.be_true
+}
+
+pub fn a_plain_key_is_kept_as_it_is_test() {
+  let assert Ok(loaded) =
+    config.parse_yaml(
+      "
+providers:
+  deepseek:
+    provider: opencode_go
+    api_key: \"abc$def\"
+",
+    )
+  let assert Ok(#(_, chosen)) = config.selected_provider(loaded)
+  chosen.api_key |> should.equal(Some("abc$def"))
 }
