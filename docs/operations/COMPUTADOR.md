@@ -65,7 +65,7 @@ Without `SUPERNOVA_COMPUTER_URL` the tool is not offered at all. To use plain Do
 
 Inside its network, the computer can reach the internet. Measured on the pilot host, it can also open connections to every host service that listens on all interfaces (`0.0.0.0`), such as SSH, through the Docker gateway. Services bound to `127.0.0.1` are not reachable.
 
-These two rules close that path. They match only traffic that enters from a computer's bridge (`brc-*`, one per person) or SearXNG's (`br-computador`). Replies to established connections are left alone.
+These two rules close that path. They match only traffic that enters from a computer's bridge (`brc-*`, one per person). Replies to established connections are left alone.
 
 **Supernova is on no computer's network** (PRD-K), and **computers do not see each other** (K-I4): each has a network of its own, and Docker keeps bridges apart. Supernova's calls go through the dispatcher, which joins each computer's network but listens only on Supernova's side. Loopback inside the computer is its own service; the rules do not cover it. Two checks in the computer do:
 
@@ -129,10 +129,8 @@ The request's first sentence is written by the code from what the gate saw, at m
 
 `scripts/teste-saida.sh` checks all this with real computers on gVisor (internet needed): the shell reaches pip and npm and an approved site, not others; a site Ana approved does not open for Bia; there is no way out around the proxy; the shell finds the credential nowhere; the browser goes out.
 
-SearXNG is attached to two networks: it leaves for the internet through `br-computador` (`gw_priority` in `docker-compose.yml`, which needs Docker Engine 28 and Compose 2.33.1 or newer), and Supernova asks it on its own network. No computer is on either.
-
 ```sh
-for bridge in 'brc+' br-computador; do
+for bridge in 'brc+'; do
   # No new connections to the host itself.
   sudo iptables -I INPUT -i "$bridge" -m conntrack --ctstate NEW -j DROP
   # Nor to private and link-local networks (LAN, other Docker networks, cloud metadata).
@@ -142,7 +140,7 @@ for bridge in 'brc+' br-computador; do
 done
 ```
 
-`brc+` matches every bridge whose name starts with `brc`: the dispatcher names each computer's bridge `brc-` and 11 characters of the person's hash. If the `br-computador` rules from the shared computer are already in place, run the loop for `brc+` only.
+`brc+` matches every bridge whose name starts with `brc`: the dispatcher names each computer's bridge `brc-` and 11 characters of the person's hash. Hosts installed before 07/12/2026 also have rules for `br-computador`, the bridge of the removed SearXNG; they match nothing now and can stay or be removed with `-D`.
 
 > These rules were written for this setup but not yet applied on a host. After applying them, run the checks below. To undo them, run the same commands with `-D` instead of `-I`. To keep them across reboots, use your distribution's tool, for example `iptables-persistent`.
 
@@ -216,18 +214,13 @@ Supernova's probes (PRD-S) use MCP servers that run here, behind the same token 
 
 ### The probes' search (`buscar`)
 
-Web probes search with `buscar`. By default it asks **SearXNG**, a self-hosted metasearch engine (AGPL-3.0, used unmodified) that the `computador` profile starts as the `searxng` container, with `searxng/settings.yml`. It sits on the computer's network: it reaches the internet but not the host or the LAN (the firewall rules above cover it too), and no port is published. Without a secret in `.env`, a random one is drawn at each start (SearXNG would otherwise run with an empty one); to keep a fixed one:
+Web probes search with `buscar`, which asks **Tavily** (about 1,000 free credits a month, no card). Put the key in `.env`:
 
 ```sh
-SUPERNOVA_SEARXNG_SECRET=<output of: openssl rand -hex 24>
-```
-
-SearXNG asks other engines from this one IP, and some of them answer with captchas or refusals (on the first test, DuckDuckGo and Wikidata did); it keeps going with the rest. When results get poor, switch to **Tavily** (about 1,000 free credits a month, no card):
-
-```sh
-SUPERNOVA_SEARCH_PROVIDER=tavily
 SUPERNOVA_TAVILY_API_KEY=tvly-...
 ```
+
+Without it, `buscar` refuses and probes read only the pages they are given. There is no fallback: SearXNG, the self-hosted metasearch engine used before, was removed on 07/12/2026, because the engines it asks from this one IP answered with captchas and refusals (DuckDuckGo, Brave, Wikidata) and only one was left. Watch the credits in Tavily's dashboard.
 
 The search request leaves from Supernova; the Tavily key never goes to the computer.
 

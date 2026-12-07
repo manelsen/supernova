@@ -132,11 +132,11 @@ pub fn a_member_sends_a_web_probe_test() {
     "http://127.0.0.1:" <> int.to_string(port_of(1, fake)),
   )
   envoy.set("SUPERNOVA_COMPUTER_TOKEN", "token-do-computador")
-  envoy.set("SUPERNOVA_SEARXNG_URL", "http://127.0.0.1:1")
+  // No Tavily key: the search answers at once, with no network.
+  envoy.unset("SUPERNOVA_TAVILY_API_KEY")
   use <- exception.defer(fn() {
     envoy.unset("SUPERNOVA_COMPUTER_URL")
     envoy.unset("SUPERNOVA_COMPUTER_TOKEN")
-    envoy.unset("SUPERNOVA_SEARXNG_URL")
   })
   support.with_runtime_root(cfg(), fn(root) {
     let assert Ok(gateway) =
@@ -229,10 +229,10 @@ pub fn a_costly_probe_asks_first_test() {
     "SUPERNOVA_COMPUTER_URL",
     "http://127.0.0.1:" <> int.to_string(port_of(1, fake)),
   )
-  envoy.set("SUPERNOVA_SEARXNG_URL", "http://127.0.0.1:1")
+  // No Tavily key: the search answers at once, with no network.
+  envoy.unset("SUPERNOVA_TAVILY_API_KEY")
   use <- exception.defer(fn() {
     envoy.unset("SUPERNOVA_COMPUTER_URL")
-    envoy.unset("SUPERNOVA_SEARXNG_URL")
     aprovacao_servico.clear()
   })
   support.with_runtime_root(cfg(), fn(root) {

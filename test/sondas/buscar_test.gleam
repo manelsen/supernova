@@ -1,4 +1,5 @@
-//// PRD-S, S-05: `buscar` against fake SearXNG and Tavily. No network.
+//// PRD-S, S-05: `buscar` against a fake Tavily. No network. (SearXNG was
+//// removed on 07/12/2026: the engines it asks blocked it.)
 
 import envoy
 import exception
@@ -9,7 +10,7 @@ import gleam/string
 import gleeunit/should
 import supernova/sondas/buscar
 
-const searxng_answer =
+const answer =
   "{\"results\":[{\"title\":\"Gleam\",\"url\":\"https://gleam.run/\",\"content\":\"Uma linguagem\"},{\"title\":\"Embrulhado\",\"url\":\"http:///go/v1/abc\",\"content\":\"x\"},{\"title\":\"Gleam de novo\",\"url\":\"https://gleam.run/\",\"content\":\"y\"},{\"title\":\"Arquivo\",\"url\":\"file:///etc/passwd\"},{\"title\":\"Repo\",\"url\":\"https://github.com/gleam-lang/gleam\"}]}"
 
 type Sent {
@@ -33,18 +34,14 @@ fn recording(
   #(send, fn() { drain(subject, []) })
 }
 
-pub fn searxng_results_are_cleaned_and_shown_test() {
-  let #(send, sent) = recording(200, searxng_answer)
+pub fn results_are_cleaned_and_shown_test() {
+  let #(send, _) = recording(200, answer)
   let assert Ok(text) =
     buscar.execute_with(
-      buscar.SearXNG("http://searxng:8080/"),
+      buscar.Tavily("k"),
       send,
       "{\"consulta\":\"gleam linguagem\"}",
     )
-  let assert [request] = sent()
-  request.method |> should.equal("get")
-  request.url
-  |> should.equal("http://searxng:8080/search?format=json&q=gleam%20linguagem")
   string.contains(text, "1. Gleam — https://gleam.run/") |> should.be_true
   string.contains(text, "Uma linguagem") |> should.be_true
   string.contains(text, "2. Repo — https://github.com/gleam-lang/gleam")
@@ -92,55 +89,35 @@ pub fn at_most_eight_results_test() {
     }
     <> "]}"
   let #(send, _) = recording(200, many)
-  let assert Ok(found) = buscar.search(buscar.SearXNG("http://s"), send, "q")
+  let assert Ok(found) = buscar.search(buscar.Tavily("k"), send, "q")
   list.length(found) |> should.equal(8)
 }
 
 pub fn failures_test() {
   let #(empty, _) = recording(200, "{\"results\":[]}")
-  buscar.execute_with(
-    buscar.SearXNG("http://s"),
-    empty,
-    "{\"consulta\":\"nada\"}",
-  )
+  buscar.execute_with(buscar.Tavily("k"), empty, "{\"consulta\":\"nada\"}")
   |> should.equal(Ok("Nenhum resultado para \"nada\"."))
   let #(down, _) = recording(503, "")
-  buscar.execute_with(buscar.SearXNG("http://s"), down, "{\"consulta\":\"q\"}")
-  |> should.equal(Error("SearXNG answered HTTP 503"))
+  buscar.execute_with(buscar.Tavily("k"), down, "{\"consulta\":\"q\"}")
+  |> should.equal(Error("Tavily answered HTTP 503"))
   let #(garbled, _) = recording(200, "<html>")
   buscar.execute_with(buscar.Tavily("k"), garbled, "{\"consulta\":\"q\"}")
   |> should.equal(Error("Tavily answered something unreadable"))
   let unreachable = fn(_, _, _, _) { Error("econnrefused") }
-  buscar.execute_with(
-    buscar.SearXNG("http://s"),
-    unreachable,
-    "{\"consulta\":\"q\"}",
-  )
-  |> should.equal(Error("SearXNG unreachable: econnrefused"))
+  buscar.execute_with(buscar.Tavily("k"), unreachable, "{\"consulta\":\"q\"}")
+  |> should.equal(Error("Tavily unreachable: econnrefused"))
   let #(send, _) = recording(200, "{\"results\":[]}")
-  buscar.execute_with(buscar.SearXNG("http://s"), send, "{\"consulta\":\"  \"}")
+  buscar.execute_with(buscar.Tavily("k"), send, "{\"consulta\":\"  \"}")
   |> should.be_error
-  buscar.execute_with(buscar.SearXNG("http://s"), send, "{}") |> should.be_error
+  buscar.execute_with(buscar.Tavily("k"), send, "{}") |> should.be_error
 }
 
-pub fn provider_from_env_test() {
-  use <- exception.defer(fn() {
-    envoy.unset("SUPERNOVA_SEARCH_PROVIDER")
-    envoy.unset("SUPERNOVA_SEARXNG_URL")
-    envoy.unset("SUPERNOVA_TAVILY_API_KEY")
-  })
-  envoy.unset("SUPERNOVA_SEARCH_PROVIDER")
-  envoy.unset("SUPERNOVA_SEARXNG_URL")
-  buscar.from_env() |> should.equal(Ok(buscar.SearXNG("http://searxng:8080")))
-  envoy.set("SUPERNOVA_SEARXNG_URL", "http://outro:9000")
-  buscar.from_env() |> should.equal(Ok(buscar.SearXNG("http://outro:9000")))
-  envoy.set("SUPERNOVA_SEARCH_PROVIDER", "tavily")
+pub fn the_tavily_key_is_all_it_needs_test() {
+  use <- exception.defer(fn() { envoy.unset("SUPERNOVA_TAVILY_API_KEY") })
   envoy.unset("SUPERNOVA_TAVILY_API_KEY")
   buscar.from_env() |> should.be_error
   envoy.set("SUPERNOVA_TAVILY_API_KEY", "tvly-x")
   buscar.from_env() |> should.equal(Ok(buscar.Tavily("tvly-x")))
-  envoy.set("SUPERNOVA_SEARCH_PROVIDER", "google")
-  buscar.from_env() |> should.be_error
 }
 
 fn drain(subject: process.Subject(Sent), acc: List(Sent)) -> List(Sent) {

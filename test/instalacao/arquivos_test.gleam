@@ -36,7 +36,6 @@ fn segredos() -> arquivos.Segredos {
     saida: "s-saida",
     saida_credencial: "s-credencial",
     cofre: "s-cofre",
-    searxng: "s-searxng",
     whatsapp_senha: "s-whatsapp",
     whatsapp_webhook: "s-webhook",
   )
@@ -104,9 +103,7 @@ pub fn the_computer_with_its_places_and_secrets_test() {
   |> list.contains("SUPERNOVA_SAIDA_CREDENCIAL='s-credencial'")
   |> should.be_true
   lines |> list.contains("SUPERNOVA_COFRE_KEY='s-cofre'") |> should.be_true
-  lines
-  |> list.contains("SUPERNOVA_SEARXNG_SECRET='s-searxng'")
-  |> should.be_true
+  list.any(lines, string.contains(_, "SEARXNG")) |> should.be_false
   lines
   |> list.contains(
     "SUPERNOVA_TELA_TEMPORARIA='http://cloudflared-temporario:2000/quicktunnel'",

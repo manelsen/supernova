@@ -504,7 +504,7 @@ pub fn resumo(r: Respostas, maquina: Maquina) -> List(String) {
       ]
       |> list.append([
         "Sondas, as pesquisas e tarefas demoradas: ligadas.",
-        "Busca na web das sondas: SearXNG, nesta máquina.",
+        "Busca na web das sondas: Tavily, com a chave SUPERNOVA_TAVILY_API_KEY no .env.",
       ])
     }
     False -> [

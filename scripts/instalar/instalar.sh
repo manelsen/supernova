@@ -389,7 +389,7 @@ FIREWALL_SCRIPT='#!/bin/sh
 # máquina nem com redes privadas. Instalado por instalar.sh.
 set -e
 regra() { iptables -C "$@" 2>/dev/null || iptables -I "$@"; }
-for ponte in brc+ br-computador; do
+for ponte in brc+; do
   regra INPUT -i "$ponte" -m conntrack --ctstate NEW -j DROP
   for rede in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16; do
     regra DOCKER-USER -i "$ponte" ! -o "$ponte" -d "$rede" \
@@ -417,7 +417,7 @@ FIREWALL_UNIDADE_ARQUIVO=/etc/systemd/system/supernova-firewall.service
 # Verdadeiro se todas as regras já estão na máquina.
 regras_presentes() {
   local ponte rede
-  for ponte in brc+ br-computador; do
+  for ponte in brc+; do
     sudo -n iptables -C INPUT -i "$ponte" -m conntrack --ctstate NEW -j DROP 2>/dev/null || return 1
     for rede in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16; do
       sudo -n iptables -C DOCKER-USER -i "$ponte" ! -o "$ponte" -d "$rede" \

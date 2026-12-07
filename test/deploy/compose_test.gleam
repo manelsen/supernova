@@ -62,15 +62,16 @@ pub fn supernova_is_not_on_the_computers_network_test() {
   strings(supernova, "networks") |> should.equal(["default"])
 }
 
-pub fn only_the_search_engine_goes_out_through_the_old_network_test() {
+pub fn no_search_engine_runs_here_test() {
   // People's computers have networks of their own, made by the dispatcher
-  // (K-04); the fixed network is SearXNG's way out. Nothing else is on it.
+  // (K-04). SearXNG, and the fixed network that was its way out, are gone:
+  // search is Tavily, asked from Supernova (07/12/2026).
+  list.key_find(services(), "searxng") |> should.be_error
   services()
   |> list.filter(fn(service) {
     list.contains(strings(service.1, "networks"), "computador_net")
   })
-  |> list.map(fn(service) { service.0 })
-  |> should.equal(["searxng"])
+  |> should.equal([])
 }
 
 pub fn only_the_proxy_is_on_its_way_out_test() {
