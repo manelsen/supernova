@@ -726,3 +726,16 @@ pub fn the_history_keeps_no_context_block_test() {
   |> list.length
   |> should.equal(2)
 }
+
+pub fn each_turn_ends_with_the_fidelity_check_test() {
+  let block = router.turn_context_block("Agora: sábado, 22:10", "Humor: calma")
+  string.contains(block, "Antes de responder, confira:") |> should.be_true
+  string.contains(block, "chamou a ferramenta para isso neste turno")
+  |> should.be_true
+  string.contains(
+    block,
+    "Não cite combinados, lembranças, horários ou contagens",
+  )
+  |> should.be_true
+  string.ends_with(block, "</contexto do sistema>") |> should.be_true
+}

@@ -3466,8 +3466,20 @@ pub fn turn_context_block(now_line: String, state_block: String) -> String {
   <> now_line
   <> "\n"
   <> string.trim_end(state_block)
+  <> "\n"
+  <> fidelity_check
   <> "\n</contexto do sistema>"
 }
+
+/// A short check at the end of every turn. The same rule in the system
+/// prompt, 25k tokens back, was lost by weaker models; near the end, in a
+/// blind replay of 30 real turns, DeepSeek with it beat itself without it
+/// 17 x 8. It sits after the cached prefix: about 80 tokens a turn.
+const fidelity_check =
+  "Antes de responder, confira:
+- Só afirme o que a pessoa disse ou o que está nesta conversa. O que você supõe, diga como suposição ou pergunte.
+- Só diga que anotou, gravou, leu, abriu ou fez algo se chamou a ferramenta para isso neste turno.
+- Não cite combinados, lembranças, horários ou contagens que você não consegue apontar na conversa."
 
 fn with_turn_context(
   messages: List(provider.ChatMessage),
