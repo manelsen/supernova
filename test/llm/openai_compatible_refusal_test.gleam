@@ -13,6 +13,7 @@ import mist
 import supernova/adapters/channel_common_router as router
 import supernova/core/executor
 import supernova/llm/provider
+import supernova/llm/providers/anthropic_compatible
 import supernova/llm/providers/openai_compatible
 
 fn refusing_server(status: Int, body: String) -> Int {
@@ -68,4 +69,36 @@ pub fn a_busy_provider_is_still_retried_test() {
   let port = refusing_server(503, "{\"error\":{\"type\":\"overloaded\"}}")
   let assert Error(error) = call(port)
   executor.provider_unavailable(error) |> should.be_true
+}
+
+// The same rule on the Anthropic-compatible path, which takes a URL.
+pub fn the_anthropic_path_does_not_charge_a_refusal_test() {
+  let port =
+    refusing_server(
+      401,
+      "{\"type\":\"error\",\"error\":{\"type\":\"authentication_error\"}}",
+    )
+  let assert Error(provider.APIError(status, _)) =
+    anthropic_compatible.chat(
+      [provider.user_message("oi")],
+      provider.ProviderConfig(
+        name: "zen",
+        api_key: Some("chave"),
+        base_url: None,
+        default_model: "modelo",
+        thinking_level: None,
+      ),
+      [],
+      base_url: "http://127.0.0.1:" <> int.to_string(port) <> "/v1/messages",
+      extra_headers: [],
+    )
+  status |> should.equal(401)
+}
+
+// Zhipu and MiniMax have fixed URLs; they read the answer through the same
+// rule: 200 is the body, any other status is a refusal (APIError).
+pub fn an_answer_with_a_status_is_a_refusal_test() {
+  provider.http_outcome(200, "{}") |> should.equal(Ok("{}"))
+  provider.http_outcome(401, "nao")
+  |> should.equal(Error(provider.APIError(401, "API error 401: nao")))
 }

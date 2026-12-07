@@ -100,7 +100,7 @@ fn do_chat(
         Ok(token) -> {
           case do_request(body, token, url) {
             Ok(response_body) -> openai.parse_response(response_body)
-            Error(reason) -> Error(provider.NetworkError(reason: reason))
+            Error(error) -> Error(error)
           }
         }
         Error(reason) ->
@@ -114,7 +114,7 @@ fn do_request(
   body: String,
   token: String,
   url: String,
-) -> Result(String, String) {
+) -> Result(String, provider.LLMError) {
   let assert Ok(req) = request.to(url)
 
   let req =
@@ -126,13 +126,11 @@ fn do_request(
 
   case hackney.send(req) {
     Ok(response) -> {
-      case response.status {
-        200 -> Ok(response.body)
-        status ->
-          Error("API error " <> string.inspect(status) <> ": " <> response.body)
-      }
+      // An answer is a refusal, not a network failure (see http_outcome).
+      provider.http_outcome(response.status, response.body)
     }
-    Error(_) -> Error("Network error connecting to " <> url)
+    Error(_) ->
+      Error(provider.NetworkError(reason: "Network error connecting to " <> url))
   }
 }
 

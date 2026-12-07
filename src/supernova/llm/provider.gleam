@@ -128,6 +128,21 @@ pub type Usage {
 }
 
 /// LLM error types.
+/// What an HTTP answer from a provider means: 200 carries the body; any
+/// other status is a refusal (`APIError`), never a network failure. The
+/// provider answered, so the call was not billed and must not be charged
+/// as unconfirmed usage; 429 and 5xx are still retried.
+pub fn http_outcome(status: Int, body: String) -> Result(String, LLMError) {
+  case status {
+    200 -> Ok(body)
+    _ ->
+      Error(APIError(
+        status: status,
+        message: "API error " <> string.inspect(status) <> ": " <> body,
+      ))
+  }
+}
+
 pub type LLMError {
   /// API returned an error
   APIError(status: Int, message: String)

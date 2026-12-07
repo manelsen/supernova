@@ -20,7 +20,6 @@ import gleam/http
 import gleam/http/request
 import gleam/list
 import gleam/option.{None, Some}
-import gleam/string
 import supernova/llm/provider
 import supernova/llm/providers/anthropic
 
@@ -45,7 +44,7 @@ pub fn chat(
     Some(api_key) -> {
       case do_request(body, api_key, base_url, extra_headers) {
         Ok(response_body) -> anthropic.parse_response(response_body)
-        Error(reason) -> Error(provider.NetworkError(reason: reason))
+        Error(error) -> Error(error)
       }
     }
     None ->
@@ -64,7 +63,7 @@ fn do_request(
   api_key: String,
   base_url: String,
   extra_headers: List(#(String, String)),
-) -> Result(String, String) {
+) -> Result(String, provider.LLMError) {
   let assert Ok(req) = request.to(base_url)
 
   let req =
@@ -80,12 +79,12 @@ fn do_request(
 
   case hackney.send(req) {
     Ok(response) -> {
-      case response.status {
-        200 -> Ok(response.body)
-        status ->
-          Error("API error " <> string.inspect(status) <> ": " <> response.body)
-      }
+      // An answer is a refusal, not a network failure (see http_outcome).
+      provider.http_outcome(response.status, response.body)
     }
-    Error(_) -> Error("Network error connecting to " <> base_url)
+    Error(_) ->
+      Error(provider.NetworkError(
+        reason: "Network error connecting to " <> base_url,
+      ))
   }
 }

@@ -69,7 +69,7 @@ pub fn chat(
     Some(api_key) -> {
       case do_request(body, api_key) {
         Ok(response_body) -> parse_response(response_body)
-        Error(reason) -> Error(provider.NetworkError(reason: reason))
+        Error(error) -> Error(error)
       }
     }
   }
@@ -79,7 +79,10 @@ pub fn chat(
 // HTTP
 // ============================================================================
 
-fn do_request(body: String, api_key: String) -> Result(String, String) {
+fn do_request(
+  body: String,
+  api_key: String,
+) -> Result(String, provider.LLMError) {
   let assert Ok(req) = request.to(api_url)
 
   let req =
@@ -92,15 +95,12 @@ fn do_request(body: String, api_key: String) -> Result(String, String) {
   // Never log request or response bodies: they carry people's conversations.
   case hackney.send(req) {
     Ok(response) -> {
-      case response.status {
-        200 -> Ok(response.body)
-        status ->
-          Error("API error " <> string.inspect(status) <> ": " <> response.body)
-      }
+      // An answer is a refusal, not a network failure (see http_outcome).
+      provider.http_outcome(response.status, response.body)
     }
     Error(err) -> {
       let _ = io.println("[minimax] Hackney error: " <> string.inspect(err))
-      Error("Network error connecting to MiniMax")
+      Error(provider.NetworkError(reason: "Network error connecting to MiniMax"))
     }
   }
 }
