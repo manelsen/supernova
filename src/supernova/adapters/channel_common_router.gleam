@@ -3277,11 +3277,19 @@ fn current_user_message(
         None -> preferences.Normal
       }
       provider.user_message_with_images(
-        text <> "\n\n" <> media_prompts.image_guidance(detail),
+        text <> "\n\n" <> media_prompts.image_guidance(detail, has_words(text)),
         images,
       )
     }
   }
+}
+
+/// True when the message says something besides its media placeholders.
+fn has_words(text: String) -> Bool {
+  ["[imagem]", "[áudio]", "[vídeo]", "[documento]", "[figurinha]"]
+  |> list.fold(text, fn(t, placeholder) { string.replace(t, placeholder, "") })
+  |> string.trim
+  != ""
 }
 
 fn turn_messages(
