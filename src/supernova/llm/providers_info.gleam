@@ -64,6 +64,13 @@ pub fn known_providers() -> List(ProviderInfo) {
       env_var: "OPENCODE_ZEN_API_KEY",
     ),
     ProviderInfo(
+      key: "opencode_go",
+      label: "OpenCode Go",
+      description: "OpenCode subscription for open models (DeepSeek, GLM, Kimi)",
+      default_model: "deepseek-v4.1-flash",
+      env_var: "OPENCODE_GO_API_KEY",
+    ),
+    ProviderInfo(
       key: "zhipu",
       label: "Zhipu",
       description: "GLM chat models",

@@ -95,3 +95,62 @@ pub fn parse_error_response_test() {
   result
   |> should.be_error
 }
+
+pub fn the_usage_with_the_cache_is_read_test() {
+  let assert Ok(response) =
+    openai.parse_response(
+      "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"ok\"}}],"
+      <> "\"usage\":{\"prompt_tokens\":24610,\"completion_tokens\":2,"
+      <> "\"prompt_tokens_details\":{\"cached_tokens\":24576},"
+      <> "\"completion_tokens_details\":{\"reasoning_tokens\":0}}}",
+    )
+  response.usage
+  |> should.equal(
+    Some(provider.Usage(
+      input_tokens: 24_610,
+      cached_tokens: 24_576,
+      output_tokens: 2,
+    )),
+  )
+}
+
+pub fn a_usage_without_cache_details_has_no_cached_tokens_test() {
+  let assert Ok(response) =
+    openai.parse_response(
+      "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"ok\"}}],"
+      <> "\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":7}}",
+    )
+  response.usage
+  |> should.equal(
+    Some(provider.Usage(input_tokens: 100, cached_tokens: 0, output_tokens: 7)),
+  )
+}
+
+pub fn a_response_without_usage_has_none_test() {
+  let assert Ok(response) =
+    openai.parse_response(
+      "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":\"ok\"}}]}",
+    )
+  response.usage |> should.equal(None)
+}
+
+pub fn the_reasoning_level_goes_as_reasoning_effort_test() {
+  let messages = [provider.user_message("oi")]
+  openai.request_body(messages, "deepseek-v4.1-flash", [], Some("low"))
+  |> string.contains("\"reasoning_effort\":\"low\"")
+  |> should.be_true
+  openai.request_body(messages, "deepseek-v4.1-flash", [], None)
+  |> string.contains("reasoning_effort")
+  |> should.be_false
+}
+
+pub fn a_content_in_parts_keeps_the_text_and_the_thinking_test() {
+  let assert Ok(response) =
+    openai.parse_response(
+      "{\"choices\":[{\"message\":{\"role\":\"assistant\",\"content\":["
+      <> "{\"type\":\"thinking\",\"thinking\":[{\"type\":\"text\",\"text\":\"17*23=391.\"}],\"closed\":true},"
+      <> "{\"type\":\"text\",\"text\":\"391\"}]}}]}",
+    )
+  response.content |> should.equal("391")
+  response.reasoning_content |> should.equal(Some("17*23=391."))
+}
