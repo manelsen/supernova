@@ -192,3 +192,12 @@ pub fn the_dispatcher_takes_the_places_and_the_temporary_tunnel_test() {
   list.contains(names, yay.NodeStr("DESPACHANTE_TELA_TEMPORARIA"))
   |> should.be_true
 }
+
+/// The compose passes only the keys it lists: a provider whose key is not
+/// there cannot be chosen in production.
+pub fn supernova_gets_the_opencode_go_key_test() {
+  let assert Ok(supernova) = list.key_find(services(), "supernova")
+  strings(supernova, "environment")
+  |> list.contains("SUPERNOVA_PROVIDER_OPENCODE_GO_API_KEY")
+  |> should.be_true
+}
