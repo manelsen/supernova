@@ -99,6 +99,10 @@ pub fn an_image_reaches_the_model_once_test() {
     prompt_texts()
     |> list.any(fn(p) { string.contains(p, "faça a audiodescrição") })
     |> should.be_true()
+    // ...and, since she wrote something with it, the answer to what she wrote.
+    prompt_texts()
+    |> list.any(fn(p) { string.contains(p, "responda ao que ela escreveu") })
+    |> should.be_true()
     // The file was read once and is gone.
     inbound_media.take_data_url(root, id) |> should.be_error
 

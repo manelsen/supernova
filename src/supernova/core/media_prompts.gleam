@@ -55,8 +55,10 @@ pub fn detail_suffix(detail: Detail) -> String {
 /// Sent to the agent's model with an image the person sent (PRD-A, A-08):
 /// Amélie's audio description rules, for when the person asked nothing
 /// else about it. Only in the turn; the history keeps `[imagem]` and the
-/// agent's answer.
-pub fn image_guidance(detail: Detail) -> String {
+/// agent's answer. When the person wrote something with the image, the
+/// rules end by asking for an answer to it: read literally, "describe it
+/// unless she asked something else" made a model drop the caption.
+pub fn image_guidance(detail: Detail, with_text: Bool) -> String {
   "[Instrução para esta mensagem: a pessoa mandou imagem. Se ela não pediu outra coisa sobre a imagem, faça a audiodescrição em "
   <> language
   <> ". REGRAS:"
@@ -67,6 +69,11 @@ pub fn image_guidance(detail: Detail) -> String {
   <> "\n- Seja objetiva: descreva apenas o que é visível, sem interpretar intenções ou estados mentais. Não censure conteúdo."
   <> "\n- Use tempo presente e voz ativa; sem tabelas nem decorações (a resposta pode ser ouvida por leitor de tela)."
   <> detail_suffix(detail)
+  <> case with_text {
+    True ->
+      "\n- Ela escreveu junto com a imagem: depois da audiodescrição, responda ao que ela escreveu, como faria numa mensagem só de texto."
+    False -> ""
+  }
   <> "\nSe ela perguntou algo sobre a imagem, responda à pergunta.]"
 }
 
