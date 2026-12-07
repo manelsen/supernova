@@ -4,6 +4,7 @@
 //// silence.
 
 import gemini_fake
+import gleam/dict
 import gleam/erlang/process
 import gleam/list
 import gleam/option.{None, Some}
@@ -339,3 +340,46 @@ pub fn the_boot_wires_the_voice_test() {
 
 @external(erlang, "supernova_inbound_media_ffi", "write")
 fn write(path: String, bytes: BitArray) -> Result(Nil, String)
+
+// The reader is charged at its own model's price, from the pricing table;
+// the flash-lite price is only the fallback for a model the table lacks.
+pub fn the_reader_is_charged_at_its_models_price_test() {
+  let base = config.default_config()
+  let hydrogen =
+    config.Config(
+      ..base,
+      media: config.MediaConfig(..base.media, reader_model: "gemini-4-hydrogen"),
+      pricing: config.PricingConfig(
+        ..base.pricing,
+        models: dict.from_list([
+          #(
+            "gemini-4-hydrogen",
+            config.PricingEntry(
+              input_per_mtok: 1.5,
+              output_per_mtok: 7.5,
+              cached_input_per_mtok: None,
+            ),
+          ),
+        ]),
+      ),
+    )
+  media_boot.reader_price(hydrogen) |> should.equal(#(1.5, 7.5))
+  media_boot.reader_price(base)
+  |> should.equal(#(
+    media_boot.input_usd_per_million,
+    media_boot.output_usd_per_million,
+  ))
+}
+
+pub fn the_reader_reads_its_thinking_level_from_the_yaml_test() {
+  let assert Ok(cfg) =
+    config.parse_yaml(
+      "
+media:
+  reader_model: gemini-4-hydrogen
+  thinking_level: Low
+",
+    )
+  cfg.media.thinking_level |> should.equal(Some("low"))
+  config.default_config().media.thinking_level |> should.equal(None)
+}

@@ -19,6 +19,7 @@ import gleam/erlang/process
 import gleam/int
 import gleam/json
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 
@@ -28,7 +29,7 @@ pub const google = "https://generativelanguage.googleapis.com"
 pub const inline_limit = 20_000_000
 
 pub type Client {
-  Client(api_key: String, base: String)
+  Client(api_key: String, base: String, thinking_level: Option(String))
 }
 
 pub type Usage {
@@ -232,25 +233,7 @@ fn generate_parts(
   instruction: String,
   media: List(json.Json),
 ) -> Result(Reply, String) {
-  let body =
-    json.object([
-      #(
-        "system_instruction",
-        json.object([
-          #("parts", json.preprocessed_array([text_part(instruction)])),
-        ]),
-      ),
-      #(
-        "contents",
-        json.preprocessed_array([
-          json.object([
-            #("role", json.string("user")),
-            #("parts", json.preprocessed_array(media)),
-          ]),
-        ]),
-      ),
-    ])
-    |> json.to_string
+  let body = request_body(instruction, media, client.thinking_level)
   let url = client.base <> "/v1beta/models/" <> model <> ":generateContent"
   use answer <- result.try(call(client, Post, url, bit_array.from_string(body)))
   parse_reply(answer)
@@ -417,4 +400,46 @@ fn api_error(status: Int, answer: BitArray) -> String {
     |> result.map(fn(message) { ": " <> string.slice(message, 0, 200) })
     |> result.unwrap("")
   "Gemini answered " <> int.to_string(status) <> message
+}
+
+/// The body of a reading: the instruction, the media and, when there is one,
+/// the reasoning level as generationConfig.thinkingConfig.thinkingLevel.
+pub fn request_body(
+  instruction: String,
+  media: List(json.Json),
+  thinking_level: Option(String),
+) -> String {
+  let fields = [
+    #(
+      "system_instruction",
+      json.object([
+        #("parts", json.preprocessed_array([text_part(instruction)])),
+      ]),
+    ),
+    #(
+      "contents",
+      json.preprocessed_array([
+        json.object([
+          #("role", json.string("user")),
+          #("parts", json.preprocessed_array(media)),
+        ]),
+      ]),
+    ),
+  ]
+  let fields = case thinking_level {
+    Some(level) -> [
+      #(
+        "generationConfig",
+        json.object([
+          #(
+            "thinkingConfig",
+            json.object([#("thinkingLevel", json.string(level))]),
+          ),
+        ]),
+      ),
+      ..fields
+    ]
+    None -> fields
+  }
+  json.object(fields) |> json.to_string
 }

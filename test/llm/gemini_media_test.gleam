@@ -4,6 +4,7 @@
 import gemini_fake
 import gleam/erlang/process
 import gleam/list
+import gleam/option
 import gleam/string
 import gleeunit/should
 import supernova/llm/gemini_media
@@ -24,7 +25,11 @@ pub fn a_small_medium_goes_inline_in_one_call_test() {
   let assert Ok(_) = write(file, <<"RIFF":utf8, 0, 0, 0, 0, "WAVE":utf8>>)
   let assert Ok(reply) =
     gemini_media.read(
-      gemini_media.Client(api_key: "chave", base: base),
+      gemini_media.Client(
+        api_key: "chave",
+        base: base,
+        thinking_level: option.None,
+      ),
       "gemini-3.5-flash-lite",
       "Transcreva este áudio.",
       file,
@@ -58,7 +63,11 @@ pub fn a_large_medium_goes_up_in_parts_and_is_deleted_test() {
   let assert Ok(_) = write(file, <<0:size(160_000_008)>>)
   let assert Ok(reply) =
     gemini_media.read(
-      gemini_media.Client(api_key: "chave", base: base),
+      gemini_media.Client(
+        api_key: "chave",
+        base: base,
+        thinking_level: option.None,
+      ),
       "gemini-3.5-flash-lite",
       "Transcreva.",
       file,
@@ -100,7 +109,11 @@ pub fn the_api_error_message_is_kept_test() {
   let file = dir <> "/x.ogg"
   let assert Ok(_) = write(file, <<"x":utf8>>)
   gemini_media.read(
-    gemini_media.Client(api_key: "chave", base: base),
+    gemini_media.Client(
+      api_key: "chave",
+      base: base,
+      thinking_level: option.None,
+    ),
     "gemini-3.5-flash-lite",
     "Leia.",
     file,
@@ -120,7 +133,11 @@ pub fn an_unreachable_api_is_an_error_test() {
   let file = dir <> "/v.mp4"
   let assert Ok(_) = write(file, <<0:size(160_000_008)>>)
   gemini_media.read(
-    gemini_media.Client(api_key: "chave", base: "http://127.0.0.1:1"),
+    gemini_media.Client(
+      api_key: "chave",
+      base: "http://127.0.0.1:1",
+      thinking_level: option.None,
+    ),
     "m",
     "x",
     file,
@@ -155,7 +172,11 @@ pub fn frames_are_read_in_one_call_test() {
   let assert Ok(_) = write(dir <> "/q1.png", <<4, 5, 6>>)
   let assert Ok(reply) =
     gemini_media.read_frames(
-      gemini_media.Client(api_key: "chave", base: base),
+      gemini_media.Client(
+        api_key: "chave",
+        base: base,
+        thinking_level: option.None,
+      ),
       "gemini-3.5-flash-lite",
       "Faça a audiodescrição deste sticker animado.",
       [dir <> "/q0.png", dir <> "/q1.png"],
@@ -176,7 +197,11 @@ pub fn speech_comes_back_as_wav_test() {
   let base = gemini_fake.start(requests)
   let assert Ok(#(wav, usage)) =
     gemini_media.speak(
-      gemini_media.Client(api_key: "chave", base: base),
+      gemini_media.Client(
+        api_key: "chave",
+        base: base,
+        thinking_level: option.None,
+      ),
       "gemini-3.8-flash-lite-tts",
       "Kore",
       "Olá!",
@@ -188,4 +213,13 @@ pub fn speech_comes_back_as_wav_test() {
   string.contains(sent, "\"voiceName\":\"Kore\"") |> should.be_true()
   string.contains(sent, "\"responseModalities\":[\"AUDIO\"]")
   |> should.be_true()
+}
+
+pub fn the_reading_carries_the_thinking_level_test() {
+  gemini_media.request_body("Transcreva.", [], option.Some("low"))
+  |> string.contains("\"thinkingConfig\":{\"thinkingLevel\":\"low\"}")
+  |> should.be_true
+  gemini_media.request_body("Transcreva.", [], option.None)
+  |> string.contains("thinkingConfig")
+  |> should.be_false
 }

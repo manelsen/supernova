@@ -138,6 +138,9 @@ pub type MediaConfig {
     video: Bool,
     document: Bool,
     api_key: Option(String),
+    /// The reader's reasoning level, sent to Gemini as thinkingLevel; none
+    /// leaves the model's own default.
+    thinking_level: Option(String),
   )
 }
 
@@ -151,6 +154,7 @@ pub fn default_media_config() -> MediaConfig {
     video: True,
     document: True,
     api_key: None,
+    thinking_level: None,
   )
 }
 
@@ -173,6 +177,14 @@ fn decode_media(root: yay.Node) -> MediaConfig {
         audio: mode("audio", default.audio),
         video: mode("video", default.video),
         document: mode("document", default.document),
+        thinking_level: get_optional_string(node, "thinking_level")
+          |> option.map(fn(level) { string.lowercase(string.trim(level)) })
+          |> option.then(fn(level) {
+            case level {
+              "" -> None
+              _ -> Some(level)
+            }
+          }),
       )
     }
     Error(_) -> default

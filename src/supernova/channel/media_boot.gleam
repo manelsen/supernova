@@ -2,6 +2,7 @@
 //// ledger admits and charges. Without the key, or without a ledger, there
 //// is no paid reading (media become notes).
 
+import gleam/dict
 import gleam/int
 import gleam/option.{type Option, None, Some}
 import gleam/result
@@ -26,8 +27,14 @@ pub fn settings(
   case cfg.media.api_key {
     None -> None
     Some(key) -> {
-      let client = gemini_media.Client(api_key: key, base: base)
+      let client =
+        gemini_media.Client(
+          api_key: key,
+          base: base,
+          thinking_level: cfg.media.thinking_level,
+        )
       let model = cfg.media.reader_model
+      let price = reader_price(cfg)
       Some(media_reading.Settings(
         data_dir: cfg.data_dir,
         reader: fn(path, mime, size, instruction) {
@@ -48,6 +55,7 @@ pub fn settings(
               admit(
                 ledger,
                 model,
+                price,
                 principal,
                 cfg.instance_budget.daily_usd,
                 estimate_tokens,
@@ -73,13 +81,22 @@ pub fn settings(
   }
 }
 
-fn cost(input: Int, output: Int) -> Float {
+fn cost(price: #(Float, Float), input: Int, output: Int) -> Float {
   int.to_float(input)
-  *. input_usd_per_million
+  *. price.0
   /. 1_000_000.0
   +. int.to_float(output)
-  *. output_usd_per_million
+  *. price.1
   /. 1_000_000.0
+}
+
+/// What the reader's model costs per million tokens, input and output: its
+/// line in the pricing table, or the flash-lite price when it has none.
+pub fn reader_price(cfg: config.Config) -> #(Float, Float) {
+  case dict.get(cfg.pricing.models, cfg.media.reader_model) {
+    Ok(entry) -> #(entry.input_per_mtok, entry.output_per_mtok)
+    Error(_) -> #(input_usd_per_million, output_usd_per_million)
+  }
 }
 
 /// Admit a reading against the day's cap; the result records what it cost,
@@ -87,6 +104,7 @@ fn cost(input: Int, output: Int) -> Float {
 pub fn admit(
   ledger: ledger_actor.ResourceLedger,
   model: String,
+  price: #(Float, Float),
   principal: String,
   cap_usd: Float,
   estimate_tokens: Int,
@@ -97,7 +115,7 @@ pub fn admit(
       ledger,
       call_id,
       cap_usd,
-      cost(estimate_tokens, 0),
+      cost(price, estimate_tokens, 0),
     )
   {
     Error(_) -> Error(Nil)
@@ -114,7 +132,7 @@ pub fn admit(
                 model,
                 input,
                 output,
-                cost(input, output),
+                cost(price, input, output),
                 call_id,
               )
             Nil
@@ -162,7 +180,8 @@ pub fn voice_settings(
   case cfg.media.api_key {
     None -> None
     Some(key) -> {
-      let client = gemini_media.Client(api_key: key, base: base)
+      let client =
+        gemini_media.Client(api_key: key, base: base, thinking_level: None)
       let model = cfg.media.speech_model
       let price = fn() { speech_usd_per_million(now()) }
       let cost = fn(input: Int, output: Int) {
