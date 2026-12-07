@@ -11,6 +11,7 @@ import supernova/harness/scenario
 import supernova/harness/transcript
 import supernova/llm/client
 import supernova/llm/provider
+import supernova/self/reflection
 import test_workspace
 
 const start = 1_700_000_000_000
@@ -54,6 +55,7 @@ fn input(_root: String, data_dir: String) -> engine.Input {
     instance_daily_usd: 5.0,
     member_daily_usd: 1.0,
     every_turns: 1,
+    agent_price: None,
   )
 }
 
@@ -284,4 +286,29 @@ pub fn approval_scenario_yes_and_no_test() {
     string.contains(listing, "exemplo.com") |> should.be_true()
     string.contains(listing, "outro.example.org") |> should.be_false()
   })
+}
+
+pub fn the_run_waits_for_a_reflection_still_running_test() {
+  let data_dir = "/tmp/harness-reflection-wait"
+  let principal = "sim:rafa"
+  let taken = process.new_subject()
+  let holder =
+    process.spawn_unlinked(fn() {
+      // The holder owns the subject it is told to release on.
+      let release = process.new_subject()
+      process.send(taken, #(
+        reflection.acquire_lock(data_dir, principal),
+        release,
+      ))
+      let assert Ok(Nil) = process.receive(release, 5000)
+      reflection.release_lock(data_dir, principal)
+      process.send(taken, #(True, release))
+    })
+  let assert Ok(#(True, release)) = process.receive(taken, 5000)
+  // Still reflecting: the wait gives up at its timeout.
+  engine.await_reflections(data_dir, [principal], 0) |> should.be_error
+  process.send(release, Nil)
+  let assert Ok(#(True, _)) = process.receive(taken, 5000)
+  engine.await_reflections(data_dir, [principal], 0) |> should.be_ok
+  process.kill(holder)
 }

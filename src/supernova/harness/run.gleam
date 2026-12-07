@@ -175,7 +175,7 @@ fn agent_config(
       }
   }
   Ok(provider.ProviderConfig(
-    thinking_level: None,
+    thinking_level: harness.agent_thinking_level,
     name: agent_config_module.provider_runtime_name(provider_type),
     api_key: api_key,
     base_url: None,
@@ -394,6 +394,7 @@ fn run_scenario(
               instance_daily_usd: harness.instance_daily_usd,
               member_daily_usd: harness.member_daily_usd,
               every_turns: harness.every_turns,
+              agent_price: harness.agent_price,
             ),
             loaded,
           ))

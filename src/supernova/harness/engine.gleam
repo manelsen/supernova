@@ -5,9 +5,10 @@ import envoy
 import gleam/dict
 import gleam/dynamic/decode
 import gleam/int
+import gleam/io
 import gleam/json
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 import supernova
@@ -49,6 +50,9 @@ pub type Input {
     instance_daily_usd: Float,
     member_daily_usd: Float,
     every_turns: Int,
+    /// The agent's price per million tokens (input, output); None uses the
+    /// default price.
+    agent_price: Option(#(Float, Float)),
   )
 }
 
@@ -101,6 +105,21 @@ pub fn run(input: Input, loaded: scenario.Loaded) -> Result(Output, String) {
       tasks_seen: [],
     )
   let played = play(input, loaded, port, token, initial)
+  // A reflection runs after the turn's reply, so the scenario can end while
+  // one is still calling the model. Shutting down under it took the whole
+  // run down; wait for it first.
+  let principals =
+    list.map(loaded.scenario.personas, fn(persona) { "sim:" <> persona.user_id })
+  case
+    await_reflections(
+      input.data_dir,
+      principals,
+      input.turn_timeout_seconds * 1000,
+    )
+  {
+    Ok(Nil) -> Nil
+    Error(reason) -> io.println("harness: " <> reason)
+  }
   clock.stop(clock)
   supernova.shutdown(runtime)
   use state <- result.try(played)
@@ -156,7 +175,7 @@ fn build_config(
   let base = config.default_config()
   let agent_record =
     config.ProviderConfig(
-      thinking_level: None,
+      thinking_level: input.agent.thinking_level,
       provider: provider_type,
       api_key: input.agent.api_key,
       base_url: input.agent.base_url,
@@ -198,6 +217,7 @@ fn build_config(
         ..base.instance_budget,
         daily_usd: input.instance_daily_usd,
       ),
+      pricing: agent_pricing(base.pricing, input.agent_price),
       conversation: config.ConversationConfig(
         ..base.conversation,
         recall: scenario_recall(
@@ -794,3 +814,50 @@ fn file_exists(path: String) -> Result(Bool, String)
 
 @external(erlang, "supernova_harness_ffi", "dir_exists")
 fn dir_exists(path: String) -> Bool
+
+/// The run's prices: the agent's model at its own price, when given.
+pub fn agent_pricing(
+  base: config.PricingConfig,
+  price: Option(#(Float, Float)),
+) -> config.PricingConfig {
+  case price {
+    None -> base
+    Some(#(input, output)) ->
+      config.PricingConfig(
+        ..base,
+        default: config.PricingEntry(
+          input_per_mtok: input,
+          output_per_mtok: output,
+          cached_input_per_mtok: None,
+        ),
+      )
+  }
+}
+
+/// Wait until no persona's agent is reflecting: each reflection lock can be
+/// taken (and is given back at once). Gives up after `budget_ms`.
+pub fn await_reflections(
+  data_dir: String,
+  principals: List(String),
+  budget_ms: Int,
+) -> Result(Nil, String) {
+  let busy =
+    list.filter(principals, fn(principal) {
+      case reflection.acquire_lock(data_dir, principal) {
+        True -> {
+          reflection.release_lock(data_dir, principal)
+          False
+        }
+        False -> True
+      }
+    })
+  case busy, budget_ms <= 0 {
+    [], _ -> Ok(Nil)
+    _, True ->
+      Error("reflection still running at shutdown: " <> string.join(busy, ", "))
+    _, False -> {
+      sleeper(100)
+      await_reflections(data_dir, busy, budget_ms - 100)
+    }
+  }
+}
