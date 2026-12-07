@@ -24,6 +24,7 @@ import supernova/llm/providers/minimax
 import supernova/llm/providers/ollama
 import supernova/llm/providers/openai
 import supernova/llm/providers/openai_compatible
+import supernova/llm/providers/opencode_go
 import supernova/llm/providers/opencode_zen
 import supernova/llm/providers/openrouter
 import supernova/llm/providers/zhipu
@@ -84,6 +85,7 @@ pub fn chat(
     "openai" -> openai.chat(messages, config, tools)
     "anthropic" -> anthropic.chat(messages, config, tools)
     "opencode_zen" -> opencode_zen.chat(messages, config, tools)
+    "opencode_go" -> opencode_go.chat(messages, config, tools)
     "openrouter" -> openrouter.chat(messages, config, tools)
     "zhipu" -> zhipu.chat(messages, config, tools)
     "zhipu_coding" -> zhipu.chat_coding(messages, config, tools)
