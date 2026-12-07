@@ -54,7 +54,7 @@ pub fn chat(
     Some(api_key), Ok(Nil) -> {
       case do_request(body, api_key, base_url, extra_headers) {
         Ok(response_body) -> openai.parse_response(response_body)
-        Error(reason) -> Error(provider.NetworkError(reason: reason))
+        Error(error) -> Error(error)
       }
     }
     None, _ ->
@@ -100,7 +100,7 @@ fn do_request(
   api_key: String,
   base_url: String,
   extra_headers: List(#(String, String)),
-) -> Result(String, String) {
+) -> Result(String, provider.LLMError) {
   let assert Ok(req) = request.to(base_url)
 
   let req =
@@ -124,13 +124,24 @@ fn do_request(
             <> " "
             <> error_summary(response.body),
           )
-          Error("API error " <> string.inspect(status) <> ": " <> response.body)
+          // The provider answered: a refusal, not a network failure. It was
+          // not billed, so it is not charged as unconfirmed usage; 429 and
+          // 5xx are still retried (retry.is_retryable).
+          Error(provider.APIError(
+            status: status,
+            message: "API error "
+              <> string.inspect(status)
+              <> ": "
+              <> response.body,
+          ))
         }
       }
     }
     Error(error) -> {
       io.println("LLM provider error: transport " <> string.inspect(error))
-      Error("Network error connecting to " <> base_url)
+      Error(provider.NetworkError(
+        reason: "Network error connecting to " <> base_url,
+      ))
     }
   }
 }
