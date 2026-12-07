@@ -1,3 +1,4 @@
+import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
@@ -46,4 +47,36 @@ providers:
   config.provider_runtime_name(go.provider) |> should.equal("opencode_go")
   config.provider_env_key("opencode_go")
   |> should.equal("SUPERNOVA_PROVIDER_OPENCODE_GO_API_KEY")
+}
+
+pub fn the_go_endpoint_is_the_documented_one_test() {
+  opencode_go.default_url
+  |> should.equal("https://opencode.ai/inference/go/openai/v1/chat/completions")
+}
+
+pub fn each_agent_has_a_stable_session_and_the_client_names_itself_test() {
+  let selene = [
+    provider.system_message("Você é a Selene."),
+    provider.user_message("oi"),
+  ]
+  let later = [
+    provider.system_message("Você é a Selene."),
+    provider.user_message("oi"),
+    provider.assistant_message("olá"),
+    provider.user_message("tudo bem?"),
+  ]
+  let lua = [
+    provider.system_message("Você é a Lua."),
+    provider.user_message("oi"),
+  ]
+  let session = fn(messages) {
+    let assert Ok(id) =
+      opencode_go.headers(messages)
+      |> list.key_find("x-opencode-session")
+    id
+  }
+  session(selene) |> should.equal(session(later))
+  session(selene) |> should.not_equal(session(lua))
+  list.key_find(opencode_go.headers(selene), "user-agent")
+  |> should.equal(Ok("supernova/1.0"))
 }
