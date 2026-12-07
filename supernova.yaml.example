@@ -150,7 +150,7 @@ whatsapp:
 # agent's own model. Without the key, media become notes the agent answers.
 # media:
 #   reader_model: gemini-3.5-flash-lite
-#   thinking_level: low          # opcional: o nível de raciocínio do leitor (Gemini 4)
+#   thinking_level: low          # optional: the reader's reasoning level (Gemini 4)
 #   # /voz answers (Gemini TTS): one of the 30 prebuilt voices.
 #   speech_model: gemini-3.8-flash-lite-tts
 #   voice: Sulafat
