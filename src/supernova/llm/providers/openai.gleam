@@ -36,7 +36,8 @@ pub fn chat(
   config: provider.ProviderConfig,
   tools: List(provider.ToolDefinition),
 ) -> Result(provider.ChatResponse, provider.LLMError) {
-  let body = build_request_body(messages, config.default_model, tools)
+  let body =
+    request_body(messages, config.default_model, tools, config.thinking_level)
 
   case config.api_key {
     Some(api_key) -> {
@@ -58,6 +59,17 @@ pub fn build_request_body(
   model: String,
   tools: List(provider.ToolDefinition),
 ) -> String {
+  request_body(messages, model, tools, None)
+}
+
+/// The request body with the reasoning level, sent as `reasoning_effort`
+/// (OpenAI, Mistral and OpenCode Go read it) when there is one.
+pub fn request_body(
+  messages: List(provider.ChatMessage),
+  model: String,
+  tools: List(provider.ToolDefinition),
+  thinking_level: Option(String),
+) -> String {
   let messages_json = json.array(messages, fn(m) { encode_message(m) })
 
   let base_fields = [
@@ -71,6 +83,11 @@ pub fn build_request_body(
       list.append(base_fields, [
         #("tools", json.array(tools, fn(t) { encode_tool(t) })),
       ])
+  }
+  let fields = case thinking_level {
+    Some(level) ->
+      list.append(fields, [#("reasoning_effort", json.string(level))])
+    None -> fields
   }
 
   json.object(fields)
@@ -255,11 +272,38 @@ fn message_decoder() -> decode.Decoder(provider.ChatResponse) {
   use role <- decode.field("role", decode.string)
   // Each field may be missing or explicitly null: Mistral sends
   // "tool_calls": null on a plain answer, which failed every agent turn.
+  // The content is a string, or, with reasoning on Mistral, a list of
+  // parts: the text, and the thinking apart.
   use content <- decode.optional_field(
     "content",
     None,
-    decode.optional(decode.string),
+    decode.optional(
+      decode.one_of(decode.string |> decode.map(fn(text) { #(text, []) }), [
+        decode.list(content_part_decoder())
+        |> decode.map(fn(parts) {
+          #(
+            list.filter_map(parts, fn(p) {
+              case p {
+                TextPart(text) -> Ok(text)
+                ThinkingPart(_) -> Error(Nil)
+              }
+            })
+              |> string.join(""),
+            list.filter_map(parts, fn(p) {
+              case p {
+                ThinkingPart(text) -> Ok(text)
+                TextPart(_) -> Error(Nil)
+              }
+            }),
+          )
+        }),
+      ]),
+    ),
   )
+  let #(content, thinking) = case content {
+    Some(#(text, thinking)) -> #(Some(text), thinking)
+    None -> #(None, [])
+  }
   use tool_calls <- decode.optional_field(
     "tool_calls",
     None,
@@ -275,9 +319,42 @@ fn message_decoder() -> decode.Decoder(provider.ChatResponse) {
     role: role,
     content: option.unwrap(content, ""),
     tool_calls: tool_calls,
-    reasoning_content: reasoning_content,
+    reasoning_content: case reasoning_content, thinking {
+      None, [_, ..] -> Some(string.join(thinking, "\n"))
+      _, _ -> reasoning_content
+    },
     usage: None,
   ))
+}
+
+type ContentPart {
+  TextPart(text: String)
+  ThinkingPart(text: String)
+}
+
+/// One part of a content list. A part of another type keeps no text.
+fn content_part_decoder() -> decode.Decoder(ContentPart) {
+  use kind <- decode.optional_field("type", "", decode.string)
+  case kind {
+    "thinking" -> {
+      use inner <- decode.optional_field(
+        "thinking",
+        [],
+        decode.one_of(decode.string |> decode.map(fn(t) { [t] }), [
+          decode.list({
+            use text <- decode.optional_field("text", "", decode.string)
+            decode.success(text)
+          }),
+        ]),
+      )
+      decode.success(ThinkingPart(string.join(inner, "")))
+    }
+    "text" -> {
+      use text <- decode.optional_field("text", "", decode.string)
+      decode.success(TextPart(text))
+    }
+    _ -> decode.success(TextPart(""))
+  }
 }
 
 /// Decode a tool call from the response.

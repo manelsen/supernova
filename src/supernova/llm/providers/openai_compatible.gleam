@@ -41,7 +41,13 @@ pub fn chat(
   base_url base_url: String,
   extra_headers extra_headers: List(#(String, String)),
 ) -> Result(provider.ChatResponse, provider.LLMError) {
-  let body = openai.build_request_body(messages, config.default_model, tools)
+  let body =
+    openai.request_body(
+      messages,
+      config.default_model,
+      tools,
+      config.thinking_level,
+    )
 
   case config.api_key, secure_endpoint(config.name, base_url) {
     Some(_), Error(reason) -> Error(provider.ConfigError(reason: reason))
