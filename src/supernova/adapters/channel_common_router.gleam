@@ -3832,6 +3832,21 @@ pub fn incident_text(error: executor.ExecutorError) -> String {
           <> ")"
         _ -> "não consegui falar com o provedor do modelo (falha de rede)"
       }
+    // The OpenAI-compatible path keeps the body after "API error N: "; only
+    // its error type is told, never the free text.
+    executor.LLMError(provider.APIError(status, "API error " <> rest)) ->
+      case string.split_once(rest, ": ") {
+        Ok(#(_, body)) ->
+          "o provedor do modelo recusou o pedido (status "
+          <> int.to_string(status)
+          <> ", "
+          <> openai_compatible.error_summary(body)
+          <> ")"
+        Error(_) ->
+          "o provedor do modelo respondeu com erro (status "
+          <> int.to_string(status)
+          <> ")"
+      }
     executor.LLMError(provider.APIError(status, _)) ->
       "o provedor do modelo respondeu com erro (status "
       <> int.to_string(status)
