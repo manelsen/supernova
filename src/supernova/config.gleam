@@ -35,6 +35,8 @@ pub type Provider {
   OpenCodeZen
   /// OpenCode Go: the subscription for open models (OpenAI-compatible)
   OpenCodeGo
+  /// SubQ: the Savant models through their OpenAI-compatible chat endpoint
+  SubQ
   /// Zhipu general chat endpoint
   Zhipu
   /// Zhipu coding endpoint
@@ -791,6 +793,7 @@ fn parse_provider(s: String) -> Result(Provider, ConfigError) {
     "openrouter" -> Ok(OpenRouter)
     "opencode_zen" -> Ok(OpenCodeZen)
     "opencode_go" -> Ok(OpenCodeGo)
+    "subq" -> Ok(SubQ)
     "zhipu" -> Ok(Zhipu)
     "zhipu_coding" -> Ok(ZhipuCoding)
     "minimax" -> Ok(Minimax)
@@ -804,7 +807,7 @@ fn parse_provider(s: String) -> Result(Provider, ConfigError) {
       Error(InvalidField(
         "provider",
         s,
-        "must be openai, anthropic, openrouter, opencode_zen, opencode_go, zhipu, zhipu_coding, minimax, ollama, zai, zai_coding, mistral, or gemini",
+        "must be openai, anthropic, openrouter, opencode_zen, opencode_go, subq, zhipu, zhipu_coding, minimax, ollama, zai, zai_coding, mistral, or gemini",
       ))
   }
 }
@@ -2204,6 +2207,7 @@ pub fn provider_requires_api_key(provider: Provider) -> Bool {
     OpenRouter -> True
     OpenCodeZen -> True
     OpenCodeGo -> True
+    SubQ -> True
     Zhipu -> True
     ZhipuCoding -> True
     Minimax -> True
@@ -2224,6 +2228,7 @@ pub fn provider_runtime_name(provider: Provider) -> String {
     OpenRouter -> "openrouter"
     OpenCodeZen -> "opencode_zen"
     OpenCodeGo -> "opencode_go"
+    SubQ -> "subq"
     Zhipu -> "zhipu"
     ZhipuCoding -> "zhipu_coding"
     Minimax -> "minimax"
@@ -2244,6 +2249,7 @@ pub fn provider_default_model(provider: Provider) -> String {
     OpenRouter -> "openrouter/free"
     OpenCodeZen -> "claude-sonnet-4-6"
     OpenCodeGo -> "deepseek-v4.1-flash"
+    SubQ -> "subq-savant-1.4"
     Zhipu -> "glm-5"
     ZhipuCoding -> "glm-5.1"
     Minimax -> "MiniMax-M2.7"
