@@ -28,6 +28,7 @@ These rules apply to every contributor, human or automated (executor agents, Cod
 - PRDs live in `docs/prd/` and their execution reports in `docs/relatorios/`. Open work, with the maintainer's decisions and priorities, is in `docs/PENDENCIAS.md`. Its section 0 is the single ordered roadmap: a new PRD enters there when it is proposed. Keep it current: mark an item done when its PR merges.
 - Pull before committing on a shared branch: executor agents and CodeRabbit Autofix may both commit to the same PR branch.
 - **Never merge, tag, publish a release or push images.** The maintainer does that after review.
+- **Keep the architecture documents current.** A PR that creates a directory under `src/supernova/`, a service in `docker-compose.yml` or an LLM provider updates `docs/architecture/` and the Key Directories table below in the same PR.
 - **"shipa"** is the maintainer's one-word go for the whole delivery: branch from the up-to-date default branch, one atomic commit per story (with the failing test run in the message where TDD applies), run the full gates, push, and open a PR (with `Closes #<n>` when there is an issue). Never merge: the maintainer merges after review.
 
 ### Kernel invariants
@@ -101,7 +102,18 @@ Each core component follows a three-layer architecture:
 | `src/supernova/core/` | Kernel primitives (scheduler, budget, workspace, audit) |
 | `src/supernova/llm/` | LLM provider clients and dispatch |
 | `src/supernova/channel/` | Port contract definitions |
-| `src/supernova/tools/` | Tool implementations (shell, filesystem) |
+| `src/supernova/tools/` | Tool implementations (shell, filesystem, web, computer, memory) |
+| `src/supernova/self/` | Each agent's private self (birth, core, reflection, drift, forgetting) |
+| `src/supernova/memory/` | The memory gate and `lembrar` |
+| `src/supernova/agenda/`, `agenda_google/` | Scheduled requests and the person's calendar feed |
+| `src/supernova/aprovacao/` | Approvals in the channels and the password vault |
+| `src/supernova/proativa/` | When the agent may start a conversation |
+| `src/supernova/sondas/` | Probes the agent sends to work for its person |
+| `src/supernova/health/`, `metrics/`, `tracing/` | Health endpoints and instrumentation |
+| `src/supernova/infra/` | Publish/subscribe and safe logging |
+| `src/supernova/harness/`, `sim/`, `stress/`, `instalacao/` | Programs apart: harness, invariant checks, stress run, installer |
+| `computador/`, `despachante/`, `saida/` | The people's computers, their dispatcher and their proxy (Node) |
+| `scripts/arquitetura/` | Registry of pure `@external` targets and the list of architecture exceptions |
 | `test/` | Test suite mirroring source structure |
 
 ### Data Flow
