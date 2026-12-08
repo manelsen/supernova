@@ -3,6 +3,7 @@
 //// The rules are about the source text, so this reads `src/` rather than
 //// running anything. See docs/rfc/RFC-hexagonal.md, sections 3 and 4.
 
+import gleam/int
 import gleam/list
 import gleam/string
 
@@ -28,6 +29,42 @@ pub fn alvos_declarados() -> List(String) {
   source_files()
   |> list.flat_map(fn(path) { external_targets(read_file(path)) })
   |> list.unique
+}
+
+/// Where the list of exceptions lives.
+pub const excecoes_path = "scripts/arquitetura/excecoes.txt"
+
+/// Violations against exceptions: the ones the list does not cover, and
+/// the exceptions that cover nothing any more.
+pub type Confronto {
+  Confronto(novas: List(String), vencidas: List(String))
+}
+
+/// The exceptions listed in a text: one violation per line, as the
+/// verifier prints it, with the reason after a `#`.
+pub fn excecoes(text: String) -> List(String) {
+  registro(text)
+  |> list.map(fn(line) {
+    string.split(line, " ")
+    |> list.filter(fn(word) { word != "" })
+    |> string.join(" ")
+  })
+}
+
+pub fn confronta(violacoes: List(String), excecoes: List(String)) -> Confronto {
+  Confronto(
+    novas: list.filter(violacoes, fn(v) { !list.contains(excecoes, v) }),
+    vencidas: list.filter(excecoes, fn(e) { !list.contains(violacoes, e) }),
+  )
+}
+
+/// How many exceptions remain, by rule.
+pub fn resumo(excecoes: List(String)) -> String {
+  let conta = fn(regra: String) {
+    list.count(excecoes, fn(e) { string.starts_with(e, regra <> " ") })
+    |> int.to_string
+  }
+  "exceções: R1 " <> conta("R1") <> ", R2 " <> conta("R2")
 }
 
 /// A function the verifier found impure, and the next step towards the

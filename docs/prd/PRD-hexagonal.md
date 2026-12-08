@@ -249,6 +249,9 @@ edição, e as funções puras novas ganham teste próprio.
 - **`core` importando `llm` (29) e `tools` (22).** São as setas mais caras:
   pedem uma porta para o modelo e outra para as ferramentas, dentro do
   núcleo. Ficam na lista de exceções e pedem PRD própria.
+- **Os tipos de configuração.** O verificador do E1 mostrou 14 módulos do
+  núcleo, dos canais e dos adaptadores importando `config`, que junta os
+  tipos e a carga do arquivo. Separar os tipos fica para PRD própria.
 - **As 1.040 funções puras dos adaptadores.** Antes de mover qualquer uma é
   preciso separar tradução de formato de regra de domínio, e essa pergunta
   ainda não tem régua.
