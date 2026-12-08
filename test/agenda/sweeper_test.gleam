@@ -4,6 +4,7 @@ import gleam/string
 import gleeunit/should
 import supernova/agenda/store
 import supernova/agenda/sweeper
+import supernova/channel/catalog
 import supernova/core/agent_identity
 import supernova/self/epoch
 import supernova/self/incidents
@@ -40,7 +41,7 @@ pub fn due_entry_becomes_a_private_message_test() {
   let assert Ok(entry) =
     store.add(dir, owner, "0 5 * * *", "Monte o radar de IA", now, sp)
   let inbox = process.new_subject()
-  sweeper.sweep(dir, sp, entry.next_run_at, process.send(inbox, _))
+  sweeper.sweep(dir, sp, entry.next_run_at, catalog.get, process.send(inbox, _))
   |> should.equal(1)
   let assert Ok(message) = process.receive(inbox, 100)
   message.channel |> should.equal("telegram")
@@ -56,7 +57,10 @@ pub fn nothing_due_sends_nothing_test() {
   use dir <- with_data_dir
   let assert Ok(entry) = store.add(dir, owner, "0 5 * * *", "radar", now, sp)
   let inbox = process.new_subject()
-  sweeper.sweep(dir, sp, entry.next_run_at - 1, process.send(inbox, _))
+  sweeper.sweep(dir, sp, entry.next_run_at - 1, catalog.get, process.send(
+    inbox,
+    _,
+  ))
   |> should.equal(0)
   process.receive(inbox, 10) |> should.be_error
 }
@@ -65,9 +69,12 @@ pub fn a_tick_runs_an_entry_once_test() {
   use dir <- with_data_dir
   let assert Ok(entry) = store.add(dir, owner, "0 5 * * *", "radar", now, sp)
   let inbox = process.new_subject()
-  sweeper.sweep(dir, sp, entry.next_run_at, process.send(inbox, _))
+  sweeper.sweep(dir, sp, entry.next_run_at, catalog.get, process.send(inbox, _))
   |> should.equal(1)
-  sweeper.sweep(dir, sp, entry.next_run_at + 30_000, process.send(inbox, _))
+  sweeper.sweep(dir, sp, entry.next_run_at + 30_000, catalog.get, process.send(
+    inbox,
+    _,
+  ))
   |> should.equal(0)
 }
 
@@ -78,7 +85,7 @@ pub fn forget_during_a_sweep_drops_the_rest_test() {
   let assert Ok(first) = store.add(dir, owner, "0 5 * * *", "um", now, sp)
   let assert Ok(_) = store.add(dir, owner, "0 5 * * *", "dois", now, sp)
   let inbox = process.new_subject()
-  sweeper.sweep(dir, sp, first.next_run_at, fn(message) {
+  sweeper.sweep(dir, sp, first.next_run_at, catalog.get, fn(message) {
     let _ = epoch.bump(dir, owner)
     process.send(inbox, message)
   })
@@ -96,7 +103,7 @@ pub fn unreadable_forget_epoch_runs_nothing_test() {
       "ilegível",
     )
   let inbox = process.new_subject()
-  sweeper.sweep(dir, sp, entry.next_run_at, process.send(inbox, _))
+  sweeper.sweep(dir, sp, entry.next_run_at, catalog.get, process.send(inbox, _))
   |> should.equal(0)
   process.receive(inbox, 10) |> should.be_error
 }
@@ -109,7 +116,7 @@ pub fn skipped_occurrence_becomes_an_incident_test() {
   use dir <- with_data_dir
   let assert Ok(entry) = store.add(dir, owner, "0 5 * * *", "radar", now, sp)
   let late = entry.next_run_at + 3 * 3_600_000
-  sweeper.sweep(dir, sp, late, fn(_) { Nil }) |> should.equal(0)
+  sweeper.sweep(dir, sp, late, catalog.get, fn(_) { Nil }) |> should.equal(0)
   let assert [incident] = incidents.recent(dir, owner, late, 5)
   string.contains(incident.text, "22/11/2026 05:00") |> should.be_true
   string.contains(incident.text, "fora do ar") |> should.be_true

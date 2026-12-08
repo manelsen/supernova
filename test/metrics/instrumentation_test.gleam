@@ -13,6 +13,7 @@ import supernova/agenda/store
 import supernova/agenda/sweeper
 import supernova/agenda/turno
 import supernova/casca/registry
+import supernova/channel/catalog as channel_catalog
 import supernova/channel/channel_kit
 import supernova/channel/health as channel_health
 import supernova/channel/port
@@ -355,7 +356,10 @@ pub fn agenda_runs_are_counted_test() {
   let assert Ok(entry) =
     store.add(dir, "telegram:1", "0 5 * * *", "Beber água", now, -180)
   let inbox = process.new_subject()
-  sweeper.sweep(dir, -180, entry.next_run_at, process.send(inbox, _))
+  sweeper.sweep(dir, -180, entry.next_run_at, channel_catalog.get, process.send(
+    inbox,
+    _,
+  ))
   has(
     metrics_actor.get_metrics(metrics),
     "agenda_runs_total{outcome=\"ran\"} 1",

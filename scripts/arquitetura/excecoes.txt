@@ -8,12 +8,9 @@
 # R1 (nenhuma função impura em módulo pure ou types de core/) não tem exceção.
 
 # Saem no E2 (#159)
-R2 supernova/agenda/sweeper -> supernova/channel/catalog                 # E2-03: o núcleo recebe os traços do canal por parâmetro
-R2 supernova/aprovacao/servico -> supernova/channel/catalog              # E2-03: o núcleo recebe os traços do canal por parâmetro
-R2 supernova/core/closed_group/runtime -> supernova/channel/catalog      # E2-03: o núcleo recebe os traços do canal por parâmetro
-R2 supernova/core/closed_group/runtime -> supernova/channel/pairing      # E2-03: o núcleo recebe os traços do canal por parâmetro
-R2 supernova/core/principal -> supernova/channel/catalog                 # E2-03: o núcleo recebe os traços do canal por parâmetro
-R2 supernova/core/ux -> supernova/channel/catalog                        # E2-03: o núcleo recebe os traços do canal por parâmetro
+R2 supernova/core/closed_group/runtime -> supernova/channel/catalog      # E4-03: sai com a reforma do portão do grupo fechado
+R2 supernova/core/closed_group/runtime -> supernova/channel/pairing      # E4-03: sai com a reforma do portão do grupo fechado
+R2 supernova/core/principal -> supernova/channel/catalog                 # E4-03: sai com a reforma do portão do grupo fechado
 R2 supernova/self/forget -> supernova/adapters/mcp/computer              # E2-04: o computador atrás de uma porta
 
 # Composição fora da casca (D5)

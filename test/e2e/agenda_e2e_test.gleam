@@ -10,6 +10,7 @@ import supernova/adapters/sim_router
 import supernova/agenda/runtime as agenda_runtime
 import supernova/agenda/store
 import supernova/agenda/sweeper
+import supernova/channel/catalog
 import supernova/channel/port
 import supernova/config
 import supernova/core/session/history_store
@@ -144,7 +145,7 @@ pub fn due_entry_reaches_the_agent_test() {
   clear_prompts()
   let replies = process.new_subject()
   let ran =
-    sweeper.sweep(root, -180, entry.next_run_at, fn(message) {
+    sweeper.sweep(root, -180, entry.next_run_at, catalog.get, fn(message) {
       process.send(replies, reply_to(router, message))
     })
   ran |> should.equal(1)

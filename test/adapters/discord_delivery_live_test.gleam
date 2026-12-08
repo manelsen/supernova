@@ -58,10 +58,10 @@ pub fn private_chat_is_the_person_test() {
 pub fn agenda_wakes_in_the_private_chat_of_the_channel_test() {
   let entry =
     store.Entry(id: 3, spec: "x", request: "y", created_at: 0, next_run_at: 0)
-  sweeper.wake_message("discord:456", entry, 0).channel_id
+  sweeper.wake_message("discord:456", entry, 0, catalog.get).channel_id
   |> should.equal("dm:456")
   // Telegram keeps the user id as its private chat.
-  sweeper.wake_message("telegram:123", entry, 0).channel_id
+  sweeper.wake_message("telegram:123", entry, 0, catalog.get).channel_id
   |> should.equal("123")
 }
 

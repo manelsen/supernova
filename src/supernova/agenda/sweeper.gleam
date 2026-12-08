@@ -15,8 +15,8 @@ import gleam/string
 import supernova/agenda/schedule
 import supernova/agenda/store
 import supernova/agenda/turno
-import supernova/channel/catalog
 import supernova/channel/port
+import supernova/channel/traits.{type ChannelTraits}
 import supernova/core/agent_identity
 import supernova/metrics/record
 import supernova/self/epoch
@@ -37,6 +37,7 @@ pub fn wake_message(
   principal: String,
   entry: store.Entry,
   offset: Int,
+  traits_of: fn(String) -> ChannelTraits,
 ) -> port.ChannelMessage {
   let channel = case string.split(principal, ":") {
     [channel, ..] -> channel
@@ -51,7 +52,7 @@ pub fn wake_message(
     channel: channel,
     // The agenda always answers in the private chat, as the channel names
     // it (Telegram: the user id; Discord: `dm:<user_id>`).
-    channel_id: catalog.get(channel).private_chat_for(user_id),
+    channel_id: traits_of(channel).private_chat_for(user_id),
     user_id: user_id,
     username: "",
     content: wake_text(entry, offset),
@@ -78,6 +79,7 @@ pub fn sweep(
   data_dir: String,
   offset: Int,
   now: Int,
+  traits_of: fn(String) -> ChannelTraits,
   deliver: fn(port.ChannelMessage) -> Nil,
 ) -> Int {
   store.owners(data_dir)
@@ -128,7 +130,7 @@ pub fn sweep(
             <> " principal="
             <> principal,
           )
-          deliver(wake_message(principal, entry, offset))
+          deliver(wake_message(principal, entry, offset, traits_of))
           record.count("agenda_runs_total", [#("outcome", "ran")])
           count + 1
         }
@@ -143,10 +145,13 @@ pub fn start(
   data_dir: String,
   offset: Int,
   clock: fn() -> Int,
+  traits_of: fn(String) -> ChannelTraits,
   deliver: fn(port.ChannelMessage) -> Nil,
 ) -> Nil {
   let _ =
-    process.spawn_unlinked(fn() { loop(data_dir, offset, clock, deliver) })
+    process.spawn_unlinked(fn() {
+      loop(data_dir, offset, clock, traits_of, deliver)
+    })
   Nil
 }
 
@@ -154,15 +159,20 @@ fn loop(
   data_dir: String,
   offset: Int,
   clock: fn() -> Int,
+  traits_of: fn(String) -> ChannelTraits,
   deliver: fn(port.ChannelMessage) -> Nil,
 ) -> Nil {
   process.sleep(interval_ms)
-  case exception.rescue(fn() { sweep(data_dir, offset, clock(), deliver) }) {
+  case
+    exception.rescue(fn() {
+      sweep(data_dir, offset, clock(), traits_of, deliver)
+    })
+  {
     Ok(_) -> Nil
     Error(error) -> {
       record.count("agenda_runs_total", [#("outcome", "sweep_crashed")])
       io.println_error("error: agenda sweep crashed: " <> string.inspect(error))
     }
   }
-  loop(data_dir, offset, clock, deliver)
+  loop(data_dir, offset, clock, traits_of, deliver)
 }

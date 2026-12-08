@@ -1398,11 +1398,17 @@ fn handle_bootstrap_command(
     }
     HelpCommand -> #(
       state,
-      Ok(port.reply(to: msg, content: ux.help_text(msg.channel))),
+      Ok(port.reply(
+        to: msg,
+        content: ux.help_text(channel_catalog.get(msg.channel)),
+      )),
     )
     CommandsCommand -> #(
       state,
-      Ok(port.reply(to: msg, content: ux.commands_text(msg.channel))),
+      Ok(port.reply(
+        to: msg,
+        content: ux.commands_text(channel_catalog.get(msg.channel)),
+      )),
     )
     ReasoningCommand -> {
       let profile = session_profile_for_session(state, session_id, msg.user_id)

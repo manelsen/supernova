@@ -449,6 +449,7 @@ fn start_services(
             cfg.data_dir,
             agenda_offset,
             clock,
+            channel_catalog.get,
             deliver_agenda,
           )
           // The agent starts conversations on its own (PRD-Q), through the
@@ -482,6 +483,7 @@ fn start_services(
           cfg.data_dir,
           agenda_offset,
           clock(),
+          channel_catalog.get,
           deliver_agenda,
         )
       }
@@ -1239,6 +1241,7 @@ fn start_approvals(
           principal_id,
           text,
           buttons,
+          channel_catalog.get,
         ))
         registry.send(channel_reg, channel, reply)
         |> result.map_error(string.inspect)

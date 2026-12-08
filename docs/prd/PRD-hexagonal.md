@@ -157,9 +157,12 @@ Cada épico é um issue e uma PR. Depois de cada história: os gates do
   `channel/channel_kit` em `adapters/telegram` e `adapters/discord_gateway`
   passam a chegar por parâmetro ou mudam de lado.
   Commit: `refactor(channel): channel_kit não importa adaptador`
-- **E2-03. O núcleo não importa `channel/catalog` nem `channel/pairing`.**
-  `core/principal`, `core/ux` e `closed_group/runtime` recebem o que
-  precisam por parâmetro.
+- **E2-03. O núcleo recebe os traços do canal por parâmetro.** `core/ux`,
+  `agenda/sweeper` e `aprovacao/servico` deixam de importar
+  `channel/catalog`: quem chama entrega os traços, ou a função que os acha.
+  `core/principal` e `closed_group/runtime` (catálogo e pairing) ficam para
+  o E4-03: o portão é chamado em mais de cem pontos com o nome do canal, e
+  trocar isso é a reforma do próprio portão.
   Commit: `refactor(core): o núcleo recebe os traços do canal por parâmetro`
 - **E2-04. O computador atrás de uma porta.** `self/forget` e
   `tools/computador` deixam de importar `adapters/mcp/computer`.
@@ -183,8 +186,10 @@ edição, e as funções puras novas ganham teste próprio.
   Commit: `refactor(closed_group): o global é lido na casca`
 - **E4-02.** `core/session/server`.
   Commit: `refactor(session): server em pure e actor`
-- **E4-03.** `core/closed_group/runtime`. Só depois do E2 a E4 do Fênix
-  (seção 7).
+- **E4-03.** `core/closed_group/runtime`, e com ele `core/principal`: o
+  portão recebe os traços do canal e o pedido de pareamento por parâmetro,
+  e as três setas que sobraram do E2-03 saem da lista. Só depois do E2 a E4
+  do Fênix (seção 7).
   Commit: `refactor(closed_group): runtime em pure e actor`
 
 ### Épico E5: o executor (issue: #162)
