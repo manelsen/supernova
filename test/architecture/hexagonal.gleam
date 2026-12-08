@@ -30,6 +30,155 @@ pub fn alvos_declarados() -> List(String) {
   |> list.unique
 }
 
+/// A function the verifier found impure, and the next step towards the
+/// effect: the effect itself, or the function it calls.
+pub type Impura {
+  Impura(modulo: String, funcao: String, motivo: String)
+}
+
+/// An import of one project module by another.
+pub type Seta {
+  Seta(de: String, para: String)
+}
+
+/// The impure functions of a set of modules, given as `#(name, source)`.
+/// A function is impure at the origin when it is an `@external` whose
+/// target is not in `puros`, or when it calls a process, an actor, a file,
+/// the environment, the network or a log directly. Impurity spreads through
+/// calls, inside the module and across modules. A function received as a
+/// parameter is pure for whoever receives it.
+pub fn impuras(
+  modulos: List(#(String, String)),
+  puros: List(String),
+) -> List(Impura) {
+  ffi_impure(modulos, puros)
+  |> list.map(fn(found) { Impura(found.0, found.1, found.2) })
+}
+
+pub fn nomes(impuras: List(Impura)) -> List(#(String, String)) {
+  list.map(impuras, fn(impura) { #(impura.modulo, impura.funcao) })
+}
+
+/// R1: a `pure` or `types` module of the core has no impure function.
+pub fn violacoes_r1(impuras: List(Impura)) -> List(String) {
+  impuras
+  |> list.filter(responde_a_r1)
+  |> list.map(fn(impura) { "R1 " <> impura.modulo <> "." <> impura.funcao })
+}
+
+/// The same violations, each with the next step of its chain.
+pub fn explicadas_r1(impuras: List(Impura)) -> List(String) {
+  impuras
+  |> list.filter(responde_a_r1)
+  |> list.map(fn(impura) {
+    "R1 "
+    <> impura.modulo
+    <> "."
+    <> impura.funcao
+    <> " é impura: "
+    <> impura.motivo
+  })
+}
+
+fn responde_a_r1(impura: Impura) -> Bool {
+  string.starts_with(impura.modulo, "supernova/core/")
+  && {
+    string.ends_with(impura.modulo, "/pure")
+    || string.ends_with(impura.modulo, "/types")
+  }
+}
+
+/// The imports between project modules.
+pub fn setas(modulos: List(#(String, String))) -> List(Seta) {
+  list.flat_map(modulos, fn(modulo) {
+    ffi_imports(modulo.1)
+    |> list.filter(fn(para) {
+      para == "supernova" || string.starts_with(para, "supernova/")
+    })
+    |> list.map(fn(para) { Seta(modulo.0, para) })
+  })
+}
+
+/// The layers of RFC Hexagonal, section 2.
+pub type Camada {
+  Nucleo
+  Porta
+  /// What the channels share, between the ports and the adapters.
+  Canal
+  Adaptador
+  Casca
+  SemCamada
+}
+
+pub fn camada(modulo: String) -> Camada {
+  let em = fn(areas: List(String)) {
+    list.any(areas, fn(area) {
+      modulo == "supernova/" <> area
+      || string.starts_with(modulo, "supernova/" <> area <> "/")
+    })
+  }
+  let porta =
+    modulo == "supernova/channel/port"
+    || modulo == "supernova/llm/provider"
+    || em(["channel/traits"])
+  let casca =
+    modulo == "supernova"
+    || string.ends_with(modulo, "_main")
+    || em(["config", "casca", "harness", "sim", "stress", "instalacao"])
+  case porta, casca {
+    True, _ -> Porta
+    _, True -> Casca
+    _, _ ->
+      case
+        em(["core", "self", "memory", "agenda", "aprovacao"]),
+        em(["channel"]),
+        em(["adapters", "tools", "llm"])
+      {
+        True, _, _ -> Nucleo
+        _, True, _ -> Canal
+        _, _, True -> Adaptador
+        _, _, _ -> SemCamada
+      }
+  }
+}
+
+/// R2: dependencies point inwards. The core reaches only the core and the
+/// ports; ports and what the channels share reach no adapter; only the
+/// shell reaches the shell.
+pub fn violacoes_r2(setas: List(Seta)) -> List(String) {
+  setas
+  |> list.filter(fn(seta) {
+    case camada(seta.de), camada(seta.para) {
+      Nucleo, Canal | Nucleo, Adaptador | Nucleo, Casca -> True
+      Porta, Canal | Porta, Adaptador | Porta, Casca -> True
+      Canal, Adaptador | Canal, Casca -> True
+      Adaptador, Casca -> True
+      _, _ -> False
+    }
+  })
+  |> list.map(fn(seta) { "R2 " <> seta.de <> " -> " <> seta.para })
+}
+
+/// Every module under `src/`, as `#(name, source)`.
+pub fn modulos() -> List(#(String, String)) {
+  list.map(source_files(), fn(path) {
+    let name =
+      path
+      |> string.drop_start(string.length("src/"))
+      |> string.drop_end(string.length(".gleam"))
+    #(name, read_file(path))
+  })
+}
+
+@external(erlang, "hexagonal_ffi", "impure")
+fn ffi_impure(
+  modulos: List(#(String, String)),
+  puros: List(String),
+) -> List(#(String, String, String))
+
+@external(erlang, "hexagonal_ffi", "imports")
+fn ffi_imports(source: String) -> List(String)
+
 /// The `.gleam` files under `src/`.
 pub fn source_files() -> List(String) {
   gleam_files_under("src")

@@ -28,18 +28,25 @@
 | Núcleo, tipos | `core/**/types`, tipos de `self/`, `memory/`, `agenda/`, `aprovacao/` | biblioteca padrão, outros tipos |
 | Núcleo, decisão | `core/**/pure` e os módulos de regra das mesmas áreas | tipos, decisão, portas |
 | Núcleo, estado | `core/**/actor` | tipos, decisão, portas, OTP |
-| Portas | `channel/port`, `channel/traits/*`, `channel/catalog`, `llm/provider` | tipos |
-| Adaptadores | `adapters/**`, `llm/providers/**`, `tools/**` | portas, núcleo |
+| Portas | `channel/port`, `channel/traits`, `channel/traits/*`, `llm/provider` | tipos |
+| Canal | o resto de `channel/**`: o que os canais compartilham | portas, núcleo |
+| Adaptadores | `adapters/**`, `tools/**`, o resto de `llm/**` | portas, canal, núcleo |
 | Casca | `supernova.gleam`, `config`, `casca/**`, os `*_main` | tudo |
 
 `harness/`, `sim/`, `stress/` e `instalacao/` são programas à parte: contam
-como casca para a regra de dependência.
+como casca para a regra de dependência. O núcleo, para a regra, é `core/`,
+`self/`, `memory/`, `agenda/` e `aprovacao/` inteiros. As demais áreas
+(`health/`, `proativa/`, `sondas/`, `plugins/` e outras) ainda não têm
+camada e não respondem a regra nenhuma.
+
+`channel/catalog` conhece os traços de todos os canais: é composição, e
+não porta. Por isso o núcleo não o importa (PRD, E2-03).
 
 **Setas proibidas** (o verificador as conhece por prefixo):
 
-- núcleo → adaptadores (`adapters/`, `llm/providers/`, `tools/`);
-- núcleo → casca;
-- portas → adaptadores, portas → casca;
+- núcleo → canal, núcleo → adaptadores, núcleo → casca;
+- portas → canal, portas → adaptadores, portas → casca;
+- canal → adaptadores, canal → casca;
 - adaptadores → casca.
 
 As violações de hoje que ficam fora do escopo (PRD, seção 8) entram na
@@ -68,14 +75,21 @@ supernova_agent_identity_ffi:encode_principal  # troca caracteres de um binário
 
 ## 4. O verificador
 
-Um escript em `scripts/arquitetura/verificar.escript`, ao lado do de
-cobertura, para não trazer dependência nova ao CI. Lê `src/`, o registro e
-a lista de exceções.
+Mora em `test/architecture/`, ao lado do teste de isolamento que já lê o
+código-fonte: `hexagonal_ffi.erl` faz a análise do texto com expressões
+regulares, `hexagonal.gleam` tem as regras, e os testes `hexagonal_*_test`
+as aplicam. Lê `src/`, o registro e a lista de exceções. Roda dentro de
+`make coverage`, como todo teste, e sozinho com `make arquitetura`.
+
+A primeira versão desta RFC previa um escript em `scripts/`. Mudou na
+execução do E1-02: módulos de mentira em arquivos `.gleam` sob `test/`
+seriam compilados junto com a suíte, e a análise como função que recebe o
+texto do módulo se testa sem arquivo nenhum.
 
 **Pureza por função.**
 
-1. Divide cada módulo em funções de topo (`fn` e `pub fn` na coluna 0) e
-   guarda o corpo, sem comentários.
+1. Tira os comentários e o conteúdo das strings, divide cada módulo em
+   funções de topo (`fn` e `pub fn` na coluna 0) e guarda o corpo.
 2. Impura na origem: função `@external` cujo alvo não está no registro; ou
    função cujo corpo chama direto `process.*` de efeito, `actor.call`,
    `actor.start`, `actor.send`, `simplifile.*`, `envoy.*`, `io.print*`,
@@ -86,15 +100,23 @@ a lista de exceções.
    qualificação. Referência sem chamada também conta (uma função impura
    passada adiante torna impuro quem a passa).
 4. Não conta: nome que é parâmetro da função, que foi ligado por `let`,
-   `use` ou padrão de `case`, ou parâmetro de função anônima. Função
+   `use` ou padrão de `case`, ou parâmetro de função anônima; campo de
+   registro (`estado.nome`) e rótulo de argumento (`nome: valor`). Função
    recebida por parâmetro é pura para quem a recebe.
 5. Propaga até o ponto fixo. Guarda, para cada função impura, o passo
    seguinte da cadeia, para a mensagem de erro.
 
 O protótipo está em `research/arquitetura-20261208/funcoes.py`. Erros
-conhecidos dele, que viram teste no E1-02: não via `yay.parse_file`;
-confundia variável com função de mesmo nome; tratava todo `@external` como
-efeito.
+conhecidos dele, que viraram teste no E1-02: não via `yay.parse_file`;
+confundia variável, campo, rótulo e texto de string com função de mesmo
+nome; deixava um `use` esconder a chamada à direita dele; tratava todo
+`@external` como efeito.
+
+**O que ele não vê.** Um nome ligado vale para a função inteira: uma
+variável chamada `enviar` num ramo esconde uma chamada à função `enviar` do
+módulo em outro ramo. Efeito guardado num registro e chamado depois por um
+campo. Chamada a biblioteca de fora que faz efeito e não está na lista do
+passo 2. Os dois primeiros erram para o lado de deixar passar.
 
 **Regras.**
 
@@ -102,11 +124,11 @@ efeito.
   função impura.
 - **R2.** Nenhuma seta proibida (seção 2) fora da lista de exceções.
 
-**Lista de exceções.** `scripts/arquitetura/excecoes.txt`, uma por linha:
+**Lista de exceções.** `scripts/arquitetura/excecoes.txt`, uma por linha,
+no mesmo texto que o verificador imprime, com o motivo depois de `#`:
 
 ```
 R2 supernova/core/executor -> supernova/llm/client      # PRD própria: porta do modelo
-R2 supernova/core/blackboard -> ...                     # D3: não se toca
 ```
 
 O verificador falha com violação fora da lista e com linha da lista que
@@ -122,9 +144,9 @@ R1 core/budget_policy/pure.within_limit é impura:
 
 E um resumo: exceções por regra, antes e agora.
 
-**Testes.** O escript é testado com árvores de módulos de mentira em
-`test/fixtures/arquitetura/`, a partir de um teste Gleam que o executa e lê
-a saída. Nenhum teste roda comando destrutivo.
+**Testes.** `hexagonal_verificador_test` passa módulos de mentira como
+texto; `hexagonal_test` aplica as regras ao `src/` de verdade. Nenhum teste
+executa nada: só lê.
 
 ## 5. A receita para um módulo solto
 
