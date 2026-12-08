@@ -164,9 +164,11 @@ Cada épico é um issue e uma PR. Depois de cada história: os gates do
   o E4-03: o portão é chamado em mais de cem pontos com o nome do canal, e
   trocar isso é a reforma do próprio portão.
   Commit: `refactor(core): o núcleo recebe os traços do canal por parâmetro`
-- **E2-04. O computador atrás de uma porta.** `self/forget` e
-  `tools/computador` deixam de importar `adapters/mcp/computer`.
-  Commit: `refactor(computador): self e tools falam com o computador por uma porta`
+- **E2-04. O computador por parâmetro.** `self/forget` deixa de importar
+  `adapters/mcp/computer`: quem chama entrega a função que apaga o
+  computador da pessoa. `tools/computador` continua importando o adaptador,
+  e pode: os dois estão na mesma camada.
+  Commit: `refactor(computador): o esquecimento recebe por parâmetro como apagar o computador`
 
 ### Épico E3: os soltos pequenos (issue: #160)
 

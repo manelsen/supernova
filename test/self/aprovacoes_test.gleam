@@ -1,6 +1,7 @@
 import gleam/list
 import gleam/option.{None, Some}
 import gleeunit/should
+import supernova/adapters/mcp/computer
 import supernova/self/aprovacoes.{
   Approve, Approved, Cancelled, Draft, Expire, Expired, ForTask, Login, Once,
   Overwrite, Pending, Permanent, Refuse, Refused, Remind, Send, Spend,
@@ -279,7 +280,7 @@ pub fn forgetting_deletes_the_approvals_test() {
   let dir = setup("esquecer")
   let assert Ok(_) = aprovacoes.ask(dir, "ana", 0, draft("a.com", None))
   let assert Ok(_) = aprovacoes.decide(dir, "ana", 0, 1, Approve(Permanent))
-  let assert Ok(_) = forget.forget(dir, "ana", None)
+  let assert Ok(_) = forget.forget(dir, "ana", None, computer.forget_from_env)
   file_exists(aprovacoes.path(dir, "ana")) |> should.equal(Ok(False))
   aprovacoes.allowed(dir, "ana", 1, Send, "a.com", None)
   |> should.equal(Ok(False))

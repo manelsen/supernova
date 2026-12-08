@@ -3168,6 +3168,7 @@ fn maybe_handle_forget(
                           cfg.data_dir,
                           profile.agent_id,
                           supervisor,
+                          mcp_computer.forget_from_env,
                         )
                       })
                     None -> Error("runtime unavailable")

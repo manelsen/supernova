@@ -21,6 +21,7 @@ import gleam/result
 import gleam/string
 import supernova/adapters/channel_router
 import supernova/adapters/direct_routers
+import supernova/adapters/mcp/computer
 import supernova/adapters/mcp/config_loader
 import supernova/adapters/mcp_manager
 import supernova/agenda/runtime as agenda_runtime
@@ -1209,15 +1210,20 @@ fn forget_retry_loop(
   process.sleep(60_000)
   let _ =
     exception_guard.run(fn() {
-      forget.retry_all(data_dir, Some(sessions), fn(principal) {
-        case aprovacao_servico.get() {
-          Some(context) -> {
-            let _ = context.send_private(principal, forget.done_message, None)
-            Nil
+      forget.retry_all(
+        data_dir,
+        Some(sessions),
+        computer.forget_from_env,
+        fn(principal) {
+          case aprovacao_servico.get() {
+            Some(context) -> {
+              let _ = context.send_private(principal, forget.done_message, None)
+              Nil
+            }
+            None -> Nil
           }
-          None -> Nil
-        }
-      })
+        },
+      )
     })
   forget_retry_loop(data_dir, sessions)
 }

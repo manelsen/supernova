@@ -9,6 +9,7 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
+import supernova/adapters/mcp/computer
 import supernova/config
 import supernova/core/agent_identity
 import supernova/core/audit_log/types as audit_types
@@ -213,7 +214,8 @@ pub fn reflection_started_before_forget_is_discarded_test() {
     born(root, "sim:alice", at)
     turn(root, "sim:alice", at - 10, "segredo")
     let started = epoch.current(root, "sim:alice")
-    let assert Ok(_) = forget.forget(root, "sim:alice", None)
+    let assert Ok(_) =
+      forget.forget(root, "sim:alice", None, computer.forget_from_env)
     // The owner talks again after forgetting; that turn must survive.
     turn(root, "sim:alice", at, "depois")
     let assert Error("forgotten during reflection") =
@@ -244,7 +246,8 @@ pub fn forget_clears_the_owner_workspace_test() {
     let assert Ok(_) = write_file(alice_ws <> "/pasta/rascunho.md", "segredo")
     let assert Ok(_) = write_file(bob_ws <> "/notas.md", "do bob")
     let before = epoch.current(root, "sim:alice")
-    let assert Ok(counts) = forget.forget(root, "sim:alice", None)
+    let assert Ok(counts) =
+      forget.forget(root, "sim:alice", None, computer.forget_from_env)
     counts.workspace_files |> should.equal(2)
     file_exists(alice_ws <> "/notas.md") |> should.equal(Ok(False))
     file_exists(alice_ws <> "/pasta") |> should.equal(Ok(False))

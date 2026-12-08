@@ -2,6 +2,7 @@ import e2e/e2e_support as support
 import gleam/list
 import gleam/option.{None, Some}
 import gleeunit/should
+import supernova/adapters/mcp/computer
 import supernova/agenda/store as agenda_store
 import supernova/config
 import supernova/core/agent_identity
@@ -132,7 +133,7 @@ pub fn forget_removes_owner_content_and_keeps_identity_test() {
       agenda: 1,
       incidents: 1,
       pendente: [],
-    )) = forget.forget(root, "sim:alice", None)
+    )) = forget.forget(root, "sim:alice", None, computer.forget_from_env)
     incidents.count(root, "sim:alice") |> should.equal(0)
     agenda_store.list(root, "sim:alice") |> should.equal([])
     let self_dir = root <> "/agents/sim_alice/self"
@@ -179,7 +180,7 @@ pub fn forget_stops_sessions_of_the_owner_test() {
       session_supervisor.start_session(sup, "sim:group-1:alice")
     let assert Ok(_) = session_supervisor.start_session(sup, "sim:group-1:bob")
     let assert Ok(forget.Counts(sessions: 1, ..)) =
-      forget.forget(root, "sim:alice", Some(sup))
+      forget.forget(root, "sim:alice", Some(sup), computer.forget_from_env)
     session_supervisor.list_sessions(sup)
     |> list.contains("sim:group-1:alice")
     |> should.equal(False)
@@ -206,7 +207,8 @@ pub fn forget_deletes_the_owners_conversations_on_disk_test() {
       session_supervisor.start_session(sup, "sim:group-1:bob")
     let assert Ok(Nil) = session_server.append_messages(bob, said)
 
-    let assert Ok(_) = forget.forget(root, "sim:alice", Some(sup))
+    let assert Ok(_) =
+      forget.forget(root, "sim:alice", Some(sup), computer.forget_from_env)
 
     history_store.load(store, "sim:group-1:alice") |> should.equal([])
     let bob_kept = history_store.load(store, "sim:group-1:bob")
@@ -236,7 +238,7 @@ pub fn forget_reaches_every_channel_of_the_person_test() {
     let assert Ok(Nil) = session_server.append_messages(on_discord, said)
 
     let assert Ok(forget.Counts(sessions: 2, ..)) =
-      forget.forget(root, "sim:alice", Some(sup))
+      forget.forget(root, "sim:alice", Some(sup), computer.forget_from_env)
 
     history_store.load(store, "sim:group-1:alice") |> should.equal([])
     history_store.load(store, "discord:dm:alice-i03:alice-i03")
@@ -287,7 +289,8 @@ pub fn forgetting_alice_does_not_touch_bob_test() {
           reason: "segredo de B",
         ),
       ])
-    let assert Ok(_) = forget.forget(root, "sim:alice", None)
+    let assert Ok(_) =
+      forget.forget(root, "sim:alice", None, computer.forget_from_env)
     journal.load(root, "sim:bob") |> list.length |> should.equal(1)
     memory.experiences(root, "sim:bob") |> list.length |> should.equal(1)
     memory.pressures(root, "sim:bob") |> list.length |> should.equal(1)
@@ -308,7 +311,8 @@ pub fn forget_removes_the_memory_index_test() {
     let assert Ok(_) = ensure_dir(history_store.dir(root, "sim:alice"))
     let assert Ok(_) = write_file(index, "{\"h\":\"abc\",\"v\":[0.1,0.2]}\n")
     file_exists(index) |> should.equal(Ok(True))
-    let assert Ok(_) = forget.forget(root, "sim:alice", None)
+    let assert Ok(_) =
+      forget.forget(root, "sim:alice", None, computer.forget_from_env)
     file_exists(index) |> should.equal(Ok(False))
   })
 }
