@@ -8,8 +8,6 @@
 # R1 (nenhuma função impura em módulo pure ou types de core/) não tem exceção.
 
 # Saem no E2 (#159)
-R2 supernova/channel/channel_kit -> supernova/adapters/discord_gateway   # E2-02: channel_kit não importa adaptador
-R2 supernova/channel/channel_kit -> supernova/adapters/telegram          # E2-02: channel_kit não importa adaptador
 R2 supernova/agenda/sweeper -> supernova/channel/catalog                 # E2-03: o núcleo recebe os traços do canal por parâmetro
 R2 supernova/aprovacao/servico -> supernova/channel/catalog              # E2-03: o núcleo recebe os traços do canal por parâmetro
 R2 supernova/core/closed_group/runtime -> supernova/channel/catalog      # E2-03: o núcleo recebe os traços do canal por parâmetro

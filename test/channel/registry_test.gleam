@@ -10,6 +10,7 @@ import supernova/adapters/discord_gateway
 import supernova/adapters/discord_router
 import supernova/adapters/matrix_router
 import supernova/adapters/slack_router
+import supernova/adapters/start_hooks
 import supernova/adapters/telegram
 import supernova/adapters/telegram_router
 import supernova/casca/registry
@@ -263,7 +264,7 @@ fn ignoring_handler(
 fn test_hooks(
   discord_events: List(discord_gateway.DiscordEvent),
   telegram_updates: List(telegram.Update),
-) -> channel_kit.StartHooks {
+) -> start_hooks.StartHooks {
   channel_kit.StartHooks(
     discord_events: discord_events,
     discord_gateway: channel_kit.DiscordGatewayOff,
@@ -286,7 +287,7 @@ fn test_hooks(
 fn test_hooks_with_slack_inbound(
   slack_events: List(port.ChannelInbound),
   recorder: process.Subject(channel_kit.OutboundRecord),
-) -> channel_kit.StartHooks {
+) -> start_hooks.StartHooks {
   channel_kit.StartHooks(
     discord_events: [],
     discord_gateway: channel_kit.DiscordGatewayOff,
@@ -309,7 +310,7 @@ fn test_hooks_with_slack_inbound(
 fn test_hooks_with_matrix_inbound(
   matrix_events: List(port.ChannelInbound),
   recorder: process.Subject(channel_kit.OutboundRecord),
-) -> channel_kit.StartHooks {
+) -> start_hooks.StartHooks {
   channel_kit.StartHooks(
     discord_events: [],
     discord_gateway: channel_kit.DiscordGatewayOff,
@@ -333,7 +334,7 @@ fn test_hooks_with_recorder(
   discord_events: List(discord_gateway.DiscordEvent),
   telegram_updates: List(telegram.Update),
   recorder: process.Subject(channel_kit.OutboundRecord),
-) -> channel_kit.StartHooks {
+) -> start_hooks.StartHooks {
   test_hooks_with_recorder_and_keepalive(
     discord_events,
     telegram_updates,
@@ -347,7 +348,7 @@ fn test_hooks_with_recorder_and_keepalive(
   telegram_updates: List(telegram.Update),
   recorder: process.Subject(channel_kit.OutboundRecord),
   typing_keepalive_ms: Int,
-) -> channel_kit.StartHooks {
+) -> start_hooks.StartHooks {
   channel_kit.StartHooks(
     discord_events: discord_events,
     discord_gateway: channel_kit.DiscordGatewayOff,
@@ -2741,7 +2742,7 @@ fn test_hooks_with_timeouts(
   recorder: process.Subject(channel_kit.OutboundRecord),
   stream_timeout_ms: Int,
   turn_hard_timeout_ms: Int,
-) -> channel_kit.StartHooks {
+) -> start_hooks.StartHooks {
   channel_kit.StartHooks(
     discord_events: [],
     discord_gateway: channel_kit.DiscordGatewayOff,

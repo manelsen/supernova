@@ -9,6 +9,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 import supernova/adapters/model_picker
+import supernova/adapters/start_hooks
 import supernova/adapters/telegram
 import supernova/adapters/telegram_tool_window as tool_window
 import supernova/channel/channel_kit
@@ -35,7 +36,7 @@ const telegram_max_silence_ms = 60_000
 pub fn start_telegram_channel(
   telegram_cfg: config.TelegramConfig,
   handler: port.ChannelHandler,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
   health: channel_health.ChannelHealth,
 ) -> Result(#(port.ChannelAdapter, channel_kit.StreamSendFn), String) {
   case telegram_cfg.token {
@@ -163,7 +164,7 @@ fn start_telegram_worker(
   handler: port.ChannelHandler,
   send_fn: fn(port.ChannelReply) -> Result(Nil, port.ChannelError),
   stream_send_fn: channel_kit.StreamSendFn,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
   telegram_config: telegram.Config,
   report_poll: fn(Result(Nil, String)) -> Nil,
 ) -> TelegramWorker {
@@ -791,7 +792,7 @@ fn telegram_reply_to_id(reply_to_message_id: Option(Int)) -> Option(String) {
 
 fn telegram_send(
   telegram_config: telegram.Config,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
 ) -> fn(port.ChannelReply) -> Result(Nil, port.ChannelError) {
   fn(reply: port.ChannelReply) {
     let replies = chunking.split_reply(reply, chunking.telegram_max_length)
@@ -810,7 +811,7 @@ fn telegram_send(
 
 fn telegram_stream_send(
   telegram_config: telegram.Config,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
 ) -> channel_kit.StreamSendFn {
   fn(
     base_reply: port.ChannelReply,
