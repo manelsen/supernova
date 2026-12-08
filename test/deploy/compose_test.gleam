@@ -202,3 +202,10 @@ pub fn supernova_gets_the_opencode_go_key_test() {
   |> list.contains("SUPERNOVA_PROVIDER_OPENCODE_GO_API_KEY")
   |> should.be_true
 }
+
+pub fn supernova_gets_the_subq_key_test() {
+  let assert Ok(supernova) = list.key_find(services(), "supernova")
+  strings(supernova, "environment")
+  |> list.contains("SUPERNOVA_PROVIDER_SUBQ_API_KEY")
+  |> should.be_true
+}
