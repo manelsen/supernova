@@ -8,14 +8,37 @@
 
 -define(NAME, "[a-z_][a-z0-9_]*").
 
-%% Calls that are an effect wherever they appear.
--define(EFFECT,
-  "\\b(process\\.(send|call|receive\\w*|start|spawn\\w*|sleep|new_subject|self|kill|send_after|"
-  "is_alive|subject_owner|monitor\\w*|link|unlink|register|named)"
-  "|actor\\.(call|start|send|new\\w*)"
-  "|simplifile\\.\\w+|envoy\\.\\w+|io\\.(print\\w*|debug)|httpc\\.\\w+|hackney\\.\\w+"
-  "|logging\\.\\w+|crypto\\.strong_random\\w*|supervisor\\.\\w+|static_supervisor\\.\\w+"
-  "|stratus\\.\\w+|mist\\.\\w+|yay\\.parse_file)\\(").
+%% Library modules whose functions are effects, and which of them. The
+%% import says which library a name is: an alias or an unqualified import
+%% is the same module, and a local name that only looks like one is not.
+effects() ->
+  #{<<"gleam/erlang/process">> =>
+      %% Building a selector or naming a subject touches nothing.
+      <<"^(?!(?:new_selector|map_selector|merge_selector|select|select_map|select_record"
+        "|select_other|select_trapped_exits|select_specific_monitor|select_monitors"
+        "|deselect|deselect_specific_monitor|named_subject|subject_name"
+        "|unsafely_create_subject)$)\\w+$">>,
+    <<"gleam/otp/actor">> => <<"^(call|start|send|new\\w*)$">>,
+    <<"gleam/otp/supervisor">> => <<"^\\w+$">>,
+    <<"gleam/otp/static_supervisor">> => <<"^\\w+$">>,
+    <<"gleam/erlang/reference">> => <<"^new$">>,
+    <<"gleam/time/timestamp">> => <<"^system_time$">>,
+    <<"gleam/crypto">> => <<"^strong_random\\w*$">>,
+    <<"gleam/io">> => <<"^\\w+$">>,
+    <<"gleam/httpc">> => <<"^\\w+$">>,
+    <<"gleam/hackney">> => <<"^\\w+$">>,
+    <<"simplifile">> => <<"^\\w+$">>,
+    <<"envoy">> => <<"^\\w+$">>,
+    <<"logging">> => <<"^\\w+$">>,
+    <<"stratus">> => <<"^\\w+$">>,
+    <<"mist">> => <<"^\\w+$">>,
+    <<"yay">> => <<"^parse_file$">>}.
+
+effect(Target, Function) ->
+  case maps:find(Target, effects()) of
+    {ok, Re} -> re:run(Function, Re) =/= nomatch;
+    error -> false
+  end.
 
 %% Every Erlang target named by an `@external(erlang, "m", "f")` in a Gleam
 %% source, as `<<"m:f">>`, without repeats.
@@ -136,24 +159,25 @@ fact(Module, {Name, none, Lines}, Aliases, Unqualified, Own, Known, _Pure) ->
                         [S, B] -> {S, B};
                         [S] -> {S, <<>>}
                       end,
-  case re:run(Body, <<?EFFECT>>, [{capture, first, binary}]) of
-    {match, [Effect]} ->
-      {{Module, Name}, {impure, binary:part(Effect, 0, byte_size(Effect) - 1)}, []};
-    nomatch ->
-      Bound = bound(Signature, Body),
-      Qualified = [{maps:get(Alias, Aliases), Function}
-                   || [Alias, Function] <- all(Body, <<"(?<![.\\w])(" ?NAME ")\\.(" ?NAME ")\\b">>),
-                      not sets:is_element(Alias, Bound),
-                      maps:is_key(Alias, Aliases),
-                      sets:is_element(maps:get(Alias, Aliases), Known)],
-      Plain = lists:usort([Token || [Token] <- all(Body, <<"(?<![.\\w])(" ?NAME ")\\b(?!\\s*:)">>),
-                                    not sets:is_element(Token, Bound)]),
+  Bound = bound(Signature, Body),
+  %% `alias.function`, where the alias is an import and not a local name.
+  Qualified = [{maps:get(Alias, Aliases), Alias, Function}
+               || [Alias, Function] <- all(Body, <<"(?<![.\\w])(" ?NAME ")\\.(" ?NAME ")\\b">>),
+                  not sets:is_element(Alias, Bound),
+                  maps:is_key(Alias, Aliases)],
+  Plain = lists:usort([Token || [Token] <- all(Body, <<"(?<![.\\w])(" ?NAME ")\\b(?!\\s*:)">>),
+                                not sets:is_element(Token, Bound)]),
+  Imported = [{Token, maps:get(Token, Unqualified)} || Token <- Plain, maps:is_key(Token, Unqualified)],
+  Effects = [<<Alias/binary, ".", Function/binary>> || {Target, Alias, Function} <- Qualified, effect(Target, Function)]
+            ++ [Token || {Token, {Target, Function}} <- Imported, effect(Target, Function)],
+  case Effects of
+    [Effect | _] ->
+      {{Module, Name}, {impure, Effect}, []};
+    [] ->
       Local = [{Module, Token} || Token <- Plain, Token =/= Name, sets:is_element(Token, Own)],
-      Imported = [maps:get(Token, Unqualified)
-                  || Token <- Plain,
-                     maps:is_key(Token, Unqualified),
-                     sets:is_element(element(1, maps:get(Token, Unqualified)), Known)],
-      {{Module, Name}, pure, lists:usort(Qualified ++ Local ++ Imported)}
+      Deps = [{Target, Function} || {Target, _, Function} <- Qualified, sets:is_element(Target, Known)]
+             ++ [Dep || {_, {Target, _} = Dep} <- Imported, sets:is_element(Target, Known)],
+      {{Module, Name}, pure, lists:usort(Local ++ Deps)}
   end.
 
 %% The names a function binds: its parameters, and what `let`, `use`, an

@@ -50,6 +50,84 @@ pub fn twice(n: Int) -> Int {
   |> should.equal([#("supernova/a", "now")])
 }
 
+/// The effect is in the module that was imported, whatever name the import
+/// gives it.
+pub fn an_effect_is_seen_through_an_alias_or_an_unqualified_import_test() {
+  impuras([
+    #(
+      "supernova/a",
+      "import gleam/erlang/process as p
+import gleam/erlang/process.{sleep, new_selector as fresh}
+import gleam/otp/actor as otp_actor
+import gleam/time/timestamp
+
+pub fn aliased(subject, message) {
+  p.send(subject, message)
+}
+
+pub fn unqualified() {
+  sleep(10)
+}
+
+pub fn forever(subject) {
+  p.call_forever(subject, Ask)
+}
+
+pub fn traps() {
+  p.trap_exits(True)
+}
+
+pub fn clock() {
+  timestamp.system_time()
+}
+
+pub fn actor_call(subject) {
+  otp_actor.call(subject, 100, Ask)
+}
+
+pub fn builds_a_selector(subject) {
+  fresh() |> p.select(subject)
+}
+
+pub fn compares(a, b) {
+  timestamp.compare(a, b)
+}
+
+pub fn next(state) {
+  otp_actor.continue(state)
+}
+",
+    ),
+  ])
+  |> should.equal([
+    #("supernova/a", "actor_call"),
+    #("supernova/a", "aliased"),
+    #("supernova/a", "clock"),
+    #("supernova/a", "forever"),
+    #("supernova/a", "traps"),
+    #("supernova/a", "unqualified"),
+  ])
+}
+
+/// A local variable or a project module may share a name with a library
+/// module: without the import, the name is not that library.
+pub fn a_name_that_is_not_the_imported_library_does_not_count_test() {
+  impuras([
+    #(
+      "supernova/a",
+      "pub fn field(process: Job) -> Int {
+  process.start(1)
+}
+
+pub fn no_import(io) {
+  io.println
+}
+",
+    ),
+  ])
+  |> should.equal([])
+}
+
 pub fn impurity_spreads_through_calls_in_the_module_test() {
   hexagonal.impuras(
     [
@@ -126,7 +204,9 @@ pub fn an_effect_inside_an_anonymous_function_counts_test() {
   impuras([
     #(
       "supernova/a",
-      "pub fn all(paths: List(String)) -> List(Nil) {
+      "import gleam/io
+
+pub fn all(paths: List(String)) -> List(Nil) {
   list.map(paths, fn(path) { io.println(path) })
 }
 ",
@@ -178,6 +258,8 @@ pub fn a_variable_named_like_a_function_does_not_count_test() {
       "supernova/a",
       "@external(erlang, \"clock_ffi\", \"now\")
 fn now() -> Int
+
+import gleam/io
 
 fn send(text: String) -> Nil {
   io.println(text)

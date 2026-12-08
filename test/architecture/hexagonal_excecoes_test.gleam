@@ -26,6 +26,18 @@ pub fn an_exception_that_matches_nothing_is_expired_test() {
   |> should.equal(Confronto(novas: [], vencidas: ["R2 c -> d"]))
 }
 
+/// Each rule answers to its own exceptions: an R1 line must not look
+/// expired to R2, nor the other way round.
+pub fn exceptions_are_confronted_rule_by_rule_test() {
+  let excecoes = ["R1 m.f", "R2 a -> b"]
+  hexagonal.confronta(["R1 m.f"], hexagonal.da_regra(excecoes, "R1"))
+  |> should.equal(Confronto(novas: [], vencidas: []))
+  hexagonal.confronta(["R2 a -> b"], hexagonal.da_regra(excecoes, "R2"))
+  |> should.equal(Confronto(novas: [], vencidas: []))
+  hexagonal.confronta([], hexagonal.da_regra(excecoes, "R1"))
+  |> should.equal(Confronto(novas: [], vencidas: ["R1 m.f"]))
+}
+
 pub fn the_summary_counts_exceptions_by_rule_test() {
   hexagonal.resumo(["R2 a -> b", "R1 m.f", "R2 c -> d"])
   |> should.equal("exceções: R1 1, R2 2")

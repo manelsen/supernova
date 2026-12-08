@@ -58,6 +58,11 @@ pub fn confronta(violacoes: List(String), excecoes: List(String)) -> Confronto {
   )
 }
 
+/// The exceptions of one rule (`R1`, `R2`).
+pub fn da_regra(excecoes: List(String), regra: String) -> List(String) {
+  list.filter(excecoes, fn(e) { string.starts_with(e, regra <> " ") })
+}
+
 /// How many exceptions remain, by rule.
 pub fn resumo(excecoes: List(String)) -> String {
   let conta = fn(regra: String) {
@@ -103,10 +108,17 @@ pub fn violacoes_r1(impuras: List(Impura)) -> List(String) {
   |> list.map(fn(impura) { "R1 " <> impura.modulo <> "." <> impura.funcao })
 }
 
-/// The same violations, each with the next step of its chain.
-pub fn explicadas_r1(impuras: List(Impura)) -> List(String) {
+/// The R1 violations outside the exceptions, each with the next step of
+/// its chain.
+pub fn explicadas_r1(
+  impuras: List(Impura),
+  excecoes: List(String),
+) -> List(String) {
   impuras
   |> list.filter(responde_a_r1)
+  |> list.filter(fn(impura) {
+    !list.contains(excecoes, "R1 " <> impura.modulo <> "." <> impura.funcao)
+  })
   |> list.map(fn(impura) {
     "R1 "
     <> impura.modulo

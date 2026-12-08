@@ -91,10 +91,12 @@ texto do módulo se testa sem arquivo nenhum.
 1. Tira os comentários e o conteúdo das strings, divide cada módulo em
    funções de topo (`fn` e `pub fn` na coluna 0) e guarda o corpo.
 2. Impura na origem: função `@external` cujo alvo não está no registro; ou
-   função cujo corpo chama direto `process.*` de efeito, `actor.call`,
-   `actor.start`, `actor.send`, `simplifile.*`, `envoy.*`, `io.print*`,
-   `hackney.*`, `httpc.*`, `logging.*`, `stratus.*`, `mist.*`,
-   `yay.parse_file`, os supervisores.
+   função que usa uma função de efeito de uma biblioteca de fora: processo
+   (`gleam/erlang/process`, menos a montagem de seletores), ator, supervisor,
+   arquivo, ambiente, rede, log, relógio (`timestamp.system_time`),
+   `yay.parse_file`. Quem diz de que biblioteca é um nome é o import: um
+   apelido (`import gleam/erlang/process as p`) ou um import sem qualificação
+   é a mesma biblioteca, e uma variável local chamada `process` não é.
 3. Dependências de uma função: `alias.nome` em que `alias` é import de
    módulo do projeto; nome de função do próprio módulo; nome importado sem
    qualificação. Referência sem chamada também conta (uma função impura
