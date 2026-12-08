@@ -9,7 +9,7 @@ import gleam/option.{Some}
 import gleam/string
 import gleeunit/should
 import supernova/adapters/telegram
-import supernova/channel/registry
+import supernova/casca/registry
 import supernova/config
 import supernova/core/closed_group/commands
 import telegram_fake

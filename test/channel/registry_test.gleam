@@ -12,10 +12,10 @@ import supernova/adapters/matrix_router
 import supernova/adapters/slack_router
 import supernova/adapters/telegram
 import supernova/adapters/telegram_router
+import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/health as channel_health
 import supernova/channel/port
-import supernova/channel/registry
 import supernova/config
 import supernova/core/session/supervisor
 import supernova/llm/provider

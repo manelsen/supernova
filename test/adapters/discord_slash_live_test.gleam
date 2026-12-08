@@ -10,9 +10,9 @@ import gleam/string
 import gleeunit/should
 import supernova/adapters/discord_channel
 import supernova/adapters/discord_rest
+import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/port
-import supernova/channel/registry
 import supernova/config
 
 fn with_discord(

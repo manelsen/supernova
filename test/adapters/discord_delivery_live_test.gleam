@@ -11,10 +11,10 @@ import gleeunit/should
 import supernova/adapters/discord_rest
 import supernova/agenda/store
 import supernova/agenda/sweeper
+import supernova/casca/registry
 import supernova/channel/catalog
 import supernova/channel/channel_kit
 import supernova/channel/port
-import supernova/channel/registry
 import supernova/tools/agenda
 
 fn start(api: discord_fake.Api) -> registry.ChannelRegistry {

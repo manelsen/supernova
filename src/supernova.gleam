@@ -27,6 +27,7 @@ import supernova/agenda/runtime as agenda_runtime
 import supernova/agenda/schedule as agenda_schedule
 import supernova/agenda/sweeper as agenda_sweeper
 import supernova/aprovacao/servico as aprovacao_servico
+import supernova/casca/registry
 import supernova/channel/apagar_mensagem
 import supernova/channel/catalog as channel_catalog
 import supernova/channel/channel_kit
@@ -35,7 +36,6 @@ import supernova/channel/inbound_media
 import supernova/channel/inbox
 import supernova/channel/media_boot
 import supernova/channel/port
-import supernova/channel/registry
 import supernova/channel/webhook_server
 import supernova/config
 import supernova/config_check

@@ -12,10 +12,10 @@ import supernova
 import supernova/agenda/store
 import supernova/agenda/sweeper
 import supernova/agenda/turno
+import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/health as channel_health
 import supernova/channel/port
-import supernova/channel/registry
 import supernova/config
 import supernova/core/closed_group/pure as cg_pure
 import supernova/core/closed_group/types as cg_types

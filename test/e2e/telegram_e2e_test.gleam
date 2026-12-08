@@ -5,8 +5,8 @@ import gleam/option.{None, Some}
 import gleam/result
 import gleam/string
 import gleeunit/should
+import supernova/casca/registry
 import supernova/channel/channel_kit
-import supernova/channel/registry
 import supernova/config
 import supernova/core/access/actor as access_actor
 import supernova/core/access/types as access_types

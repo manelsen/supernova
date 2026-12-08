@@ -10,9 +10,9 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/adapters/telegram
+import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/port
-import supernova/channel/registry
 import supernova/config
 import telegram_fake
 

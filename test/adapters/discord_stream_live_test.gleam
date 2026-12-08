@@ -8,9 +8,9 @@ import gleam/erlang/process
 import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
+import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/port
-import supernova/channel/registry
 
 fn start(api: discord_fake.Api) -> registry.ChannelRegistry {
   let fake = discord_fake.start()

@@ -11,8 +11,8 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleeunit/should
 import supernova/adapters/discord_router
+import supernova/casca/registry
 import supernova/channel/channel_kit
-import supernova/channel/registry
 import supernova/config
 import supernova/core/access/types as access_types
 import supernova/core/closed_group/global as closed_group_global

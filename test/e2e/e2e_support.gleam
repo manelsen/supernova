@@ -9,9 +9,9 @@ import supernova/adapters/discord_gateway
 import supernova/adapters/discord_router
 import supernova/adapters/telegram
 import supernova/adapters/telegram_router
+import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/port
-import supernova/channel/registry
 import supernova/config
 import supernova/core/access/actor as access_actor
 import supernova/core/access/types as access_types

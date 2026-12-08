@@ -19,7 +19,7 @@ Supernova follows a hexagonal architecture with an effectful shell ([PRD Hexagon
 | Ports | `channel/port`, `channel/traits`, `channel/traits/*`, `llm/provider` | types |
 | Channel | the rest of `channel/`: what the channels share | ports, core |
 | Adapters | `adapters/`, `tools/`, the rest of `llm/` | ports, channel, core |
-| Shell | `supernova.gleam`, `config`, the `*_main` programs, `harness/`, `sim/`, `stress/`, `instalacao/` | everything |
+| Shell | `supernova.gleam`, `config`, `casca/` (composition: the channel registry), the `*_main` programs, `harness/`, `sim/`, `stress/`, `instalacao/` | everything |
 
 `health/`, `metrics/`, `tracing/`, `infra/`, `proativa/`, `sondas/` and `agenda_google/` have no layer yet and answer to no rule.
 
@@ -193,7 +193,7 @@ A channel without its own traits module gets `traits.generic`.
 
 ### Channel runtimes
 
-`channel/registry.gleam` only starts, stops and routes: a table of starters is the one place that lists the adapters. The runtime of each channel lives with it: `adapters/telegram_channel.gleam` (polling worker, update conversion, leaving unauthorized groups, sending, streaming), `adapters/discord_channel.gleam` (gateway bridge, events and interactions, sending, streaming, components; the session with Discord is the actor in `adapters/discord_gateway.gleam`), `adapters/slack_channel.gleam` and `adapters/matrix_channel.gleam`. What they share (start hooks, turn dispatch, generic streaming) is in `channel/channel_kit.gleam`, which knows no channel by name.
+`casca/registry.gleam` only starts, stops and routes: a table of starters is the one place that lists the adapters. The runtime of each channel lives with it: `adapters/telegram_channel.gleam` (polling worker, update conversion, leaving unauthorized groups, sending, streaming), `adapters/discord_channel.gleam` (gateway bridge, events and interactions, sending, streaming, components; the session with Discord is the actor in `adapters/discord_gateway.gleam`), `adapters/slack_channel.gleam` and `adapters/matrix_channel.gleam`. What they share (start hooks, turn dispatch, generic streaming) is in `channel/channel_kit.gleam`, which knows no channel by name.
 
 The core never chooses by channel name: it asks the channel's traits (`channel/traits`, `channel/catalog`), and an architecture test fails if `supernova.gleam` or the common router compares a name. One router serves every channel (`adapters/channel_router.gleam`); the per-channel router modules are thin wrappers. Channels that receive by webhook (WhatsApp, through GOWA) register a route on one shared server, `channel/webhook_server.gleam` (`POST /webhook/<channel>`, verified by the channel, 401 without a valid signature). A message is in the durable inbox before the webhook answers 200. Media a person sends goes through `channel/inbound_media.gleam`: a temporary file, an `[imagem:<id>]` tag in the text, and one read when the turn's messages are built.
 
@@ -225,7 +225,7 @@ A new channel/provider integration should:
 
 1. Implement adapter-side normalization into `channel/port` types.
 2. Declare its traits in `channel/traits/<name>.gleam` and add them to `channel/catalog`, unless `traits.generic` fits.
-3. Put its runtime in `adapters/<name>_channel.gleam`, reusing `channel/channel_kit`, and add a starter to `channel/registry`.
+3. Put its runtime in `adapters/<name>_channel.gleam`, reusing `channel/channel_kit`, and add a starter to `casca/registry`.
 4. Reuse shared channel routing where possible.
 5. Add explicit configuration parsing/validation in config modules.
 6. Add contract and integration tests for inbound/outbound parity.
