@@ -71,6 +71,13 @@ pub fn known_providers() -> List(ProviderInfo) {
       env_var: "OPENCODE_GO_API_KEY",
     ),
     ProviderInfo(
+      key: "subq",
+      label: "SubQ",
+      description: "SubQ Savant (4M-token context, reasoning, images)",
+      default_model: "subq-savant-1.4",
+      env_var: "SUBQ_API_KEY",
+    ),
+    ProviderInfo(
       key: "zhipu",
       label: "Zhipu",
       description: "GLM chat models",

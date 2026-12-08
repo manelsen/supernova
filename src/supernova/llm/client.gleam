@@ -27,6 +27,7 @@ import supernova/llm/providers/openai_compatible
 import supernova/llm/providers/opencode_go
 import supernova/llm/providers/opencode_zen
 import supernova/llm/providers/openrouter
+import supernova/llm/providers/subq
 import supernova/llm/providers/zhipu
 
 type MockToolMode {
@@ -86,6 +87,7 @@ pub fn chat(
     "anthropic" -> anthropic.chat(messages, config, tools)
     "opencode_zen" -> opencode_zen.chat(messages, config, tools)
     "opencode_go" -> opencode_go.chat(messages, config, tools)
+    "subq" -> subq.chat(messages, config, tools)
     "openrouter" -> openrouter.chat(messages, config, tools)
     "zhipu" -> zhipu.chat(messages, config, tools)
     "zhipu_coding" -> zhipu.chat_coding(messages, config, tools)
