@@ -69,7 +69,7 @@ These two rules close that path. They match only traffic that enters from a comp
 
 **Supernova is on no computer's network** (PRD-K), and **computers do not see each other** (K-I4): each has a network of its own, and Docker keeps bridges apart. Supernova's calls go through the dispatcher, which joins each computer's network but listens only on Supernova's side. Loopback inside the computer is its own service; the rules do not cover it. Two checks in the computer do:
 
-- **Its browsers reach nothing internal.** Every request of the computer's browser and of the probes' browser contexts goes through `computador/rede.mjs`: loopback (`localhost`, `127.0.0.0/8`, `::1`), `0.0.0.0`, private and link-local ranges (IPv4 and IPv6, including IPv4 written inside IPv6), carrier-grade NAT and multicast are refused, by address or by what a name resolves to. Docker's own names (`supernova`, `searxng`) do not resolve in the computer, which asks public DNS.
+- **Its browsers reach nothing internal.** Every request of the computer's browser and of the probes' browser contexts goes through `computador/rede.mjs`: loopback (`localhost`, `127.0.0.0/8`, `::1`), `0.0.0.0`, private and link-local ranges (IPv4 and IPv6, including IPv4 written inside IPv6), carrier-grade NAT and multicast are refused, by address or by what a name resolves to. The computer uses public DNS, which cannot resolve Docker service names like `supernova`.
 - **The service refuses to start without `COMPUTADOR_TOKEN`**, and an empty token refuses every request.
 
 ## The way out (`saida`)
