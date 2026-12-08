@@ -22,7 +22,6 @@ pub type Segredos {
     saida: String,
     saida_credencial: String,
     cofre: String,
-    searxng: String,
     whatsapp_senha: String,
     whatsapp_webhook: String,
   )
@@ -38,7 +37,6 @@ pub fn segredos_novos() -> Segredos {
     saida: random_hex(24),
     saida_credencial: random_hex(24),
     cofre: random_hex(32),
-    searxng: random_hex(32),
     whatsapp_senha: random_hex(24),
     whatsapp_webhook: random_hex(32),
   )
@@ -206,7 +204,6 @@ pub fn env(
           #("SUPERNOVA_COMPUTADOR_TOKEN_INTERNO", s.computador_interno),
           #("SUPERNOVA_SAIDA_TOKEN", s.saida),
           #("SUPERNOVA_SAIDA_CREDENCIAL", s.saida_credencial),
-          #("SUPERNOVA_SEARXNG_SECRET", s.searxng),
         ]
       },
       case computador, r.tela {

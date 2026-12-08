@@ -1,13 +1,10 @@
 //// `buscar`: the web probe's search (PRD-S, S-05, S17).
 ////
-//// SearXNG first: self-hosted, no key, no account. Tavily as the second
-//// option, chosen by configuration, with its key kept in Supernova: the
-//// request leaves from here, and no key ever goes to the computer.
-////
-//// Configuration (environment):
-//// - `SUPERNOVA_SEARCH_PROVIDER`: `searxng` (default) or `tavily`;
-//// - `SUPERNOVA_SEARXNG_URL`: default `http://searxng:8080`;
-//// - `SUPERNOVA_TAVILY_API_KEY`: needed for `tavily`.
+//// Tavily, with its key kept in Supernova (`SUPERNOVA_TAVILY_API_KEY`):
+//// the request leaves from here, and no key ever goes to the computer.
+//// Without the key there is no search. SearXNG was removed on 07/12/2026:
+//// the engines it asks (DuckDuckGo, Brave, Wikidata) answered it with
+//// captchas and refusals, and only one engine was left.
 
 import envoy
 import gleam/dynamic/decode
@@ -30,7 +27,6 @@ const snippet_chars = 300
 const timeout_ms = 20_000
 
 pub type Provider {
-  SearXNG(url: String)
   Tavily(key: String)
 }
 
@@ -53,23 +49,9 @@ pub fn tool() -> provider.ToolDefinition {
 
 /// The provider set by the environment, or why there is none.
 pub fn from_env() -> Result(Provider, String) {
-  let read = fn(key) {
-    envoy.get(key) |> result.map(string.trim) |> result.unwrap("")
-  }
-  case string.lowercase(read("SUPERNOVA_SEARCH_PROVIDER")) {
-    "" | "searxng" ->
-      Ok(
-        SearXNG(case read("SUPERNOVA_SEARXNG_URL") {
-          "" -> "http://searxng:8080"
-          url -> url
-        }),
-      )
-    "tavily" ->
-      case read("SUPERNOVA_TAVILY_API_KEY") {
-        "" -> Error("search: tavily needs SUPERNOVA_TAVILY_API_KEY")
-        key -> Ok(Tavily(key))
-      }
-    other -> Error("search: unknown provider " <> other)
+  case envoy.get("SUPERNOVA_TAVILY_API_KEY") |> result.map(string.trim) {
+    Ok("") | Error(Nil) -> Error("search: needs SUPERNOVA_TAVILY_API_KEY")
+    Ok(key) -> Ok(Tavily(key))
   }
 }
 
@@ -103,13 +85,6 @@ pub fn search(
   query: String,
 ) -> Result(List(Found), String) {
   let #(method, url, headers, body, decoder) = case search_provider {
-    SearXNG(base) -> #(
-      "get",
-      trim_slash(base) <> "/search?format=json&q=" <> uri.percent_encode(query),
-      [],
-      "",
-      decode.at(["results"], decode.list(result_decoder("content"))),
-    )
     Tavily(key) -> #(
       "post",
       "https://api.tavily.com/search",
@@ -126,10 +101,7 @@ pub fn search(
       decode.at(["results"], decode.list(result_decoder("content"))),
     )
   }
-  let label = case search_provider {
-    SearXNG(_) -> "SearXNG"
-    Tavily(_) -> "Tavily"
-  }
+  let label = "Tavily"
   case send(method, url, headers, body) {
     Error(reason) ->
       Error(label <> " unreachable: " <> string.slice(reason, 0, 200))
@@ -203,13 +175,6 @@ fn render(query: String, found: List(Found)) -> String {
         })
         |> string.join("\n")
       }
-  }
-}
-
-fn trim_slash(url: String) -> String {
-  case string.ends_with(url, "/") {
-    True -> string.drop_end(url, 1)
-    False -> url
   }
 }
 

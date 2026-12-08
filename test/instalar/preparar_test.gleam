@@ -38,7 +38,7 @@ pub fn a_fresh_host_gets_gvisor_then_the_firewall_test() {
     "tee /etc/systemd/system/supernova-firewall.service",
     "sudo systemctl daemon-reload",
     "sudo systemctl enable --now supernova-firewall.service",
-    "iptables -C DOCKER-USER -i br-computador",
+    "iptables -C DOCKER-USER -i brc+",
     "dev/tcp/172.30.0.1/22",
   ])
   |> should.be_true

@@ -42,10 +42,8 @@ services:
       # The vault of the people's passwords (PRD-K, K-08): its key. Without
       # it, /senha keeps nothing.
       SUPERNOVA_COFRE_KEY: ${SUPERNOVA_COFRE_KEY:-}
-      # The probes' web search (PRD-S, S17): SearXNG by default, Tavily as
-      # the second option. The Tavily key stays here, never in the computer.
-      SUPERNOVA_SEARCH_PROVIDER: ${SUPERNOVA_SEARCH_PROVIDER:-searxng}
-      SUPERNOVA_SEARXNG_URL: ${SUPERNOVA_SEARXNG_URL:-http://searxng:8080}
+      # The probes' web search (PRD-S, S17): Tavily. The key stays here,
+      # never in the computer. Without it the probes do not search.
       SUPERNOVA_TAVILY_API_KEY: ${SUPERNOVA_TAVILY_API_KEY:-}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/health/live || exit 1"]
@@ -207,38 +205,6 @@ services:
     deploy:
       replicas: 0
 
-  # SearXNG (AGPL-3.0, unmodified): the probes' web search (PRD-S, S17,
-  # S18). On the computer's network, so it reaches the internet but not the
-  # host or the LAN (the firewall rules in COMPUTADOR.md); no port is
-  # published, only Supernova talks to it. Pinned by digest
-  # (2026.11.11-626105eec); update by hand.
-  searxng:
-    profiles: ["computador"]
-    container_name: supernova-searxng
-    image: searxng/searxng:2026.11.11-626105eec@sha256:606fc8852a53f0be4ac05116950ff480f6f56b8ef7d77b366868cc76478036e5
-    environment:
-      SEARXNG_SECRET: ${SUPERNOVA_SEARXNG_SECRET:-}
-    # An empty SEARXNG_SECRET is taken as the secret itself (Qwen 4, B2):
-    # without one in .env, a random one is drawn at each start. It signs
-    # nothing that must outlive a restart here (no limiter, no image proxy).
-    entrypoint:
-      - /bin/sh
-      - -c
-      - '[ -n "$$SEARXNG_SECRET" ] || export SEARXNG_SECRET=$$(head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n"); exec /usr/local/searxng/entrypoint.sh'
-    cap_drop: [ALL]
-    cap_add: [CHOWN, SETGID, SETUID]
-    security_opt: ["no-new-privileges:true"]
-    mem_limit: 512m
-    restart: unless-stopped
-    volumes:
-      - ./searxng/settings.yml:/etc/searxng/settings.yml:ro
-    # Out to the internet through the computers' network (its firewall
-    # rules); Supernova asks it on its own network.
-    networks:
-      computador_net:
-        gw_priority: 1
-      default: {}
-
   # WhatsApp: GOWA (go-whatsapp-web-multidevice, MIT), the bridge to the
   # WhatsApp account. Off unless the "whatsapp" profile is on
   # (COMPOSE_PROFILES=whatsapp in .env). Pinned by digest (v9.10.0); update
@@ -334,16 +300,9 @@ services:
     networks: [default]
 
 networks:
-  # SearXNG's way out. Its bridge has a fixed name so the host firewall
-  # rules keep it away from the host and the LAN, like the computers'
-  # (`brc-*`, one per person, made by the dispatcher).
   # The proxy's way out: nothing else on it.
   saida_net:
     name: supernova_saida
-  computador_net:
-    name: supernova_computador
-    driver_opts:
-      com.docker.network.bridge.name: br-computador
 
 volumes:
   supernova_data:

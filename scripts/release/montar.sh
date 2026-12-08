@@ -74,7 +74,7 @@ if yq -e '.services[] | select(has("build"))' "$compose" >/dev/null 2>&1; then
 fi
 
 # The files the compose mounts.
-for arquivo in computador/resolv.conf searxng/settings.yml cloudflared/config.yml monitoring; do
+for arquivo in computador/resolv.conf cloudflared/config.yml monitoring; do
   mkdir -p "$saida/pacote/$(dirname "$arquivo")"
   cp -R "$raiz/$arquivo" "$saida/pacote/$arquivo"
 done

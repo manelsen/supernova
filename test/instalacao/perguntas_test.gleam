@@ -251,6 +251,11 @@ pub fn the_summary_says_what_turns_on_test() {
   resumo |> string.contains("Telegram (@bot_tg)") |> should.be_true
   resumo |> string.contains("ligado, com 4 vagas") |> should.be_true
   resumo |> string.contains("Sondas") |> should.be_true
+  resumo
+  |> string.contains(
+    "A busca na web das sondas fica desligada até configurar SUPERNOVA_TAVILY_API_KEY no .env.",
+  )
+  |> should.be_true
   resumo |> string.contains("túnel temporário") |> should.be_true
   resumo
   |> string.contains("Memória de conversas antigas: desligada")
