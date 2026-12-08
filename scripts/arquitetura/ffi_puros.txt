@@ -1,0 +1,39 @@
+# Alvos de @external que são só cálculo (PRD Hexagonal, E1-01; RFC, seção 3).
+#
+# Um alvo por linha, modulo:funcao. Todo alvo fora deste arquivo conta como
+# efeito. Só entra aqui o que foi lido no Erlang: a função e tudo o que ela
+# alcança não leem relógio, sorteio, arquivo, rede, tabela ou processo, e
+# devolvem o mesmo resultado para os mesmos argumentos.
+
+# Biblioteca padrão
+crypto:hash                                   # resumo criptográfico dos bytes dados
+erlang:bxor                                   # ou-exclusivo de dois inteiros
+erlang:element                                # lê uma posição de uma tupla
+erlang:float_to_binary                        # formata um float
+erlang:integer_to_binary                      # formata um inteiro
+erlang:list_to_tuple                          # converte lista em tupla
+erlang:phash2                                 # hash determinístico de um termo
+lists:seq                                     # sequência de inteiros
+
+# FFI do projeto
+supernova_agent_identity_ffi:decode_principal # desfaz a troca de caracteres
+supernova_agent_identity_ffi:encode_principal # troca caracteres de um binário
+supernova_audit_ffi:escape_field              # escapa bytes de um campo
+supernova_codigo_ffi:sha256_hex               # crypto:hash e formatação
+supernova_discord_ffi:encode_json             # json:encode
+supernova_gemini_ffi:to_json                  # json:encode
+supernova_harness_ffi:json_encode             # json:encode
+supernova_harness_ffi:json_first_key          # primeira chave de um mapa
+supernova_ledger_ffi:format_float             # formata um float sem zeros à direita
+supernova_mcp_computer_ffi:person_hash        # crypto:hash de um texto em minúsculas
+supernova_mcp_ffi:dynamic_to_json             # serializa um termo em JSON
+supernova_search_index_ffi:checksum           # erlang:crc32 de um binário
+supernova_search_index_ffi:complete_lines     # corta um binário nas linhas completas
+supernova_search_index_ffi:parse_entries      # divide um binário em entradas
+supernova_self_ffi:has_ascii_letter           # procura uma letra num texto
+supernova_self_ffi:sha256_hex                 # crypto:hash e formatação
+supernova_text_ffi:fold                       # casefold e normalização Unicode
+supernova_tool_description_ffi:ordered_fields # json:decode, mantendo a ordem
+supernova_url_guard_ffi:address_blocked       # analisa um endereço IP escrito; não resolve nome
+supernova_url_guard_ffi:host_kind             # analisa um nome de host escrito; não resolve nome
+supernova_webhook_ffi:hub_signature_valid     # HMAC e comparação em tempo constante
