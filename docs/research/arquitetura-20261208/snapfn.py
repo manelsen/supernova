@@ -18,7 +18,7 @@ CHECK = ("Checklist. A function is PURE only if ALL of these hold: "
 src = Path.home() / "git/supernova/src"
 TOP = re.compile(r"^(pub )?fn ([a-z_][a-z0-9_]*)\(")
 out_path = Path("snapfn.jsonl")
-done = {(json.loads(l)["module"], json.loads(l)["fn"]) for l in out_path.read_text().splitlines()} if out_path.exists() else set()
+done = {(r["module"], r["fn"]) for r in map(json.loads, out_path.read_text().splitlines()) if not r.get("err")} if out_path.exists() else set()
 jobs = queue.Queue(); total = 0
 for p in sorted(src.rglob("*.gleam")):
     n = str(p.relative_to(src))[:-6]; text = p.read_text(); names, ext = [], False

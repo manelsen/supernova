@@ -6,7 +6,7 @@ Base do item 1 de [`PENDENCIAS.md`](../../PENDENCIAS.md): onde o núcleo encosta
 
 Três réguas, cruzadas:
 
-1. **Script** (`grafo.py`, `funcoes.py`): imports entre áreas e pureza por função. Uma função é impura na origem quando é `@external` de efeito ou chama direto processo, ator, arquivo, ambiente, rede ou log; a impureza se propaga pelas chamadas, dentro do módulo e entre módulos. É feito de expressões regulares e erra: não vê efeito em função passada como valor, e a lista de 28 `@external` tratados como puros foi feita pelo nome, sem ler o Erlang.
+1. **Script** (`grafo.py`, `funcoes.py`): imports entre áreas e pureza por função. Uma função é impura na origem quando é `@external` de efeito ou chama direto processo, ator, arquivo, ambiente, rede ou log; a impureza se propaga pelas chamadas, dentro do módulo e entre módulos. É feito de expressões regulares e erra: não vê efeito em função passada como valor, conta como chamada uma variável de padrão de `case` que tenha nome de função do módulo, e a lista de 28 `@external` tratados como puros foi feita pelo nome, sem ler o Erlang.
 2. **Modelo decisório** (`snap3.py`, `snapfn.py`): o `subq-snap-1.3` recebe o módulo inteiro e um checklist de seis condições de função pura, e responde por módulo e por função. Vê um arquivo por vez: a impureza que vem de outro módulo ele não enxerga.
 3. **Modelo gerador** (`varrer.py`): o `deepseek-v4.1-flash` escreve uma ficha por módulo (`fichas.jsonl`): camada, efeitos, casos de mistura e como separar. É opinião de modelo; a camada "mixed" dele é generosa demais.
 

@@ -12,7 +12,7 @@ Q = {"effects": {"type": "noul", "instructions": "Does this Gleam module perform
                "criteria": {"true": "The file contains both decision logic (rules, validation, routing, policy) and effectful or external-system code (HTTP, files, processes, channel or provider payloads), beyond a thin call.", "false": "The file is one thing only: pure rules or types, or a thin adapter or actor that delegates decisions elsewhere."}}}
 src = Path.home() / "git/supernova/src"
 out_path = Path("snap.jsonl")
-done = {json.loads(l)["module"] for l in out_path.read_text().splitlines()} if out_path.exists() else set()
+done = {r["module"] for r in map(json.loads, out_path.read_text().splitlines()) if not r.get("err")} if out_path.exists() else set()
 jobs = queue.Queue()
 for p in sorted(src.rglob("*.gleam")):
     n = str(p.relative_to(src))[:-6]

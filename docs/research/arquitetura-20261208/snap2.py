@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""As mesmas duas perguntas ao Snap, por módulo. Retoma de snap.jsonl."""
+"""As mesmas duas perguntas ao Snap, com as definições explícitas, por módulo. Retoma de snap2.jsonl."""
 import json, sys, time, threading, queue, urllib.request, urllib.error
 from pathlib import Path
 sys.path.insert(0, str(Path.home() / "git/asgard-rules/lab")); sys.dont_write_bytecode = True
@@ -27,7 +27,7 @@ Q = {"effects": {"type": "noul", "instructions": DEF_E + " Question: does this G
                "criteria": {"true": "The file has decision logic of its own and also performs side effects or handles external-system details itself.", "false": "The file is only one of the listed non-mixing kinds."}}}
 src = Path.home() / "git/supernova/src"
 out_path = Path("snap2.jsonl")
-done = {json.loads(l)["module"] for l in out_path.read_text().splitlines()} if out_path.exists() else set()
+done = {r["module"] for r in map(json.loads, out_path.read_text().splitlines()) if not r.get("err")} if out_path.exists() else set()
 jobs = queue.Queue()
 for p in sorted(src.rglob("*.gleam")):
     n = str(p.relative_to(src))[:-6]

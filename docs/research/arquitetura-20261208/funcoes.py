@@ -46,7 +46,6 @@ for n, m in mods.items():
             if a in m["alias"] and m["alias"][a] in mods: deps.add((m["alias"][a], g))
         sig = body.split("{", 1)[0]
         bound = set(re.findall(r"\b([a-z_][a-z0-9_]*)\s*:", sig)) | {w for grp in BOUND.findall(body) for w in re.findall(r"\b[a-z_][a-z0-9_]*\b", grp)}
-        bound |= {w for pat in re.findall(r"^\s*(.*?)->", body, re.M) for w in re.findall(r"\b[a-z_][a-z0-9_]*\b", pat) if "(" not in pat or True} - set(m["fns"]) if False else bound
         for tok in set(re.findall(r"\b[a-z_][a-z0-9_]*\b", "\n".join(d["body"][1:]) if len(d["body"]) > 1 else body.split(")", 1)[-1])):
             if tok in bound: continue
             if tok in m["fns"] and tok != f: deps.add((n, tok))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""As mesmas duas perguntas ao Snap, por módulo. Retoma de snap.jsonl."""
+"""Checklist de função pura ao Snap, por módulo. Retoma de snap3.jsonl."""
 import json, sys, time, threading, queue, urllib.request, urllib.error
 from pathlib import Path
 sys.path.insert(0, str(Path.home() / "git/asgard-rules/lab")); sys.dont_write_bytecode = True
@@ -20,7 +20,7 @@ Q = {"pure": {"type": "noul", "instructions": CHECK + " Question: is this Gleam 
                 "criteria": {"true": "At least one function in the module fails at least one item of the checklist.", "false": "Every function in the module passes all six items of the checklist."}}}
 src = Path.home() / "git/supernova/src"
 out_path = Path("snap3.jsonl")
-done = {json.loads(l)["module"] for l in out_path.read_text().splitlines()} if out_path.exists() else set()
+done = {r["module"] for r in map(json.loads, out_path.read_text().splitlines()) if not r.get("err")} if out_path.exists() else set()
 jobs = queue.Queue()
 for p in sorted(src.rglob("*.gleam")):
     n = str(p.relative_to(src))[:-6]
