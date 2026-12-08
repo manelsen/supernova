@@ -164,8 +164,8 @@ Para cada módulo do E3 ao E5:
    que os testes do módulo já fixam. Veja falhar.
 4. **Extraia.** A função impura original fica com três linhas: lê, chama
    `pure`, executa o resultado.
-5. **Os testes que existiam passam sem edição.** Se um precisar mudar, pare
-   (PRD, invariante 4).
+5. **Os testes que existiam só mudam onde uma assinatura ou um import
+   mudou**, nunca numa asserção (PRD, invariante 4). Além disso, pare.
 6. **Rode `make arquitetura`**: as exceções do módulo saem da lista no mesmo
    commit.
 

@@ -217,9 +217,12 @@ edição, e as funções puras novas ganham teste próprio.
 2. Nenhuma seta proibida fora da lista de exceções; nenhuma exceção vencida
    na lista.
 3. Todo alvo de `@external` fora do registro conta como efeito.
-4. As histórias do E2 ao E5 não mudam comportamento: os testes que existiam
-   passam sem edição. Teste que precise mudar é motivo de parar e chamar o
-   mantenedor.
+4. As histórias do E2 ao E5 não mudam comportamento. Um teste que existia
+   só muda onde uma assinatura ou um import mudou: argumentos, imports e
+   anotações de tipo. Nenhuma asserção nem valor esperado muda, e cada
+   edição de teste é listada na mensagem do commit. Teste que precise mudar
+   além disso é motivo de parar e chamar o mantenedor. (Regra do mantenedor
+   em 08/12/2026, na execução do E2; antes, nenhum teste podia mudar.)
 5. As invariantes do kernel do `AGENTS.md` continuam: toda chamada de LLM
    passa pelo ledger; sem ledger, nega; `self/` e `.supernova/` só o kernel
    escreve.
