@@ -4,7 +4,7 @@
 ////
 //// Run with: gleam test
 
-import supernova/core/tool_registry
+import supernova/core/tool_registry/actor as tool_registry
 import supernova/llm/provider
 
 @external(erlang, "supernova_ledger_ffi", "current_timestamp")
