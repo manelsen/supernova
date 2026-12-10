@@ -51,6 +51,13 @@ jobs:
       - name: Build with warnings as errors
         run: gleam build --warnings-as-errors
 
+      # The hexagonal rules (PRD Hexagonal): no impure function in the pure
+      # and types modules of the core, no dependency that points outwards
+      # outside the list of exceptions. The suite below runs the same tests;
+      # this step gives the failure its own name and prints what is left.
+      - name: Check architecture rules
+        run: make arquitetura
+
       # One instrumented run: it fails on any failing test and on coverage
       # below the threshold.
       - name: Run test suite with line coverage gate

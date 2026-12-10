@@ -1,5 +1,7 @@
 # Components and Responsibilities
 
+The layers, the dependency rule and what runs in each container are in [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Bootstrap and Lifecycle
 
 - `src/supernova.gleam`
@@ -25,8 +27,8 @@
 - `src/supernova/channel/channel_kit.gleam`
   - start hooks, turn dispatch and generic streaming shared by channel runtimes.
 - `src/supernova/adapters/*_channel.gleam`
-  - per-channel runtime (Telegram, Discord, Slack, Matrix). Only Telegram and
-    the harness channel (`sim`) receive messages today; the others send only.
+  - per-channel runtime (Telegram, Discord, Slack, Matrix). WhatsApp receives
+    by webhook through GOWA (`adapters/whatsapp_adapter`, `adapters/whatsapp_inbound`).
 - `src/supernova/adapters/*_router.gleam`
   - per-channel entrypoint routing inbound to common logic.
 - `src/supernova/adapters/channel_common_router.gleam`
@@ -51,6 +53,16 @@
   - provider-specific transport/protocol mapping.
 - `src/supernova/llm/client.gleam`
   - provider routing and call orchestration.
+- `src/supernova/llm/failover.gleam`, `llm/retry/*`, `llm/circuit_breaker/*`, `llm/failover_cooldown/*`
+  - what happens when a provider fails.
+- `src/supernova/llm/catalog.gleam`, `llm/pricing.gleam`
+  - the models a person may choose and what each call costs.
+- `src/supernova/llm/gemini_media.gleam`, `llm/tool_images.gleam`
+  - media read into text, and images that tools return.
+- `src/supernova/core/executor.gleam`
+  - the LLM and tool loop of a turn.
+- `src/supernova/core/tool_dispatch.gleam`, `core/tool_registry.gleam`, `core/tool_runner.gleam`
+  - the one place that knows the concrete tools, the list offered to the model, and how a tool call runs.
 
 ## Persistence and Shared Context
 
@@ -84,15 +96,30 @@
 ## Agenda and Tools
 
 - `agenda/*`: per-person scheduled requests and the 30-second sweeper.
-- `tools/*`: built-in tools (`file_system`, `safe_shell`, `web`, `browser`, `github`, `git_inspect`, `canvas`, `process`, `agenda`, `buscar_conversa`, `lembrar`, `computador`).
+- `agenda_google/*`: the person's Google Calendar feed.
+- `tools/*`: built-in tools (`file_system`, `safe_shell`, `web`, `github`, `git_inspect`, `canvas`, `agenda`, `agenda_google`, `buscar_conversa`, `lembrar`, `computador`, `permissoes`, `proativa`, `tarefa`).
+- `sondas/*`: the `sonda` tool, the conductor of a probe and the tools of each kind.
+- `proativa/*`: the clock, the rules and the decision that let the agent start a conversation.
+- `aprovacao/*`: approval requests in the channels, permissions and the password vault.
 - `memory/*`: the gate, `lembrar` and their index, client, cost and metrics ([PRD-M](../prd/PRD-M-memoria.md)); off unless `conversation.recall.enabled`.
-- `computador/`: the agent's computer, a separate container on gVisor.
+- `computador/`: the image of each person's computer, run on gVisor.
+- `despachante/`: the dispatcher, the only container with the Docker socket.
+- `saida/`: the computers' proxy to the internet.
 
 ## Health and Instrumentation
 
 - `health/*`: `/health`, `/health/live`, `/health/ready`, `/metrics` on port 8080.
 - `metrics/*`, `tracing/*`: instrumentation actors. Their current state is in `docs/operations/OBSERVABILITY.md`.
 
-## Harness
+## Harness and Other Programs
 
 - `sim/*`, `harness/*`: the simulated channel, invariant checks and the personas-and-judge harness (`docs/HARNESS.md`).
+- `stress/*`: many agents under parallel load, with the mock LLM.
+- `instalacao/*`, `instalacao_main.gleam`: the installer's questions and what they write.
+- `check_config_main.gleam`, `primeiro_admin_main.gleam`: small command-line programs.
+
+## Architecture Checks
+
+- `scripts/arquitetura/ffi_puros.txt`: the Erlang targets that only compute.
+- `scripts/arquitetura/excecoes.txt`: today's violations of the dependency rule; it only shrinks.
+- `test/architecture/hexagonal*`: the verifier and its tests (`make arquitetura`).

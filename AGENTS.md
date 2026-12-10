@@ -28,6 +28,7 @@ These rules apply to every contributor, human or automated (executor agents, Cod
 - PRDs live in `docs/prd/` and their execution reports in `docs/relatorios/`. Open work, with the maintainer's decisions and priorities, is in `docs/PENDENCIAS.md`. Its section 0 is the single ordered roadmap: a new PRD enters there when it is proposed. Keep it current: mark an item done when its PR merges.
 - Pull before committing on a shared branch: executor agents and CodeRabbit Autofix may both commit to the same PR branch.
 - **Never merge, tag, publish a release or push images.** The maintainer does that after review.
+- **Keep the architecture documents current.** A PR that creates a directory under `src/supernova/`, a service in `docker-compose.yml` or an LLM provider updates `docs/architecture/` and the Key Directories table below in the same PR.
 - **"shipa"** is the maintainer's one-word go for the whole delivery: branch from the up-to-date default branch, one atomic commit per story (with the failing test run in the message where TDD applies), run the full gates, push, and open a PR (with `Closes #<n>` when there is an issue). Never merge: the maintainer merges after review.
 
 ### Kernel invariants
@@ -36,6 +37,15 @@ These rules apply to every contributor, human or automated (executor agents, Cod
 - **Every LLM call is admitted through the resource ledger** (`admit_llm_call`) and charged to the owning principal. If admission is denied, the operation does not happen.
 - **Fail closed:** when access, budget or ledger state is unavailable, deny.
 - In closed-group mode the agent's core (`self/core.md`) is never rewritten after birth.
+
+### Architecture rules
+
+`make arquitetura` checks two rules of the hexagonal architecture ([PRD](docs/prd/PRD-hexagonal.md), [RFC](docs/rfc/RFC-hexagonal.md)):
+
+- **R1: no impure function in a `pure` or `types` module of `core/`.** A function is impure when it is an `@external` outside `scripts/arquitetura/ffi_puros.txt`, calls a process, an actor, a file, the environment, the network or a log, or calls an impure function. Receive the effect as a parameter, or move the function to the `actor`.
+- **R2: dependencies point inwards.** The core imports the core and the ports; nothing imports the shell but the shell. Today's violations are in `scripts/arquitetura/excecoes.txt`.
+- **The list of exceptions only shrinks.** Do not add a line to make a new violation pass. When you fix one, remove its line in the same commit: a line that matches nothing fails the check too.
+- **A new `@external` is an effect** until someone reads its Erlang and adds it to the registry, with the reason.
 
 ### Maintainer-owned content
 
@@ -92,7 +102,18 @@ Each core component follows a three-layer architecture:
 | `src/supernova/core/` | Kernel primitives (scheduler, budget, workspace, audit) |
 | `src/supernova/llm/` | LLM provider clients and dispatch |
 | `src/supernova/channel/` | Port contract definitions |
-| `src/supernova/tools/` | Tool implementations (shell, filesystem) |
+| `src/supernova/tools/` | Tool implementations (shell, filesystem, web, computer, memory) |
+| `src/supernova/self/` | Each agent's private self (birth, core, reflection, drift, forgetting) |
+| `src/supernova/memory/` | The memory gate and `lembrar` |
+| `src/supernova/agenda/`, `agenda_google/` | Scheduled requests and the person's calendar feed |
+| `src/supernova/aprovacao/` | Approvals in the channels and the password vault |
+| `src/supernova/proativa/` | When the agent may start a conversation |
+| `src/supernova/sondas/` | Probes the agent sends to work for its person |
+| `src/supernova/health/`, `metrics/`, `tracing/` | Health endpoints and instrumentation |
+| `src/supernova/infra/` | Publish/subscribe and safe logging |
+| `src/supernova/harness/`, `sim/`, `stress/`, `instalacao/` | Programs apart: harness, invariant checks, stress run, installer |
+| `computador/`, `despachante/`, `saida/` | The people's computers, their dispatcher and their proxy (Node) |
+| `scripts/arquitetura/` | Registry of pure `@external` targets and the list of architecture exceptions |
 | `test/` | Test suite mirroring source structure |
 
 ### Data Flow
@@ -316,6 +337,7 @@ Before opening a PR, ensure:
 gleam --version                     # Must be 1.19.2
 gleam format --check src test       # Must pass
 gleam build --warnings-as-errors    # No warnings
+make arquitetura                    # Hexagonal rules, see Hard Rules
 make coverage                       # Whole suite, once, instrumented: all green and line coverage >= 79%
 ```
 
@@ -324,6 +346,7 @@ make coverage                       # Whole suite, once, instrumented: all green
 CI enforces:
 - Format checking with Gleam 1.19.2
 - Build with warnings as errors
+- The architecture rules (`make arquitetura`)
 - One instrumented run of the full suite with the coverage gate
 
 ## Adding New Channels

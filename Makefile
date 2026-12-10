@@ -1,4 +1,4 @@
-.PHONY: help configure up up-build down logs rebuild test test-only coverage check-config clean restart
+.PHONY: help configure up up-build down logs rebuild test test-only arquitetura coverage check-config clean restart
 
 COMPOSE_FILE := -f docker-compose.yml
 
@@ -29,6 +29,12 @@ test: ## Run test suite
 coverage: ## Run the whole suite once, instrumented, with the line coverage gate (minimum 79%)
 	gleam build
 	./scripts/coverage/line_coverage.escript --threshold 79
+
+arquitetura: ## Check the hexagonal architecture rules: purity of the core and dependencies between layers
+	gleam build
+	./scripts/test_modules.escript test/architecture
+	@echo "Exceptions left in scripts/arquitetura/excecoes.txt:"
+	@grep -o '^R[12]' scripts/arquitetura/excecoes.txt | sort | uniq -c
 
 test-only: ## Run only some test modules, e.g. make test-only T="test/self/drift_apply_test.gleam test/sim"
 	gleam build
