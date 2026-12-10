@@ -141,6 +141,16 @@ pub fn close(session: Session) -> Nil {
   Nil
 }
 
+/// /esquecer, for whoever has no computer handle: the configured
+/// dispatcher deletes the person's computer. Without a dispatcher there is
+/// no computer, and nothing is left to forget.
+pub fn forget_from_env(agent_id: String) -> Result(Nil, String) {
+  case from_env() {
+    None -> Ok(Nil)
+    Some(computer) -> forget_person(computer, agent_id)
+  }
+}
+
 /// /esquecer: the dispatcher deletes the person's computer, with its
 /// volume (files, browser sessions) and its network (PRD-K, 4.3).
 pub fn forget_person(

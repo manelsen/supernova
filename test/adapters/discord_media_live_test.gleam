@@ -10,9 +10,9 @@ import gleam/int
 import gleam/option.{None}
 import gleam/string
 import gleeunit/should
+import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/port
-import supernova/channel/registry
 import supernova/config
 
 const png = <<0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 13>>

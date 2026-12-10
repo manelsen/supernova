@@ -11,7 +11,6 @@ import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
-import supernova/adapters/mcp/computer
 import supernova/agenda/store as agenda_store
 import supernova/channel/inbox
 import supernova/core/agent_identity
@@ -57,10 +56,13 @@ pub type Part {
   Sessoes
 }
 
+/// `forget_computer` deletes the person's computer, wherever it is: the
+/// caller hands it, so this module knows no dispatcher.
 pub fn forget(
   data_dir: String,
   principal: String,
   supervisor: Option(session_supervisor.SessionSupervisor),
+  forget_computer: fn(String) -> Result(Nil, String),
 ) -> Result(Counts, String) {
   let self_dir = agent_identity.self_dir(data_dir, principal)
   // Bump first: turns and reflections already in flight check the epoch
@@ -76,7 +78,7 @@ pub fn forget(
   // The secret address of the person's Google Calendar (PRD-G, fase 1).
   use _ <- result.try(delete_file(agenda_google.path(data_dir, principal)))
   // The person's computer, with its files and browser sessions (PRD-K).
-  let computer_left = forget_computer(principal)
+  let computer_left = computer_left(forget_computer, principal)
 
   let #(journal_kept, journal_count) =
     journal.without_origin(data_dir, principal, principal)
@@ -202,14 +204,13 @@ pub fn forget(
   Ok(counts)
 }
 
-fn forget_computer(principal: String) -> List(Part) {
-  case computer.from_env() {
-    None -> []
-    Some(pc) ->
-      case computer.forget_person(pc, principal) {
-        Ok(Nil) -> []
-        Error(_) -> [Computador]
-      }
+fn computer_left(
+  forget_computer: fn(String) -> Result(Nil, String),
+  principal: String,
+) -> List(Part) {
+  case forget_computer(principal) {
+    Ok(Nil) -> []
+    Error(_) -> [Computador]
   }
 }
 
@@ -339,12 +340,13 @@ pub fn retry(
   data_dir: String,
   principal: String,
   supervisor: Option(session_supervisor.SessionSupervisor),
+  forget_computer: fn(String) -> Result(Nil, String),
 ) -> Result(List(Part), String) {
   let left =
     pending(data_dir, principal)
     |> list.flat_map(fn(part) {
       case part {
-        Computador -> forget_computer(principal)
+        Computador -> computer_left(forget_computer, principal)
         Caixa -> forget_inbox(principal)
         Sessoes ->
           case supervisor {
@@ -372,6 +374,7 @@ pub fn retry(
 pub fn retry_all(
   data_dir: String,
   supervisor: Option(session_supervisor.SessionSupervisor),
+  forget_computer: fn(String) -> Result(Nil, String),
   done: fn(String) -> Nil,
 ) -> Nil {
   list_agent_dirs(data_dir <> "/agents")
@@ -380,7 +383,7 @@ pub fn retry_all(
     file_exists(pending_path(data_dir, principal)) == Ok(True)
   })
   |> list.each(fn(principal) {
-    case retry(data_dir, principal, supervisor) {
+    case retry(data_dir, principal, supervisor, forget_computer) {
       Ok([]) -> done(principal)
       _ -> Nil
     }

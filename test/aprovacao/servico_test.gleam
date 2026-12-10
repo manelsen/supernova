@@ -4,6 +4,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/aprovacao/servico
+import supernova/channel/catalog
 import supernova/channel/port
 import supernova/self/aprovacoes.{Draft, ForTask, Once, Send}
 import test_workspace
@@ -232,12 +233,18 @@ fn get(key: String) -> Int
 pub fn the_private_chat_has_buttons_where_the_channel_does_test() {
   let buttons = Some(port.ChannelInteractiveReply([]))
   let assert Ok(#("telegram", on_telegram)) =
-    servico.private_reply("telegram:100", "Pedido", buttons)
+    servico.private_reply("telegram:100", "Pedido", buttons, catalog.get)
   on_telegram.channel_id |> should.equal("100")
   on_telegram.interactive |> should.equal(buttons)
   let assert Ok(#("whatsapp", on_whatsapp)) =
-    servico.private_reply("whatsapp:5511999999999", "Pedido", buttons)
+    servico.private_reply(
+      "whatsapp:5511999999999",
+      "Pedido",
+      buttons,
+      catalog.get,
+    )
   on_whatsapp.interactive |> should.equal(None)
   on_whatsapp.content |> should.equal("Pedido")
-  servico.private_reply("ninguem", "Pedido", buttons) |> should.be_error
+  servico.private_reply("ninguem", "Pedido", buttons, catalog.get)
+  |> should.be_error
 }

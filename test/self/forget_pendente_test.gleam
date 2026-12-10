@@ -49,7 +49,8 @@ pub fn a_computer_that_is_down_is_not_forgotten_yet_test() {
   envoy.set("SUPERNOVA_COMPUTER_URL", "http://127.0.0.1:9")
   use <- exception.defer(fn() { envoy.unset("SUPERNOVA_COMPUTER_URL") })
 
-  let assert Ok(counts) = forget.forget(dir, "sim:ana", None)
+  let assert Ok(counts) =
+    forget.forget(dir, "sim:ana", None, computer.forget_from_env)
   counts.pendente |> should.equal([forget.Computador])
   let receipt = forget.receipt(counts)
   string.contains(receipt, "Esqueci.") |> should.be_false
@@ -57,7 +58,8 @@ pub fn a_computer_that_is_down_is_not_forgotten_yet_test() {
   forget.pending(dir, "sim:ana") |> should.equal([forget.Computador])
 
   // Still down: still pending.
-  forget.retry(dir, "sim:ana", None) |> should.equal(Ok([forget.Computador]))
+  forget.retry(dir, "sim:ana", None, computer.forget_from_env)
+  |> should.equal(Ok([forget.Computador]))
 
   // Back up: the computer is deleted, the pending note goes.
   let fake = start_fake(fn(_) { #(200, "{\"ok\":true,\"apagado\":true}") })
@@ -65,7 +67,7 @@ pub fn a_computer_that_is_down_is_not_forgotten_yet_test() {
     "SUPERNOVA_COMPUTER_URL",
     "http://127.0.0.1:" <> int.to_string(port_of(1, fake)),
   )
-  forget.retry_all(dir, None, fn(principal) {
+  forget.retry_all(dir, None, computer.forget_from_env, fn(principal) {
     principal |> should.equal("sim:ana")
   })
   forget.pending(dir, "sim:ana") |> should.equal([])
@@ -98,27 +100,31 @@ pub fn an_inbox_log_not_rewritten_is_not_forgotten_yet_test() {
   // The rewrite cannot happen: its temporary file's place is taken.
   let blocker = dir <> "/inbox.jsonl.tmp"
   let assert Ok(Nil) = ensure_dir(blocker)
-  let assert Ok(counts) = forget.forget(dir, "sim:ana", None)
+  let assert Ok(counts) =
+    forget.forget(dir, "sim:ana", None, computer.forget_from_env)
   counts.pendente |> should.equal([forget.Caixa])
   string.contains(forget.receipt(counts), "fila") |> should.be_true
 
   // The rewrite can happen again: tried, done.
   let _ = clear_dir(blocker)
   let _ = del_dir(blocker)
-  forget.retry(dir, "sim:ana", None) |> should.equal(Ok([]))
+  forget.retry(dir, "sim:ana", None, computer.forget_from_env)
+  |> should.equal(Ok([]))
   inbox.stop(box)
 }
 
 pub fn nothing_left_says_forgotten_test() {
   let dir = test_workspace.create_temp_dir("forget_tudo")
-  let assert Ok(counts) = forget.forget(dir, "sim:ana", None)
+  let assert Ok(counts) =
+    forget.forget(dir, "sim:ana", None, computer.forget_from_env)
   counts.pendente |> should.equal([])
   forget.receipt(counts) |> should.equal("Esqueci.")
 }
 
 pub fn an_unreadable_note_means_everything_is_left_test() {
   let dir = test_workspace.create_temp_dir("forget_ilegivel")
-  let assert Ok(_) = forget.forget(dir, "sim:ana", None)
+  let assert Ok(_) =
+    forget.forget(dir, "sim:ana", None, computer.forget_from_env)
   let path = forget.pending_path(dir, "sim:ana")
   let assert Ok(Nil) = write(path, "{nope")
   forget.pending(dir, "sim:ana")
@@ -168,7 +174,8 @@ pub fn nothing_of_the_person_is_left_test() {
     envoy.unset("SUPERNOVA_COMPUTER_URL")
     stop(fake)
   })
-  let assert Ok(counts) = forget.forget(dir, "sim:ana", None)
+  let assert Ok(counts) =
+    forget.forget(dir, "sim:ana", None, computer.forget_from_env)
   counts.pendente |> should.equal([])
   file_exists(aprovacoes.path(dir, "sim:ana")) |> should.equal(Ok(False))
   file_exists(cofre.path(dir, "sim:ana")) |> should.equal(Ok(False))

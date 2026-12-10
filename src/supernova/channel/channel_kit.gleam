@@ -9,8 +9,6 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
-import supernova/adapters/discord_gateway
-import supernova/adapters/telegram
 import supernova/channel/catalog
 import supernova/channel/chat_lanes
 import supernova/channel/chunking
@@ -34,11 +32,13 @@ pub type DiscordGatewayHook {
   DiscordGatewayAt(gateway_url: String, api_url: String)
 }
 
-pub type StartHooks {
+/// The two recorded lists carry each channel's own event type, which this
+/// module does not know: the channel names it (`adapters/start_hooks`).
+pub type StartHooks(discord_event, telegram_update) {
   StartHooks(
-    discord_events: List(discord_gateway.DiscordEvent),
+    discord_events: List(discord_event),
     discord_gateway: DiscordGatewayHook,
-    telegram_updates: List(telegram.Update),
+    telegram_updates: List(telegram_update),
     slack_inbound_events: List(port.ChannelInbound),
     matrix_inbound_events: List(port.ChannelInbound),
     disable_telegram_polling: Bool,
@@ -88,7 +88,7 @@ pub fn current_timestamp() -> Int
 // ============================================================================
 
 /// Build empty bootstrap hooks for production startup.
-pub fn no_start_hooks() -> StartHooks {
+pub fn no_start_hooks() -> StartHooks(discord_event, telegram_update) {
   StartHooks(
     discord_events: [],
     discord_gateway: DiscordGatewayLive,

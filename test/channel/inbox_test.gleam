@@ -11,12 +11,12 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova
+import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/chat_lanes
 import supernova/channel/health as channel_health
 import supernova/channel/inbox
 import supernova/channel/port
-import supernova/channel/registry
 import test_workspace
 
 const hour = 3_600_000

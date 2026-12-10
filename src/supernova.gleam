@@ -21,12 +21,14 @@ import gleam/result
 import gleam/string
 import supernova/adapters/channel_router
 import supernova/adapters/direct_routers
+import supernova/adapters/mcp/computer
 import supernova/adapters/mcp/config_loader
 import supernova/adapters/mcp_manager
 import supernova/agenda/runtime as agenda_runtime
 import supernova/agenda/schedule as agenda_schedule
 import supernova/agenda/sweeper as agenda_sweeper
 import supernova/aprovacao/servico as aprovacao_servico
+import supernova/casca/registry
 import supernova/channel/apagar_mensagem
 import supernova/channel/catalog as channel_catalog
 import supernova/channel/channel_kit
@@ -35,7 +37,6 @@ import supernova/channel/inbound_media
 import supernova/channel/inbox
 import supernova/channel/media_boot
 import supernova/channel/port
-import supernova/channel/registry
 import supernova/channel/webhook_server
 import supernova/config
 import supernova/config_check
@@ -449,6 +450,7 @@ fn start_services(
             cfg.data_dir,
             agenda_offset,
             clock,
+            channel_catalog.get,
             deliver_agenda,
           )
           // The agent starts conversations on its own (PRD-Q), through the
@@ -482,6 +484,7 @@ fn start_services(
           cfg.data_dir,
           agenda_offset,
           clock(),
+          channel_catalog.get,
           deliver_agenda,
         )
       }
@@ -1207,15 +1210,20 @@ fn forget_retry_loop(
   process.sleep(60_000)
   let _ =
     exception_guard.run(fn() {
-      forget.retry_all(data_dir, Some(sessions), fn(principal) {
-        case aprovacao_servico.get() {
-          Some(context) -> {
-            let _ = context.send_private(principal, forget.done_message, None)
-            Nil
+      forget.retry_all(
+        data_dir,
+        Some(sessions),
+        computer.forget_from_env,
+        fn(principal) {
+          case aprovacao_servico.get() {
+            Some(context) -> {
+              let _ = context.send_private(principal, forget.done_message, None)
+              Nil
+            }
+            None -> Nil
           }
-          None -> Nil
-        }
-      })
+        },
+      )
     })
   forget_retry_loop(data_dir, sessions)
 }
@@ -1239,6 +1247,7 @@ fn start_approvals(
           principal_id,
           text,
           buttons,
+          channel_catalog.get,
         ))
         registry.send(channel_reg, channel, reply)
         |> result.map_error(string.inspect)

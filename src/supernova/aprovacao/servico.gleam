@@ -21,8 +21,8 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import supernova/aprovacao/pedido.{Decide, Explain}
-import supernova/channel/catalog as channel_catalog
 import supernova/channel/port
+import supernova/channel/traits.{type ChannelTraits}
 import supernova/core/agent_identity
 import supernova/core/exception_guard
 import supernova/core/principal
@@ -68,11 +68,12 @@ pub fn private_reply(
   principal_id: String,
   text: String,
   buttons: Option(port.ChannelInteractiveReply),
+  traits_of: fn(String) -> ChannelTraits,
 ) -> Result(#(String, port.ChannelReply), String) {
   case principal.parse(principal_id) {
     Error(Nil) -> Error("not a person: " <> principal_id)
     Ok(person) -> {
-      let traits = channel_catalog.get(person.channel)
+      let traits = traits_of(person.channel)
       let interactive = case traits.supports_interactions {
         True -> buttons
         False -> None

@@ -3,7 +3,7 @@
 //// Provides channel-specific help text for Supernova.
 
 import gleam/string
-import supernova/channel/catalog
+import supernova/channel/traits.{type ChannelTraits}
 
 pub type Command {
   Menu
@@ -39,19 +39,19 @@ pub fn resolve_shortcut(input: String) -> Result(Command, Nil) {
   }
 }
 
-/// Get help text for a specific channel.
-pub fn help_text(channel: String) -> String {
+/// Help text for a channel, from the traits the channel declares.
+pub fn help_text(traits: ChannelTraits) -> String {
   let base = "Supernova AI Agent Framework\n\n"
 
-  let commands = catalog.get(channel).help_commands
+  let commands = traits.help_commands
 
   base <> commands
 }
 
-/// Get the full commands list for a specific channel.
-pub fn commands_text(channel: String) -> String {
+/// The full commands list for a channel, from the traits it declares.
+pub fn commands_text(traits: ChannelTraits) -> String {
   let base = "Available Commands\n\n"
-  let channel_commands = catalog.get(channel).command_list
+  let channel_commands = traits.command_list
   let tools =
     "\nTools (via natural language):\n"
     <> "Browse web pages and interact with websites\n"

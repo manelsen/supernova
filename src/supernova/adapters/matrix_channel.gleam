@@ -5,6 +5,7 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleam/result
 import supernova/adapters/matrix_adapter
+import supernova/adapters/start_hooks
 import supernova/channel/catalog
 import supernova/channel/channel_kit
 import supernova/channel/port
@@ -13,7 +14,7 @@ import supernova/config
 pub fn start_matrix_channel(
   matrix_cfg: config.MatrixConfig,
   handler: port.ChannelHandler,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
 ) -> Result(#(port.ChannelAdapter, channel_kit.StreamSendFn), String) {
   case matrix_cfg.homeserver_url, matrix_cfg.token {
     Some(homeserver_url), Some(token) -> {
@@ -54,7 +55,7 @@ pub fn start_matrix_channel(
 fn matrix_send(
   homeserver_url: String,
   access_token: String,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
 ) -> fn(port.ChannelReply) -> Result(Nil, port.ChannelError) {
   fn(reply: port.ChannelReply) {
     case hooks.outbound_records {
@@ -68,7 +69,7 @@ fn matrix_send(
 fn matrix_stream_send(
   homeserver_url: String,
   access_token: String,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
 ) -> channel_kit.StreamSendFn {
   fn(
     base_reply: port.ChannelReply,

@@ -19,7 +19,7 @@ Supernova follows a hexagonal architecture with an effectful shell ([PRD Hexagon
 | Ports | `channel/port`, `channel/traits`, `channel/traits/*`, `llm/provider` | types |
 | Channel | the rest of `channel/`: what the channels share | ports, core |
 | Adapters | `adapters/`, `tools/`, the rest of `llm/` | ports, channel, core |
-| Shell | `supernova.gleam`, `config`, the `*_main` programs, `harness/`, `sim/`, `stress/`, `instalacao/` | everything |
+| Shell | `supernova.gleam`, `config`, `casca/` (composition: the channel registry), the `*_main` programs, `harness/`, `sim/`, `stress/`, `instalacao/` | everything |
 
 `health/`, `metrics/`, `tracing/`, `infra/`, `proativa/`, `sondas/` and `agenda_google/` have no layer yet and answer to no rule.
 
@@ -28,7 +28,7 @@ Inside the core, each component splits into `types` (data), `pure` (decisions, n
 - **R1.** No impure function in a `pure` or `types` module of `core/`. A function is impure when it is an `@external` whose Erlang target is not in `scripts/arquitetura/ffi_puros.txt`, when it calls a process, an actor, a file, the environment, the network or a log, or when it calls an impure function. A function received as a parameter is pure for whoever receives it.
 - **R2.** No import that points outwards, outside `scripts/arquitetura/excecoes.txt`.
 
-**Where the code stands (08/12/2026).** R1 holds with no exception. R2 has 77 exceptions, each with its reason in the file: the core reaching model clients (`llm/`) and tool implementations (`tools/`), modules importing `config` for its types, and the arrows the Hexagonal epics remove. 47 modules of `core/` are outside the `types`/`pure`/`actor` pattern and mix decision and effect; the epics split them one by one. The list of exceptions only shrinks: a line that matches no violation fails the check.
+**Where the code stands (08/12/2026).** R1 holds with no exception. R2 had 77 exceptions when the check was born and has 60 after the first arrows were removed, each with its reason in the file: the core reaching model clients (`llm/`) and tool implementations (`tools/`), modules importing `config` for its types, and the arrows the Hexagonal epics remove. 47 modules of `core/` are outside the `types`/`pure`/`actor` pattern and mix decision and effect; the epics split them one by one. The list of exceptions only shrinks: a line that matches no violation fails the check.
 
 The verifier reads the source text with regular expressions (`test/architecture/hexagonal*`). What it does not see is in the RFC, section 4.
 
@@ -193,7 +193,7 @@ A channel without its own traits module gets `traits.generic`.
 
 ### Channel runtimes
 
-`channel/registry.gleam` only starts, stops and routes: a table of starters is the one place that lists the adapters. The runtime of each channel lives with it: `adapters/telegram_channel.gleam` (polling worker, update conversion, leaving unauthorized groups, sending, streaming), `adapters/discord_channel.gleam` (gateway bridge, events and interactions, sending, streaming, components; the session with Discord is the actor in `adapters/discord_gateway.gleam`), `adapters/slack_channel.gleam` and `adapters/matrix_channel.gleam`. What they share (start hooks, turn dispatch, generic streaming) is in `channel/channel_kit.gleam`, which knows no channel by name.
+`casca/registry.gleam` only starts, stops and routes: a table of starters is the one place that lists the adapters. The runtime of each channel lives with it: `adapters/telegram_channel.gleam` (polling worker, update conversion, leaving unauthorized groups, sending, streaming), `adapters/discord_channel.gleam` (gateway bridge, events and interactions, sending, streaming, components; the session with Discord is the actor in `adapters/discord_gateway.gleam`), `adapters/slack_channel.gleam` and `adapters/matrix_channel.gleam`. What they share (start hooks, turn dispatch, generic streaming) is in `channel/channel_kit.gleam`, which knows no channel by name.
 
 The core never chooses by channel name: it asks the channel's traits (`channel/traits`, `channel/catalog`), and an architecture test fails if `supernova.gleam` or the common router compares a name. One router serves every channel (`adapters/channel_router.gleam`); the per-channel router modules are thin wrappers. Channels that receive by webhook (WhatsApp, through GOWA) register a route on one shared server, `channel/webhook_server.gleam` (`POST /webhook/<channel>`, verified by the channel, 401 without a valid signature). A message is in the durable inbox before the webhook answers 200. Media a person sends goes through `channel/inbound_media.gleam`: a temporary file, an `[imagem:<id>]` tag in the text, and one read when the turn's messages are built.
 
@@ -225,7 +225,7 @@ A new channel/provider integration should:
 
 1. Implement adapter-side normalization into `channel/port` types.
 2. Declare its traits in `channel/traits/<name>.gleam` and add them to `channel/catalog`, unless `traits.generic` fits.
-3. Put its runtime in `adapters/<name>_channel.gleam`, reusing `channel/channel_kit`, and add a starter to `channel/registry`.
+3. Put its runtime in `adapters/<name>_channel.gleam`, reusing `channel/channel_kit`, and add a starter to `casca/registry`.
 4. Reuse shared channel routing where possible.
 5. Add explicit configuration parsing/validation in config modules.
 6. Add contract and integration tests for inbound/outbound parity.

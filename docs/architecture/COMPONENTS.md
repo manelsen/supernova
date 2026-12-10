@@ -22,7 +22,7 @@ The layers, the dependency rule and what runs in each container are in [ARCHITEC
   - canonical channel contract used by adapters and routers.
 - `src/supernova/channel/traits.gleam`, `channel/traits/*`, `channel/catalog.gleam`
   - what the core knows about each channel, declared by the channel.
-- `src/supernova/channel/registry.gleam`
+- `src/supernova/casca/registry.gleam`
   - starts, stops and routes adapters; the starter table lists them.
 - `src/supernova/channel/channel_kit.gleam`
   - start hooks, turn dispatch and generic streaming shared by channel runtimes.

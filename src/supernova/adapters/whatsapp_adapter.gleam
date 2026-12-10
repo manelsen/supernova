@@ -22,6 +22,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
+import supernova/adapters/start_hooks
 import supernova/adapters/whatsapp_inbound
 import supernova/channel/channel_kit
 import supernova/channel/inbound_media
@@ -85,7 +86,7 @@ pub type Settings {
 pub fn start(
   settings: Settings,
   handler: port.ChannelHandler,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
   on_down: fn(String) -> Nil,
 ) -> Result(port.ChannelAdapter, String) {
   let send_fn = fn(reply: port.ChannelReply) -> Result(Nil, port.ChannelError) {

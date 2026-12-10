@@ -10,6 +10,7 @@ import gleam/string
 import supernova/adapters/discord_events
 import supernova/adapters/discord_gateway
 import supernova/adapters/discord_rest
+import supernova/adapters/start_hooks
 import supernova/channel/channel_kit
 import supernova/channel/chunking
 import supernova/channel/coalescer/pure as coalescer_pure
@@ -45,7 +46,7 @@ type DiscordBridge {
 pub fn start_discord_channel(
   discord_cfg: config.DiscordConfig,
   handler: port.ChannelHandler,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
   health: channel_health.ChannelHealth,
 ) -> Result(#(port.ChannelAdapter, channel_kit.StreamSendFn), String) {
   case discord_cfg.token {
@@ -983,7 +984,7 @@ fn discord_reply_to_id(
 
 fn discord_send(
   rest_client: discord_rest.RestClient,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
 ) -> fn(port.ChannelReply) -> Result(Nil, port.ChannelError) {
   fn(reply: port.ChannelReply) {
     let replies = chunking.split_reply(reply, chunking.discord_max_length)
@@ -1007,7 +1008,7 @@ fn discord_send(
 
 fn discord_stream_send(
   rest_client: discord_rest.RestClient,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
 ) -> channel_kit.StreamSendFn {
   fn(
     base_reply: port.ChannelReply,

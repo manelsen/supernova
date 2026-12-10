@@ -7,10 +7,10 @@ import gleam/erlang/process
 import gleam/list
 import gleam/option.{None, Some}
 import gleeunit/should
+import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/chat_lanes
 import supernova/channel/port
-import supernova/channel/registry
 import supernova/config
 import supernova/core/access/types as access_types
 import supernova/core/closed_group/pure as cg_pure

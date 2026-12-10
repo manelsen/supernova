@@ -12,6 +12,7 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
+import supernova/adapters/mcp/computer
 import supernova/adapters/sim_router
 import supernova/channel/inbound_media.{Audio}
 import supernova/channel/media_boot
@@ -362,7 +363,8 @@ pub fn transcription_of_own_audio_is_a_preference_test() {
         "sim:dora",
         preferences.Preferences(True, True, preferences.Long),
       )
-    let assert Ok(_) = forget.forget(root, "sim:dora", None)
+    let assert Ok(_) =
+      forget.forget(root, "sim:dora", None, computer.forget_from_env)
     preferences.load(root, "sim:dora") |> should.equal(preferences.none)
   })
 }

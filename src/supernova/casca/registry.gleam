@@ -17,6 +17,7 @@ import supernova/adapters/matrix_channel
 import supernova/adapters/mattermost_adapter
 import supernova/adapters/sim_adapter
 import supernova/adapters/slack_channel
+import supernova/adapters/start_hooks
 import supernova/adapters/telegram_channel
 import supernova/adapters/wechat_work_adapter
 import supernova/adapters/whatsapp_adapter
@@ -81,7 +82,7 @@ pub fn start_channels_with_handler(
 pub fn start_channels_with_handler_and_hooks(
   cfg: config.Config,
   handler: port.ChannelHandler,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
 ) -> Result(ChannelRegistry, String) {
   let registry_id = new_registry_id()
   let hooks = channel_kit.StartHooks(..hooks, registry_id: registry_id)
@@ -166,7 +167,7 @@ type Started {
 fn starters(
   cfg: config.Config,
   handler: port.ChannelHandler,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
   health: channel_health.ChannelHealth,
 ) -> List(Starter) {
   let streaming = fn(started) {
@@ -365,7 +366,7 @@ fn insert_channel(
 fn start_whatsapp_channel(
   cfg: config.Config,
   handler: port.ChannelHandler,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
   health: channel_health.ChannelHealth,
 ) -> Result(port.ChannelAdapter, String) {
   let whatsapp = cfg.whatsapp

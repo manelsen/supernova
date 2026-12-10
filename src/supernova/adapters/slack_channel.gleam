@@ -6,6 +6,7 @@ import gleam/option.{None, Some}
 import gleam/result
 import gleam/string
 import supernova/adapters/slack_adapter
+import supernova/adapters/start_hooks
 import supernova/channel/channel_kit
 import supernova/channel/port
 import supernova/config
@@ -13,7 +14,7 @@ import supernova/config
 pub fn start_slack_channel(
   slack_cfg: config.SlackConfig,
   handler: port.ChannelHandler,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
 ) -> Result(#(port.ChannelAdapter, channel_kit.StreamSendFn), String) {
   case slack_cfg.token {
     Some(token) -> {
@@ -48,7 +49,7 @@ pub fn start_slack_channel(
 
 fn slack_send(
   bot_token: String,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
 ) -> fn(port.ChannelReply) -> Result(Nil, port.ChannelError) {
   fn(reply: port.ChannelReply) {
     case hooks.outbound_records {
@@ -61,7 +62,7 @@ fn slack_send(
 
 fn slack_stream_send(
   bot_token: String,
-  hooks: channel_kit.StartHooks,
+  hooks: start_hooks.StartHooks,
 ) -> channel_kit.StreamSendFn {
   fn(
     base_reply: port.ChannelReply,
