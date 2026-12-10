@@ -2,7 +2,8 @@
 
 import gleam/dynamic/decode
 import gleeunit
-import supernova/core/sub_agent
+import supernova/core/sub_agent/actor as sub_agent
+import supernova/core/sub_agent/types as sub_agent_types
 
 pub fn main() -> Nil {
   gleeunit.main()
@@ -16,7 +17,7 @@ pub fn spawn_agent_test() {
   // Verify the agent is running by getting its status
   let status = sub_agent.get_status(agent)
   // Status should be completed (goal executes immediately in mock)
-  assert status == sub_agent.SubAgentCompleted
+  assert status == sub_agent_types.SubAgentCompleted
 
   // Clean up
   sub_agent.stop(agent)
@@ -30,7 +31,7 @@ pub fn spawn_with_timeout_test() {
   // Verify the agent completed
   let result = sub_agent.get_result(agent)
   assert result.agent_id != ""
-  assert result.status == sub_agent.ResultSuccess
+  assert result.status == sub_agent_types.ResultSuccess
 
   // Clean up
   sub_agent.stop(agent)
@@ -43,7 +44,7 @@ pub fn spawn_with_depth_test() {
 
   // Verify the agent completed
   let status = sub_agent.get_status(agent)
-  assert status == sub_agent.SubAgentCompleted
+  assert status == sub_agent_types.SubAgentCompleted
 
   // Clean up
   sub_agent.stop(agent)
@@ -58,7 +59,7 @@ pub fn execute_goal_test() {
   let result = sub_agent.get_result(agent)
 
   // Verify result structure
-  assert result.status == sub_agent.ResultSuccess
+  assert result.status == sub_agent_types.ResultSuccess
 
   // Verify output is accessible as dynamic string
   let assert Ok(output) = decode.run(result.output, decode.string)
@@ -79,7 +80,7 @@ pub fn cancel_agent_test() {
 
   // Verify status is cancelled
   let status = sub_agent.get_status(agent)
-  assert status == sub_agent.SubAgentCancelled
+  assert status == sub_agent_types.SubAgentCancelled
 
   // Clean up
   sub_agent.stop(agent)
@@ -94,7 +95,7 @@ pub fn await_result_test() {
   let assert Ok(result) = sub_agent.await(agent, 5000)
 
   // Verify result
-  assert result.status == sub_agent.ResultSuccess
+  assert result.status == sub_agent_types.ResultSuccess
   assert result.agent_id != ""
 
   // Clean up
@@ -126,7 +127,7 @@ pub fn max_depth_test() {
   let result = sub_agent.get_result(agent)
 
   // Verify the agent failed due to depth
-  assert result.status == sub_agent.ResultFailure
+  assert result.status == sub_agent_types.ResultFailure
 
   // Clean up
   sub_agent.stop(agent)
@@ -142,7 +143,7 @@ pub fn result_structure_test() {
 
   // Verify all US-018 fields are present
   assert result.agent_id != ""
-  assert result.status == sub_agent.ResultSuccess
+  assert result.status == sub_agent_types.ResultSuccess
   assert result.tokens_used > 0
   assert result.duration_ms >= 0
 
@@ -160,9 +161,9 @@ pub fn multiple_agents_test() {
   let assert Ok(agent3) = sub_agent.spawn("parent-010", "Task 3", config)
 
   // Verify all completed with ResultSuccess
-  assert sub_agent.get_result(agent1).status == sub_agent.ResultSuccess
-  assert sub_agent.get_result(agent2).status == sub_agent.ResultSuccess
-  assert sub_agent.get_result(agent3).status == sub_agent.ResultSuccess
+  assert sub_agent.get_result(agent1).status == sub_agent_types.ResultSuccess
+  assert sub_agent.get_result(agent2).status == sub_agent_types.ResultSuccess
+  assert sub_agent.get_result(agent3).status == sub_agent_types.ResultSuccess
 
   // Clean up
   sub_agent.stop(agent1)

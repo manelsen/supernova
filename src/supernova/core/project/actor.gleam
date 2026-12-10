@@ -30,7 +30,8 @@ import supernova/core/project/types.{
   type OrchestratorCommand, type OrchestratorConfig, type OrchestratorPhase,
   type OrchestratorState, CancelTask, LaunchTask, ReportProgress,
 }
-import supernova/core/sub_agent.{type SubAgent, type SubAgentResult}
+import supernova/core/sub_agent/actor.{type SubAgent, type SubAgentResult} as sub_agent
+import supernova/core/sub_agent/types as sub_agent_types
 import supernova/core/task_graph.{type TaskGraph}
 
 // ============================================================================
@@ -139,9 +140,9 @@ fn handle_message(
     TaskCompleted(reply_to, task_id, sub_result) -> {
       // Use result.status to decide: Success/Partial → mark done; Failure → cascade fail
       let #(new_pure, commands) = case sub_result.status {
-        sub_agent.ResultSuccess | sub_agent.ResultPartial ->
+        sub_agent_types.ResultSuccess | sub_agent_types.ResultPartial ->
           pure.task_completed(state.pure, task_id)
-        sub_agent.ResultFailure -> {
+        sub_agent_types.ResultFailure -> {
           let reason =
             decode.run(sub_result.output, decode.string)
             |> result.unwrap("task failed")
