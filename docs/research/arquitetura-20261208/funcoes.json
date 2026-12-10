@@ -1,0 +1,4600 @@
+{
+ "supernova/adapters/channel_common_router": {
+  "fns": 126,
+  "impure": 100,
+  "examples": [
+   [
+    "router_get",
+    "@external supernova_table_ffi:get"
+   ],
+   [
+    "router_put",
+    "@external supernova_table_ffi:put"
+   ],
+   [
+    "router_delete",
+    "@external supernova_table_ffi:delete"
+   ],
+   [
+    "unique_integer",
+    "@external erlang:unique_integer"
+   ]
+  ]
+ },
+ "supernova/adapters/channel_router": {
+  "fns": 8,
+  "impure": 7,
+  "examples": [
+   [
+    "start",
+    "chama adapters/channel_router.start_with_optional_session_supervisor"
+   ],
+   [
+    "start_with_session_supervisor",
+    "chama adapters/channel_router.start_with_optional_session_supervisor"
+   ],
+   [
+    "start_with_optional_session_supervisor",
+    "actor.new"
+   ],
+   [
+    "route",
+    "chama adapters/channel_router.route_inbound"
+   ]
+  ]
+ },
+ "supernova/adapters/direct_routers": {
+  "fns": 2,
+  "impure": 2,
+  "examples": [
+   [
+    "handlers",
+    "chama adapters/direct_routers.handler_for"
+   ],
+   [
+    "handler_for",
+    "chama adapters/sim_router.direct_handler"
+   ]
+  ]
+ },
+ "supernova/adapters/discord_channel": {
+  "fns": 47,
+  "impure": 21,
+  "examples": [
+   [
+    "start_discord_channel",
+    "process.send"
+   ],
+   [
+    "with_media",
+    "chama core/closed_group/lookup.role"
+   ],
+   [
+    "open_media",
+    "chama adapters/discord_channel.open_sticker"
+   ],
+   [
+    "open_attachment",
+    "chama adapters/discord_channel.fetch"
+   ]
+  ]
+ },
+ "supernova/adapters/discord_events": {
+  "fns": 52,
+  "impure": 9,
+  "examples": [
+   [
+    "start_dispatcher",
+    "actor.new"
+   ],
+   [
+    "handle_dispatcher_message",
+    "actor.send"
+   ],
+   [
+    "register_handler",
+    "actor.call"
+   ],
+   [
+    "register_handler_with_filter",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/adapters/discord_gateway": {
+  "fns": 54,
+  "impure": 27,
+  "examples": [
+   [
+    "start",
+    "actor.new_with_initialiser"
+   ],
+   [
+    "handle_message",
+    "process.send"
+   ],
+   [
+    "open",
+    "chama adapters/discord_gateway.close_code"
+   ],
+   [
+    "drop_connection",
+    "process.send"
+   ]
+  ]
+ },
+ "supernova/adapters/discord_rest": {
+  "fns": 106,
+  "impure": 20,
+  "examples": [
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "send_message",
+    "actor.call"
+   ],
+   [
+    "open_dm",
+    "chama core/safe_call.call"
+   ],
+   [
+    "send_message_with_options",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/adapters/discord_router": {
+  "fns": 6,
+  "impure": 6,
+  "examples": [
+   [
+    "start",
+    "chama adapters/channel_router.start"
+   ],
+   [
+    "start_with_session_supervisor",
+    "chama adapters/channel_router.start_with_session_supervisor"
+   ],
+   [
+    "route",
+    "chama adapters/channel_router.route"
+   ],
+   [
+    "route_inbound",
+    "chama adapters/channel_router.route_inbound"
+   ]
+  ]
+ },
+ "supernova/adapters/generic_channel_router": {
+  "fns": 5,
+  "impure": 4,
+  "examples": [
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "route",
+    "chama adapters/generic_channel_router.route_inbound"
+   ],
+   [
+    "route_inbound",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/adapters/google_chat_adapter": {
+  "fns": 15,
+  "impure": 3,
+  "examples": [
+   [
+    "start",
+    "chama adapters/google_chat_adapter.do_send"
+   ],
+   [
+    "do_send",
+    "chama adapters/google_chat_adapter.send_to_google_chat"
+   ],
+   [
+    "send_to_google_chat",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/adapters/google_chat_router": {
+  "fns": 5,
+  "impure": 3,
+  "examples": [
+   [
+    "start",
+    "chama adapters/generic_channel_router.start"
+   ],
+   [
+    "route",
+    "chama adapters/generic_channel_router.route"
+   ],
+   [
+    "route_inbound",
+    "chama adapters/generic_channel_router.route_inbound"
+   ]
+  ]
+ },
+ "supernova/adapters/lark_adapter": {
+  "fns": 20,
+  "impure": 2,
+  "examples": [
+   [
+    "start",
+    "chama adapters/lark_adapter.do_send"
+   ],
+   [
+    "do_send",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/adapters/lark_router": {
+  "fns": 5,
+  "impure": 3,
+  "examples": [
+   [
+    "start",
+    "chama adapters/generic_channel_router.start"
+   ],
+   [
+    "route",
+    "chama adapters/generic_channel_router.route"
+   ],
+   [
+    "route_inbound",
+    "chama adapters/generic_channel_router.route_inbound"
+   ]
+  ]
+ },
+ "supernova/adapters/matrix_adapter": {
+  "fns": 36,
+  "impure": 5,
+  "examples": [
+   [
+    "start",
+    "chama adapters/matrix_adapter.do_send"
+   ],
+   [
+    "send_reply",
+    "chama adapters/matrix_adapter.do_send"
+   ],
+   [
+    "send_reply_with_event_id",
+    "chama adapters/matrix_adapter.do_send_and_get_event_id"
+   ],
+   [
+    "do_send",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/adapters/matrix_channel": {
+  "fns": 5,
+  "impure": 5,
+  "examples": [
+   [
+    "start_matrix_channel",
+    "chama adapters/matrix_channel.matrix_stream_send"
+   ],
+   [
+    "matrix_send",
+    "chama adapters/matrix_adapter.send_reply"
+   ],
+   [
+    "matrix_stream_send",
+    "chama channel/channel_kit.record_stream_for_test"
+   ],
+   [
+    "stream_matrix_reply",
+    "chama adapters/matrix_adapter.send_reply_with_event_id"
+   ]
+  ]
+ },
+ "supernova/adapters/matrix_router": {
+  "fns": 6,
+  "impure": 6,
+  "examples": [
+   [
+    "start",
+    "chama adapters/channel_router.start"
+   ],
+   [
+    "start_with_session_supervisor",
+    "chama adapters/channel_router.start_with_session_supervisor"
+   ],
+   [
+    "route",
+    "chama adapters/channel_router.route"
+   ],
+   [
+    "route_inbound",
+    "chama adapters/channel_router.route_inbound"
+   ]
+  ]
+ },
+ "supernova/adapters/mattermost_adapter": {
+  "fns": 12,
+  "impure": 2,
+  "examples": [
+   [
+    "start",
+    "chama adapters/mattermost_adapter.do_send"
+   ],
+   [
+    "do_send",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/adapters/mattermost_router": {
+  "fns": 5,
+  "impure": 3,
+  "examples": [
+   [
+    "start",
+    "chama adapters/generic_channel_router.start"
+   ],
+   [
+    "route",
+    "chama adapters/generic_channel_router.route"
+   ],
+   [
+    "route_inbound",
+    "chama adapters/generic_channel_router.route_inbound"
+   ]
+  ]
+ },
+ "supernova/adapters/mcp/computer": {
+  "fns": 19,
+  "impure": 11,
+  "examples": [
+   [
+    "from_env",
+    "envoy.get"
+   ],
+   [
+    "open",
+    "chama adapters/mcp/computer.close"
+   ],
+   [
+    "close",
+    "chama adapters/mcp/computer.post"
+   ],
+   [
+    "forget_person",
+    "chama adapters/mcp/computer.send"
+   ]
+  ]
+ },
+ "supernova/adapters/mcp/config_loader": {
+  "fns": 10,
+  "impure": 1,
+  "examples": [
+   [
+    "parse_servers_from_file",
+    "yay.parse_file"
+   ]
+  ]
+ },
+ "supernova/adapters/mcp/protocol": {
+  "fns": 9,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/adapters/mcp/stdio": {
+  "fns": 15,
+  "impure": 14,
+  "examples": [
+   [
+    "do_open_port",
+    "@external supernova_mcp_ffi:open_port"
+   ],
+   [
+    "do_send_and_receive",
+    "@external supernova_mcp_ffi:send_and_receive"
+   ],
+   [
+    "do_send_and_receive_classified",
+    "@external supernova_mcp_ffi:send_and_receive_classified"
+   ],
+   [
+    "do_receive_line_classified",
+    "@external supernova_mcp_ffi:receive_line_classified"
+   ]
+  ]
+ },
+ "supernova/adapters/mcp": {
+  "fns": 77,
+  "impure": 29,
+  "examples": [
+   [
+    "do_chat_stream",
+    "actor.send"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "start_and_connect",
+    "chama adapters/mcp.start"
+   ]
+  ]
+ },
+ "supernova/adapters/mcp_manager": {
+  "fns": 31,
+  "impure": 14,
+  "examples": [
+   [
+    "send_request_matching_id",
+    "chama adapters/mcp/stdio.send_and_receive_matching"
+   ],
+   [
+    "send_initialize",
+    "chama adapters/mcp/stdio.send_only"
+   ],
+   [
+    "send_tools_list",
+    "chama adapters/mcp_manager.send_request_matching_id"
+   ],
+   [
+    "send_tools_call",
+    "chama adapters/mcp_manager.send_request_matching_id"
+   ]
+  ]
+ },
+ "supernova/adapters/model_picker": {
+  "fns": 17,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/adapters/sim_adapter": {
+  "fns": 22,
+  "impure": 16,
+  "examples": [
+   [
+    "unique_id",
+    "@external supernova_syscall_ffi:unique_id"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "stop",
+    "actor.send"
+   ],
+   [
+    "handle_store",
+    "actor.send"
+   ]
+  ]
+ },
+ "supernova/adapters/sim_router": {
+  "fns": 4,
+  "impure": 4,
+  "examples": [
+   [
+    "start",
+    "chama adapters/channel_router.start"
+   ],
+   [
+    "start_with_session_supervisor",
+    "chama adapters/channel_router.start_with_session_supervisor"
+   ],
+   [
+    "route_inbound_for_handler",
+    "chama adapters/channel_router.route_inbound_for_handler"
+   ],
+   [
+    "direct_handler",
+    "chama adapters/channel_common_router.new_interactive_state"
+   ]
+  ]
+ },
+ "supernova/adapters/slack_adapter": {
+  "fns": 45,
+  "impure": 1,
+  "examples": [
+   [
+    "send_to_slack",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/adapters/slack_channel": {
+  "fns": 9,
+  "impure": 7,
+  "examples": [
+   [
+    "start_slack_channel",
+    "chama adapters/slack_channel.slack_stream_send"
+   ],
+   [
+    "slack_send",
+    "chama channel/channel_kit.record_reply_for_test"
+   ],
+   [
+    "slack_stream_send",
+    "chama adapters/slack_channel.record_slack_stream_for_test"
+   ],
+   [
+    "stream_slack_reply",
+    "chama adapters/slack_channel.consume_slack_stream_events"
+   ]
+  ]
+ },
+ "supernova/adapters/slack_router": {
+  "fns": 5,
+  "impure": 5,
+  "examples": [
+   [
+    "start",
+    "chama adapters/channel_router.start"
+   ],
+   [
+    "start_with_session_supervisor",
+    "chama adapters/channel_router.start_with_session_supervisor"
+   ],
+   [
+    "route",
+    "chama adapters/channel_router.route"
+   ],
+   [
+    "route_inbound_for_handler",
+    "chama adapters/channel_router.route_inbound_for_handler"
+   ]
+  ]
+ },
+ "supernova/adapters/telegram": {
+  "fns": 104,
+  "impure": 30,
+  "examples": [
+   [
+    "get_updates",
+    "chama adapters/telegram.get_updates_within"
+   ],
+   [
+    "get_updates_within",
+    "chama adapters/telegram.ask"
+   ],
+   [
+    "ask",
+    "process.new_subject"
+   ],
+   [
+    "fetch_updates",
+    "chama adapters/telegram.timed_request"
+   ]
+  ]
+ },
+ "supernova/adapters/telegram_channel": {
+  "fns": 49,
+  "impure": 32,
+  "examples": [
+   [
+    "start_telegram_channel",
+    "chama adapters/telegram.request_stop"
+   ],
+   [
+    "publish_menu",
+    "chama infra/safe_io.println"
+   ],
+   [
+    "start_telegram_worker",
+    "process.new_subject"
+   ],
+   [
+    "stop_telegram_ingress",
+    "process.receive"
+   ]
+  ]
+ },
+ "supernova/adapters/telegram_router": {
+  "fns": 6,
+  "impure": 6,
+  "examples": [
+   [
+    "start",
+    "chama adapters/channel_router.start"
+   ],
+   [
+    "start_with_session_supervisor",
+    "chama adapters/channel_router.start_with_session_supervisor"
+   ],
+   [
+    "route",
+    "chama adapters/channel_router.route"
+   ],
+   [
+    "route_inbound",
+    "chama adapters/channel_router.route_inbound"
+   ]
+  ]
+ },
+ "supernova/adapters/telegram_tool_window": {
+  "fns": 5,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/adapters/unified_router": {
+  "fns": 6,
+  "impure": 5,
+  "examples": [
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "handle_inbound",
+    "chama adapters/channel_common_router.handle_inbound"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "route",
+    "chama adapters/unified_router.route_inbound"
+   ]
+  ]
+ },
+ "supernova/adapters/wechat_work_adapter": {
+  "fns": 11,
+  "impure": 2,
+  "examples": [
+   [
+    "start",
+    "chama adapters/wechat_work_adapter.do_send"
+   ],
+   [
+    "do_send",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/adapters/wechat_work_router": {
+  "fns": 5,
+  "impure": 3,
+  "examples": [
+   [
+    "start",
+    "chama adapters/generic_channel_router.start"
+   ],
+   [
+    "route",
+    "chama adapters/generic_channel_router.route"
+   ],
+   [
+    "route_inbound",
+    "chama adapters/generic_channel_router.route_inbound"
+   ]
+  ]
+ },
+ "supernova/adapters/whatsapp_adapter": {
+  "fns": 67,
+  "impure": 16,
+  "examples": [
+   [
+    "start",
+    "chama adapters/whatsapp_adapter.act"
+   ],
+   [
+    "pairing_code",
+    "hackney.send"
+   ],
+   [
+    "act",
+    "io.println"
+   ],
+   [
+    "open_attachment",
+    "chama adapters/whatsapp_adapter.fetch_image"
+   ]
+  ]
+ },
+ "supernova/adapters/whatsapp_inbound": {
+  "fns": 19,
+  "impure": 4,
+  "examples": [
+   [
+    "decide",
+    "chama adapters/whatsapp_inbound.decide_with"
+   ],
+   [
+    "decide_allowing_groups",
+    "chama adapters/whatsapp_inbound.decide_with"
+   ],
+   [
+    "decide_with",
+    "chama adapters/whatsapp_inbound.decide_message"
+   ],
+   [
+    "decide_message",
+    "chama core/identity/aliases.resolve"
+   ]
+  ]
+ },
+ "supernova/adapters/whatsapp_router": {
+  "fns": 6,
+  "impure": 4,
+  "examples": [
+   [
+    "start",
+    "chama adapters/generic_channel_router.start"
+   ],
+   [
+    "route",
+    "chama adapters/generic_channel_router.route"
+   ],
+   [
+    "route_inbound",
+    "chama adapters/generic_channel_router.route_inbound"
+   ],
+   [
+    "direct_handler",
+    "chama adapters/channel_common_router.new_interactive_state"
+   ]
+  ]
+ },
+ "supernova/adapters": {
+  "fns": 1,
+  "impure": 1,
+  "examples": [
+   [
+    "list_mcp_tools",
+    "chama adapters/mcp_manager.list_tools"
+   ]
+  ]
+ },
+ "supernova/agenda/runtime": {
+  "fns": 7,
+  "impure": 7,
+  "examples": [
+   [
+    "configure",
+    "chama agenda/runtime.global_put"
+   ],
+   [
+    "clear",
+    "chama agenda/runtime.global_erase"
+   ],
+   [
+    "get",
+    "chama agenda/runtime.global_has"
+   ],
+   [
+    "global_put",
+    "@external supernova_global_ffi:global_put"
+   ]
+  ]
+ },
+ "supernova/agenda/schedule": {
+  "fns": 24,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/agenda/store": {
+  "fns": 23,
+  "impure": 18,
+  "examples": [
+   [
+    "list",
+    "chama agenda/store.load"
+   ],
+   [
+    "add",
+    "chama agenda/store.list"
+   ],
+   [
+    "remove",
+    "chama agenda/store.update"
+   ],
+   [
+    "clear",
+    "chama agenda/store.with_lock"
+   ]
+  ]
+ },
+ "supernova/agenda/sweeper": {
+  "fns": 6,
+  "impure": 4,
+  "examples": [
+   [
+    "declare_metrics",
+    "chama metrics/record.declare"
+   ],
+   [
+    "sweep",
+    "io.println"
+   ],
+   [
+    "start",
+    "process.spawn_unlinked"
+   ],
+   [
+    "loop",
+    "process.sleep"
+   ]
+  ]
+ },
+ "supernova/agenda/turno": {
+  "fns": 7,
+  "impure": 2,
+  "examples": [
+   [
+    "declare_metrics",
+    "chama metrics/record.declare"
+   ],
+   [
+    "contar",
+    "chama metrics/record.count"
+   ]
+  ]
+ },
+ "supernova/agenda_google/comando": {
+  "fns": 4,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/agenda_google/ical": {
+  "fns": 35,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/aprovacao/pedido": {
+  "fns": 23,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/aprovacao/permissoes": {
+  "fns": 6,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/aprovacao/registro": {
+  "fns": 3,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/aprovacao/senha": {
+  "fns": 8,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/aprovacao/servico": {
+  "fns": 23,
+  "impure": 20,
+  "examples": [
+   [
+    "configure",
+    "chama aprovacao/servico.global_put"
+   ],
+   [
+    "clear",
+    "chama aprovacao/servico.global_erase"
+   ],
+   [
+    "get",
+    "chama aprovacao/servico.global_get"
+   ],
+   [
+    "private_reply",
+    "chama aprovacao/servico.get"
+   ]
+  ]
+ },
+ "supernova/channel/apagar_mensagem": {
+  "fns": 8,
+  "impure": 8,
+  "examples": [
+   [
+    "configure",
+    "chama channel/apagar_mensagem.global_put"
+   ],
+   [
+    "clear",
+    "chama channel/apagar_mensagem.global_erase"
+   ],
+   [
+    "apagar",
+    "chama channel/apagar_mensagem.get"
+   ],
+   [
+    "get",
+    "chama channel/apagar_mensagem.global_get"
+   ]
+  ]
+ },
+ "supernova/channel/base_url": {
+  "fns": 1,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/catalog": {
+  "fns": 5,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/channel_kit": {
+  "fns": 44,
+  "impure": 30,
+  "examples": [
+   [
+    "current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "dispatch_inbound",
+    "chama channel/channel_kit.dispatch_inbound_outcome"
+   ],
+   [
+    "dispatch_inbound_outcome",
+    "chama channel/channel_kit.dispatch_admitted"
+   ],
+   [
+    "dispatch_recovered",
+    "chama channel/channel_kit.dispatch_admitted"
+   ]
+  ]
+ },
+ "supernova/channel/chat_lanes": {
+  "fns": 9,
+  "impure": 7,
+  "examples": [
+   [
+    "submit",
+    "@external supernova_chat_lanes_ffi:submit"
+   ],
+   [
+    "submit_outcome_ffi",
+    "@external supernova_chat_lanes_ffi:submit_outcome"
+   ],
+   [
+    "submit_outcome",
+    "chama channel/chat_lanes.submit_outcome_ffi"
+   ],
+   [
+    "submit_with_limits",
+    "@external supernova_chat_lanes_ffi:submit_with_limits"
+   ]
+  ]
+ },
+ "supernova/channel/chunking": {
+  "fns": 15,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/coalescer/pure": {
+  "fns": 5,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/coalescer": {
+  "fns": 4,
+  "impure": 4,
+  "examples": [
+   [
+    "add_ffi",
+    "@external supernova_coalescer_ffi:add"
+   ],
+   [
+    "flush_now_ffi",
+    "@external supernova_coalescer_ffi:flush_now"
+   ],
+   [
+    "add",
+    "chama channel/coalescer.add_ffi"
+   ],
+   [
+    "flush_now",
+    "chama channel/coalescer.flush_now_ffi"
+   ]
+  ]
+ },
+ "supernova/channel/health": {
+  "fns": 8,
+  "impure": 8,
+  "examples": [
+   [
+    "now_ms",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "started",
+    "process.send"
+   ],
+   [
+    "failed",
+    "process.send"
+   ]
+  ]
+ },
+ "supernova/channel/inbound_media": {
+  "fns": 36,
+  "impure": 16,
+  "examples": [
+   [
+    "write",
+    "@external supernova_inbound_media_ffi:write"
+   ],
+   [
+    "read",
+    "@external supernova_inbound_media_ffi:read"
+   ],
+   [
+    "delete",
+    "@external supernova_inbound_media_ffi:delete"
+   ],
+   [
+    "sweep_dir",
+    "@external supernova_inbound_media_ffi:sweep"
+   ]
+  ]
+ },
+ "supernova/channel/inbox": {
+  "fns": 33,
+  "impure": 28,
+  "examples": [
+   [
+    "start",
+    "actor.new_with_initialiser"
+   ],
+   [
+    "receive",
+    "actor.call"
+   ],
+   [
+    "done",
+    "actor.send"
+   ],
+   [
+    "recover",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/channel/media_boot": {
+  "fns": 10,
+  "impure": 7,
+  "examples": [
+   [
+    "settings",
+    "chama channel/media_boot.sticker_frames"
+   ],
+   [
+    "admit",
+    "chama channel/media_boot.unique_integer"
+   ],
+   [
+    "publish",
+    "chama channel/media_boot.now_ms"
+   ],
+   [
+    "voice_settings",
+    "chama channel/media_boot.unique_integer"
+   ]
+  ]
+ },
+ "supernova/channel/media_reading": {
+  "fns": 27,
+  "impure": 13,
+  "examples": [
+   [
+    "put",
+    "@external supernova_global_ffi:global_put"
+   ],
+   [
+    "get",
+    "@external supernova_tool_limits_ffi:get"
+   ],
+   [
+    "configure",
+    "chama channel/media_reading.put"
+   ],
+   [
+    "clear",
+    "chama channel/media_reading.put"
+   ]
+  ]
+ },
+ "supernova/channel/pairing": {
+  "fns": 7,
+  "impure": 6,
+  "examples": [
+   [
+    "put",
+    "@external supernova_global_ffi:global_put"
+   ],
+   [
+    "get",
+    "@external supernova_tool_limits_ffi:get"
+   ],
+   [
+    "providers",
+    "chama channel/pairing.get"
+   ],
+   [
+    "register",
+    "chama channel/pairing.put"
+   ]
+  ]
+ },
+ "supernova/channel/port": {
+  "fns": 25,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/registry": {
+  "fns": 25,
+  "impure": 18,
+  "examples": [
+   [
+    "unique_integer",
+    "@external erlang:unique_integer"
+   ],
+   [
+    "new_registry_id",
+    "chama channel/channel_kit.current_timestamp"
+   ],
+   [
+    "start_channels",
+    "chama channel/registry.start_channels_with_handler"
+   ],
+   [
+    "start_channels_with_handler",
+    "chama channel/registry.start_channels_with_handler_and_hooks"
+   ]
+  ]
+ },
+ "supernova/channel/session": {
+  "fns": 6,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/tool_description": {
+  "fns": 5,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/traits/discord": {
+  "fns": 2,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/traits/sim": {
+  "fns": 1,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/traits/telegram": {
+  "fns": 1,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/traits/whatsapp": {
+  "fns": 1,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/traits": {
+  "fns": 2,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/voice": {
+  "fns": 11,
+  "impure": 9,
+  "examples": [
+   [
+    "put",
+    "@external supernova_global_ffi:global_put"
+   ],
+   [
+    "get",
+    "@external supernova_tool_limits_ffi:get"
+   ],
+   [
+    "configure",
+    "chama channel/voice.put"
+   ],
+   [
+    "clear",
+    "chama channel/voice.put"
+   ]
+  ]
+ },
+ "supernova/channel/voice_text": {
+  "fns": 7,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/channel/webhook_server": {
+  "fns": 16,
+  "impure": 13,
+  "examples": [
+   [
+    "put_routes",
+    "@external supernova_global_ffi:global_put"
+   ],
+   [
+    "get_routes",
+    "@external supernova_tool_limits_ffi:get"
+   ],
+   [
+    "current",
+    "chama channel/webhook_server.get_routes"
+   ],
+   [
+    "register",
+    "chama channel/webhook_server.put_routes"
+   ]
+  ]
+ },
+ "supernova/check_config_main": {
+  "fns": 3,
+  "impure": 3,
+  "examples": [
+   [
+    "halt",
+    "@external erlang:halt"
+   ],
+   [
+    "get_args",
+    "@external supernova_cli_ffi:get_args"
+   ],
+   [
+    "main",
+    "io.println"
+   ]
+  ]
+ },
+ "supernova/config": {
+  "fns": 115,
+  "impure": 9,
+  "examples": [
+   [
+    "expand_placeholder",
+    "chama config.get_env"
+   ],
+   [
+    "decode_provider_config",
+    "chama config.expand_placeholder"
+   ],
+   [
+    "get_env",
+    "envoy.get"
+   ],
+   [
+    "apply_env_overrides",
+    "chama config.get_env"
+   ]
+  ]
+ },
+ "supernova/config_check": {
+  "fns": 13,
+  "impure": 3,
+  "examples": [
+   [
+    "check",
+    "chama config_check.warnings"
+   ],
+   [
+    "warnings",
+    "envoy.get"
+   ],
+   [
+    "list_dir",
+    "@external supernova_file_system_ffi:list_dir"
+   ]
+  ]
+ },
+ "supernova/core/access/actor": {
+  "fns": 34,
+  "impure": 31,
+  "examples": [
+   [
+    "ffi_now",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "ffi_read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ],
+   [
+    "ffi_write_file",
+    "@external supernova_file_system_ffi:write_file"
+   ],
+   [
+    "ffi_ensure_dir",
+    "@external supernova_file_system_ffi:ensure_dir"
+   ]
+  ]
+ },
+ "supernova/core/access/codigo": {
+  "fns": 15,
+  "impure": 10,
+  "examples": [
+   [
+    "random_code",
+    "@external supernova_codigo_ffi:random_code"
+   ],
+   [
+    "read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ],
+   [
+    "write_file",
+    "@external supernova_file_system_ffi:write_file"
+   ],
+   [
+    "ensure_dir",
+    "@external supernova_file_system_ffi:ensure_dir"
+   ]
+  ]
+ },
+ "supernova/core/access/pure": {
+  "fns": 32,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/access/types": {
+  "fns": 3,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/agent": {
+  "fns": 14,
+  "impure": 9,
+  "examples": [
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "send_message",
+    "process.new_subject"
+   ],
+   [
+    "get_status",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/core/agent_identity": {
+  "fns": 10,
+  "impure": 2,
+  "examples": [
+   [
+    "principal_id",
+    "chama core/identity/aliases.resolve"
+   ],
+   [
+    "principal_from_session_id",
+    "chama core/identity/aliases.resolve"
+   ]
+  ]
+ },
+ "supernova/core/agent_queue/actor": {
+  "fns": 11,
+  "impure": 10,
+  "examples": [
+   [
+    "ffi_current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "enqueue",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/core/agent_queue/pure": {
+  "fns": 8,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/agent_queue/types": {
+  "fns": 1,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/alerts/group_actor": {
+  "fns": 5,
+  "impure": 5,
+  "examples": [
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "take",
+    "chama core/safe_call.call"
+   ],
+   [
+    "record_denial",
+    "chama core/safe_call.call"
+   ]
+  ]
+ },
+ "supernova/core/alerts/group_pure": {
+  "fns": 8,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/audit_log/actor": {
+  "fns": 12,
+  "impure": 12,
+  "examples": [
+   [
+    "ffi_write_audit_entry",
+    "@external supernova_audit_ffi:write_audit_entry"
+   ],
+   [
+    "execute_commands",
+    "chama core/audit_log/actor.ffi_write_audit_entry"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "chama core/audit_log/actor.start_with_capacity"
+   ]
+  ]
+ },
+ "supernova/core/audit_log/pure": {
+  "fns": 9,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/audit_log/types": {
+  "fns": 10,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/blackboard": {
+  "fns": 20,
+  "impure": 14,
+  "examples": [
+   [
+    "log",
+    "chama core/blackboard.list"
+   ],
+   [
+    "notify_subscribers",
+    "actor.send"
+   ],
+   [
+    "cleanup_expired",
+    "chama core/blackboard.notify_subscribers"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ]
+  ]
+ },
+ "supernova/core/budget_policy/actor": {
+  "fns": 18,
+  "impure": 18,
+  "examples": [
+   [
+    "ffi_current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "ffi_write_event",
+    "@external supernova_telemetry_ffi:write_event"
+   ],
+   [
+    "execute_commands",
+    "chama core/budget_policy/actor.ffi_current_timestamp"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ]
+  ]
+ },
+ "supernova/core/budget_policy/pure": {
+  "fns": 16,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/budget_policy/types": {
+  "fns": 2,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/capability_manifest/actor": {
+  "fns": 14,
+  "impure": 12,
+  "examples": [
+   [
+    "load_manifest_from_file",
+    "yay.parse_file"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "allowed",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/core/capability_manifest/pure": {
+  "fns": 9,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/capability_manifest/types": {
+  "fns": 2,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/checkpoint/actor": {
+  "fns": 12,
+  "impure": 12,
+  "examples": [
+   [
+    "ffi_current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "ffi_write_event",
+    "@external supernova_telemetry_ffi:write_event"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "execute_commands",
+    "chama core/checkpoint/actor.ffi_write_event"
+   ]
+  ]
+ },
+ "supernova/core/checkpoint/pure": {
+  "fns": 7,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/checkpoint/types": {
+  "fns": 1,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/closed_group/commands": {
+  "fns": 5,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/closed_group/global": {
+  "fns": 27,
+  "impure": 27,
+  "examples": [
+   [
+    "global_put",
+    "@external supernova_global_ffi:global_put"
+   ],
+   [
+    "global_get",
+    "@external supernova_global_ffi:global_get"
+   ],
+   [
+    "global_has",
+    "@external supernova_global_ffi:global_has"
+   ],
+   [
+    "global_erase",
+    "@external supernova_global_ffi:global_erase"
+   ]
+  ]
+ },
+ "supernova/core/closed_group/lookup": {
+  "fns": 1,
+  "impure": 1,
+  "examples": [
+   [
+    "role",
+    "chama core/closed_group/global.get_runtime"
+   ]
+  ]
+ },
+ "supernova/core/closed_group/pure": {
+  "fns": 54,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/closed_group/runtime": {
+  "fns": 54,
+  "impure": 45,
+  "examples": [
+   [
+    "declare_gate_metrics",
+    "chama metrics/record.declare"
+   ],
+   [
+    "declare_usage_metrics",
+    "chama metrics/record.declare"
+   ],
+   [
+    "gate",
+    "chama core/closed_group/runtime.decide"
+   ],
+   [
+    "decide",
+    "io.println"
+   ]
+  ]
+ },
+ "supernova/core/closed_group/suggestions": {
+  "fns": 2,
+  "impure": 2,
+  "examples": [
+   [
+    "for_sender",
+    "chama core/closed_group/global.get_runtime"
+   ],
+   [
+    "sources",
+    "chama agenda/runtime.get"
+   ]
+  ]
+ },
+ "supernova/core/closed_group/types": {
+  "fns": 0,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/complexity_router": {
+  "fns": 10,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/context_injector": {
+  "fns": 4,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/cron/scheduler": {
+  "fns": 7,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/error_ux": {
+  "fns": 2,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/exception_guard": {
+  "fns": 2,
+  "impure": 2,
+  "examples": [
+   [
+    "ffi_run",
+    "@external supernova_exception_guard_ffi:run"
+   ],
+   [
+    "run",
+    "chama core/exception_guard.ffi_run"
+   ]
+  ]
+ },
+ "supernova/core/executor": {
+  "fns": 63,
+  "impure": 37,
+  "examples": [
+   [
+    "current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "declare_metrics",
+    "chama metrics/actor.add_counter"
+   ],
+   [
+    "declare_tool_metrics",
+    "chama metrics/record.gauge"
+   ],
+   [
+    "record_llm_latency",
+    "chama metrics/actor.inc_counter"
+   ]
+  ]
+ },
+ "supernova/core/identity/aliases": {
+  "fns": 19,
+  "impure": 16,
+  "examples": [
+   [
+    "put",
+    "@external supernova_global_ffi:global_put"
+   ],
+   [
+    "get",
+    "@external supernova_tool_limits_ffi:get"
+   ],
+   [
+    "locked",
+    "@external supernova_aliases_ffi:locked"
+   ],
+   [
+    "read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ]
+  ]
+ },
+ "supernova/core/identity/linking": {
+  "fns": 8,
+  "impure": 7,
+  "examples": [
+   [
+    "put",
+    "@external supernova_link_codes_ffi:put"
+   ],
+   [
+    "get",
+    "@external supernova_link_codes_ffi:get"
+   ],
+   [
+    "delete",
+    "@external supernova_link_codes_ffi:delete"
+   ],
+   [
+    "random_code",
+    "@external supernova_link_codes_ffi:random_code"
+   ]
+  ]
+ },
+ "supernova/core/instance_budget/actor": {
+  "fns": 9,
+  "impure": 8,
+  "examples": [
+   [
+    "ffi_now",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "chama core/instance_budget/actor.ffi_now"
+   ],
+   [
+    "start_with_clock",
+    "actor.new"
+   ]
+  ]
+ },
+ "supernova/core/instance_budget/pure": {
+  "fns": 5,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/introspection/lesson": {
+  "fns": 25,
+  "impure": 13,
+  "examples": [
+   [
+    "make_error_lesson",
+    "chama core/introspection/lesson.now_ms"
+   ],
+   [
+    "make_success_lesson",
+    "chama core/introspection/lesson.now_ms"
+   ],
+   [
+    "append",
+    "chama core/introspection/lesson.append_at"
+   ],
+   [
+    "append_in",
+    "chama core/introspection/lesson.append_at"
+   ]
+  ]
+ },
+ "supernova/core/introspection/mood": {
+  "fns": 9,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/introspection/relationship": {
+  "fns": 26,
+  "impure": 14,
+  "examples": [
+   [
+    "load",
+    "chama core/introspection/relationship.load_from_path"
+   ],
+   [
+    "load_in",
+    "chama core/introspection/relationship.load_from_path"
+   ],
+   [
+    "load_from_path",
+    "chama core/introspection/relationship.now_ms"
+   ],
+   [
+    "save",
+    "chama core/introspection/relationship.save_at"
+   ]
+  ]
+ },
+ "supernova/core/introspection/self_state": {
+  "fns": 35,
+  "impure": 9,
+  "examples": [
+   [
+    "from_workspace",
+    "chama core/introspection/self_state.load_from_path"
+   ],
+   [
+    "from_dir",
+    "chama core/introspection/self_state.load_from_path"
+   ],
+   [
+    "load_from_path",
+    "chama core/introspection/self_state.ffi_read_file"
+   ],
+   [
+    "save",
+    "chama core/introspection/self_state.save_at"
+   ]
+  ]
+ },
+ "supernova/core/kernel_api/actor": {
+  "fns": 26,
+  "impure": 14,
+  "examples": [
+   [
+    "handle_status",
+    "chama core/kernel_scheduler/actor.status"
+   ],
+   [
+    "handle_world_query",
+    "chama core/world_model/actor.query"
+   ],
+   [
+    "handle_audit_recent",
+    "chama core/audit_log/actor.recent"
+   ],
+   [
+    "handle_set_priority",
+    "chama core/kernel_scheduler/actor.set_priority"
+   ]
+  ]
+ },
+ "supernova/core/kernel_api/pure": {
+  "fns": 11,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/kernel_api/types": {
+  "fns": 12,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/kernel_scheduler/actor": {
+  "fns": 13,
+  "impure": 13,
+  "examples": [
+   [
+    "ffi_current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "ffi_write_event",
+    "@external supernova_telemetry_ffi:write_event"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "execute_commands",
+    "chama core/kernel_scheduler/actor.ffi_write_event"
+   ]
+  ]
+ },
+ "supernova/core/kernel_scheduler/pure": {
+  "fns": 13,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/kernel_scheduler/types": {
+  "fns": 3,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/kernel_version/actor": {
+  "fns": 10,
+  "impure": 6,
+  "examples": [
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "handle_version",
+    "actor.call"
+   ],
+   [
+    "handle_capabilities",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/core/kernel_version/pure": {
+  "fns": 7,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/kernel_version/types": {
+  "fns": 3,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/media_prompts": {
+  "fns": 9,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/memory/actor": {
+  "fns": 16,
+  "impure": 14,
+  "examples": [
+   [
+    "ffi_write_file",
+    "@external supernova_memory_ffi:write_file"
+   ],
+   [
+    "ffi_current_timestamp",
+    "@external supernova_memory_ffi:current_timestamp"
+   ],
+   [
+    "execute_commands",
+    "chama core/memory/actor.ffi_write_file"
+   ],
+   [
+    "handle_memory_message",
+    "actor.send"
+   ]
+  ]
+ },
+ "supernova/core/memory/pure": {
+  "fns": 12,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/memory/types": {
+  "fns": 0,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/memory_federation/actor": {
+  "fns": 9,
+  "impure": 8,
+  "examples": [
+   [
+    "ffi_write_event",
+    "@external supernova_telemetry_ffi:write_event"
+   ],
+   [
+    "ffi_current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "execute_commands",
+    "chama core/memory_federation/actor.ffi_current_timestamp"
+   ],
+   [
+    "promote_candidates",
+    "chama core/world_model/actor.assert_fact"
+   ]
+  ]
+ },
+ "supernova/core/memory_federation/pure": {
+  "fns": 1,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/memory_federation/types": {
+  "fns": 2,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/persona/loader": {
+  "fns": 17,
+  "impure": 6,
+  "examples": [
+   [
+    "read_required",
+    "chama core/persona/loader.ffi_read_file"
+   ],
+   [
+    "write_file",
+    "chama core/persona/loader.ffi_write_file"
+   ],
+   [
+    "ensure_persona_dir",
+    "chama core/persona/loader.ffi_ensure_dir"
+   ],
+   [
+    "ffi_read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ]
+  ]
+ },
+ "supernova/core/persona/types": {
+  "fns": 0,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/planning/actor": {
+  "fns": 4,
+  "impure": 4,
+  "examples": [
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "handle_message",
+    "process.send"
+   ],
+   [
+    "create_plan",
+    "chama llm/client.chat"
+   ],
+   [
+    "plan",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/core/planning/pure": {
+  "fns": 6,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/planning/types": {
+  "fns": 0,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/preferences": {
+  "fns": 10,
+  "impure": 7,
+  "examples": [
+   [
+    "load",
+    "chama core/preferences.read"
+   ],
+   [
+    "save",
+    "chama core/preferences.rename"
+   ],
+   [
+    "read_raw",
+    "@external supernova_file_system_ffi:read_file"
+   ],
+   [
+    "read",
+    "chama core/preferences.read_raw"
+   ]
+  ]
+ },
+ "supernova/core/principal": {
+  "fns": 6,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/project/actor": {
+  "fns": 8,
+  "impure": 8,
+  "examples": [
+   [
+    "execute_commands",
+    "chama core/sub_agent.spawn"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "start_graph",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/core/project/pure": {
+  "fns": 7,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/project/types": {
+  "fns": 2,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/prompt_assembly": {
+  "fns": 6,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/prompt_log": {
+  "fns": 12,
+  "impure": 9,
+  "examples": [
+   [
+    "validate",
+    "chama core/prompt_log.file_exists"
+   ],
+   [
+    "record",
+    "chama core/prompt_log.ensure_dir"
+   ],
+   [
+    "enabled",
+    "chama core/closed_group/global.get_config"
+   ],
+   [
+    "read_all",
+    "chama core/prompt_log.read_file"
+   ]
+  ]
+ },
+ "supernova/core/rate_limit/actor": {
+  "fns": 7,
+  "impure": 7,
+  "examples": [
+   [
+    "ffi_now",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "chama core/rate_limit/actor.ffi_now"
+   ],
+   [
+    "start_with_clock",
+    "actor.new"
+   ]
+  ]
+ },
+ "supernova/core/rate_limit/pure": {
+  "fns": 4,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/resource_ledger/actor": {
+  "fns": 59,
+  "impure": 47,
+  "examples": [
+   [
+    "ffi_current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "unique_integer",
+    "@external erlang:unique_integer"
+   ],
+   [
+    "ffi_write_audit",
+    "@external supernova_ledger_ffi:write_audit"
+   ],
+   [
+    "ffi_write_event",
+    "@external supernova_telemetry_ffi:write_event"
+   ]
+  ]
+ },
+ "supernova/core/resource_ledger/pure": {
+  "fns": 26,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/resource_ledger/types": {
+  "fns": 0,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/safe_call": {
+  "fns": 1,
+  "impure": 1,
+  "examples": [
+   [
+    "call",
+    "process.subject_owner"
+   ]
+  ]
+ },
+ "supernova/core/security_audit": {
+  "fns": 2,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/session/context": {
+  "fns": 4,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/session/history_store": {
+  "fns": 17,
+  "impure": 10,
+  "examples": [
+   [
+    "path",
+    "chama core/agent_identity.principal_from_session_id"
+   ],
+   [
+    "load",
+    "chama core/session/history_store.read_tail_lines"
+   ],
+   [
+    "read_tail_lines",
+    "@external supernova_tail_ffi:read_tail_lines"
+   ],
+   [
+    "read_file_messages",
+    "chama core/session/history_store.read_file_strict"
+   ]
+  ]
+ },
+ "supernova/core/session/logger": {
+  "fns": 2,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/session/search_index": {
+  "fns": 13,
+  "impure": 5,
+  "examples": [
+   [
+    "load",
+    "chama core/session/search_index.write_index"
+   ],
+   [
+    "write_index",
+    "chama core/session/search_index.write_file_atomic"
+   ],
+   [
+    "read_bits",
+    "@external supernova_file_system_ffi:read_file"
+   ],
+   [
+    "read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ]
+  ]
+ },
+ "supernova/core/session/server": {
+  "fns": 23,
+  "impure": 21,
+  "examples": [
+   [
+    "handle_session_message",
+    "actor.send"
+   ],
+   [
+    "add_messages",
+    "chama infra/safe_io.println"
+   ],
+   [
+    "now_ms",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "new",
+    "chama core/session/server.start_with"
+   ]
+  ]
+ },
+ "supernova/core/session/supervisor": {
+  "fns": 12,
+  "impure": 10,
+  "examples": [
+   [
+    "start_session_actor",
+    "chama core/session/server.new_with_store"
+   ],
+   [
+    "handle_supervisor_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "chama core/session/supervisor.start_with"
+   ],
+   [
+    "start_with_history",
+    "chama core/session/supervisor.start_with"
+   ]
+  ]
+ },
+ "supernova/core/sub_agent": {
+  "fns": 21,
+  "impure": 13,
+  "examples": [
+   [
+    "execute_goal",
+    "chama core/sub_agent.record_agent_stopped"
+   ],
+   [
+    "cancel_children",
+    "process.new_subject"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "generate_agent_id",
+    "chama core/sub_agent.erlang_unique_int"
+   ]
+  ]
+ },
+ "supernova/core/syscall/actor": {
+  "fns": 43,
+  "impure": 32,
+  "examples": [
+   [
+    "ffi_current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "ffi_unique_id",
+    "@external supernova_syscall_ffi:unique_id"
+   ],
+   [
+    "execute_commands",
+    "chama core/audit_log/actor.log_entry"
+   ],
+   [
+    "check_workspace_policy",
+    "chama core/workspace_policy/actor.authorize"
+   ]
+  ]
+ },
+ "supernova/core/syscall/pure": {
+  "fns": 7,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/syscall/types": {
+  "fns": 4,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/task_graph": {
+  "fns": 16,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/tool_dispatch": {
+  "fns": 15,
+  "impure": 7,
+  "examples": [
+   [
+    "builtin_tools",
+    "chama tools/computador.tool"
+   ],
+   [
+    "execute",
+    "chama stress/fake_tools.execute"
+   ],
+   [
+    "execute_named",
+    "chama core/tool_dispatch.execute"
+   ],
+   [
+    "execute_safe_shell",
+    "chama core/tool_dispatch.execute"
+   ]
+  ]
+ },
+ "supernova/core/tool_limits": {
+  "fns": 8,
+  "impure": 6,
+  "examples": [
+   [
+    "from_seconds",
+    "chama core/tool_limits.get"
+   ],
+   [
+    "timeout_ms",
+    "chama core/tool_limits.get"
+   ],
+   [
+    "put",
+    "@external supernova_global_ffi:global_put"
+   ],
+   [
+    "get",
+    "@external supernova_tool_limits_ffi:get"
+   ]
+  ]
+ },
+ "supernova/core/tool_registry": {
+  "fns": 14,
+  "impure": 13,
+  "examples": [
+   [
+    "ffi_current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "log_tool_audit",
+    "chama core/tool_registry.ffi_current_timestamp"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "actor.new"
+   ]
+  ]
+ },
+ "supernova/core/tool_runner": {
+  "fns": 11,
+  "impure": 9,
+  "examples": [
+   [
+    "start",
+    "chama core/tool_runner.start_in_slot"
+   ],
+   [
+    "start_in_slot",
+    "process.self"
+   ],
+   [
+    "run",
+    "chama core/tool_runner.start"
+   ],
+   [
+    "stop_reason",
+    "chama core/tool_runner.run"
+   ]
+  ]
+ },
+ "supernova/core/tool_slots": {
+  "fns": 10,
+  "impure": 9,
+  "examples": [
+   [
+    "try_take",
+    "chama core/tool_slots.give_back_key"
+   ],
+   [
+    "give_back",
+    "chama core/tool_slots.give_back_key"
+   ],
+   [
+    "wait_started",
+    "chama core/tool_slots.take"
+   ],
+   [
+    "wait_ended",
+    "chama core/tool_slots.give_back_key"
+   ]
+  ]
+ },
+ "supernova/core/turn_outcome": {
+  "fns": 2,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/url_guard": {
+  "fns": 12,
+  "impure": 7,
+  "examples": [
+   [
+    "host_kind",
+    "@external supernova_url_guard_ffi:host_kind"
+   ],
+   [
+    "resolve",
+    "@external supernova_url_guard_ffi:resolve"
+   ],
+   [
+    "address_blocked",
+    "@external supernova_url_guard_ffi:address_blocked"
+   ],
+   [
+    "validate_url",
+    "chama core/url_guard.resolve"
+   ]
+  ]
+ },
+ "supernova/core/ux": {
+  "fns": 4,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/workspace_guard": {
+  "fns": 1,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/workspace_policy/actor": {
+  "fns": 13,
+  "impure": 13,
+  "examples": [
+   [
+    "ffi_current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "execute_commands",
+    "chama core/audit_log/actor.log_entry"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "actor.new"
+   ]
+  ]
+ },
+ "supernova/core/workspace_policy/pure": {
+  "fns": 17,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/workspace_policy/types": {
+  "fns": 3,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/world_model/actor": {
+  "fns": 13,
+  "impure": 13,
+  "examples": [
+   [
+    "ffi_current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "ffi_write_event",
+    "@external supernova_telemetry_ffi:write_event"
+   ],
+   [
+    "check_permission",
+    "chama core/workspace_policy/actor.authorize"
+   ],
+   [
+    "execute_commands",
+    "process.send"
+   ]
+  ]
+ },
+ "supernova/core/world_model/pure": {
+  "fns": 5,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core/world_model/types": {
+  "fns": 3,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/core": {
+  "fns": 3,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/harness/calibration": {
+  "fns": 6,
+  "impure": 3,
+  "examples": [
+   [
+    "load",
+    "chama harness/calibration.read_file"
+   ],
+   [
+    "find_files",
+    "@external supernova_file_system_ffi:find_files"
+   ],
+   [
+    "read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ]
+  ]
+ },
+ "supernova/harness/checks": {
+  "fns": 22,
+  "impure": 14,
+  "examples": [
+   [
+    "run_all",
+    "chama harness/checks.run"
+   ],
+   [
+    "run",
+    "chama harness/checks.check_core_unchanged"
+   ],
+   [
+    "check_invariants",
+    "chama sim/check.evaluate"
+   ],
+   [
+    "check_named",
+    "chama self/core.load"
+   ]
+  ]
+ },
+ "supernova/harness/cli_model": {
+  "fns": 24,
+  "impure": 5,
+  "examples": [
+   [
+    "call",
+    "chama harness/cli_model.ensure_dir"
+   ],
+   [
+    "run",
+    "chama harness/cli_model.call"
+   ],
+   [
+    "ffi_run",
+    "@external supernova_harness_ffi:run"
+   ],
+   [
+    "write_file",
+    "@external supernova_file_system_ffi:write_file"
+   ]
+  ]
+ },
+ "supernova/harness/clock": {
+  "fns": 5,
+  "impure": 5,
+  "examples": [
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "now",
+    "actor.call"
+   ],
+   [
+    "advance",
+    "actor.call"
+   ],
+   [
+    "as_fn",
+    "chama harness/clock.now"
+   ]
+  ]
+ },
+ "supernova/harness/config": {
+  "fns": 7,
+  "impure": 1,
+  "examples": [
+   [
+    "load",
+    "yay.parse_file"
+   ]
+  ]
+ },
+ "supernova/harness/cost": {
+  "fns": 10,
+  "impure": 3,
+  "examples": [
+   [
+    "ledger_cost",
+    "chama harness/cost.find_files"
+   ],
+   [
+    "find_files",
+    "@external supernova_file_system_ffi:find_files"
+   ],
+   [
+    "read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ]
+  ]
+ },
+ "supernova/harness/engine": {
+  "fns": 28,
+  "impure": 21,
+  "examples": [
+   [
+    "run",
+    "io.println"
+   ],
+   [
+    "build_config",
+    "envoy.get"
+   ],
+   [
+    "play",
+    "chama harness/engine.play_step"
+   ],
+   [
+    "play_step",
+    "chama harness/engine.seed"
+   ]
+  ]
+ },
+ "supernova/harness/judge": {
+  "fns": 14,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/harness/report": {
+  "fns": 8,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/harness/run": {
+  "fns": 35,
+  "impure": 25,
+  "examples": [
+   [
+    "main",
+    "chama harness/run.cli_args"
+   ],
+   [
+    "execute",
+    "chama harness/config.load"
+   ],
+   [
+    "agent_config",
+    "chama harness/run.envoy_get"
+   ],
+   [
+    "persona_driver",
+    "chama harness/cli_model.call"
+   ]
+  ]
+ },
+ "supernova/harness/scenario": {
+  "fns": 26,
+  "impure": 7,
+  "examples": [
+   [
+    "load",
+    "chama harness/scenario.read_file"
+   ],
+   [
+    "load_personas",
+    "chama harness/scenario.read_file"
+   ],
+   [
+    "load_rubric",
+    "chama harness/scenario.read_file"
+   ],
+   [
+    "validate_persona_ids",
+    "chama harness/scenario.file_exists"
+   ]
+  ]
+ },
+ "supernova/harness/sim_client": {
+  "fns": 12,
+  "impure": 8,
+  "examples": [
+   [
+    "send_for_outcome",
+    "chama harness/sim_client.http_post"
+   ],
+   [
+    "send",
+    "chama harness/sim_client.http_post"
+   ],
+   [
+    "events",
+    "chama harness/sim_client.http_get"
+   ],
+   [
+    "await_turn",
+    "chama harness/sim_client.await_turn_loop"
+   ]
+  ]
+ },
+ "supernova/harness/transcript": {
+  "fns": 7,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/health/server": {
+  "fns": 12,
+  "impure": 11,
+  "examples": [
+   [
+    "current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "uptime_seconds",
+    "chama health/server.current_timestamp"
+   ],
+   [
+    "handle_request",
+    "chama health/server.handle_live"
+   ],
+   [
+    "render_health_json",
+    "chama health/server.uptime_seconds"
+   ]
+  ]
+ },
+ "supernova/health/types": {
+  "fns": 3,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/infra/pubsub": {
+  "fns": 6,
+  "impure": 6,
+  "examples": [
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "actor.new"
+   ],
+   [
+    "subscribe",
+    "actor.call"
+   ],
+   [
+    "unsubscribe",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/infra/safe_io": {
+  "fns": 1,
+  "impure": 1,
+  "examples": [
+   [
+    "println",
+    "@external supernova_global_ffi:safe_println"
+   ]
+  ]
+ },
+ "supernova/instalacao/arquivos": {
+  "fns": 7,
+  "impure": 2,
+  "examples": [
+   [
+    "random_hex",
+    "@external supernova_instalacao_ffi:random_hex"
+   ],
+   [
+    "segredos_novos",
+    "chama instalacao/arquivos.random_hex"
+   ]
+  ]
+ },
+ "supernova/instalacao/conferencia": {
+  "fns": 10,
+  "impure": 1,
+  "examples": [
+   [
+    "envia",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/instalacao/nao_interativo": {
+  "fns": 3,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/instalacao/perguntas": {
+  "fns": 27,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/instalacao_main": {
+  "fns": 9,
+  "impure": 8,
+  "examples": [
+   [
+    "read_line",
+    "@external supernova_instalacao_ffi:read_line"
+   ],
+   [
+    "write_private",
+    "@external supernova_instalacao_ffi:write_private"
+   ],
+   [
+    "write_public",
+    "@external supernova_instalacao_ffi:write_public"
+   ],
+   [
+    "halt",
+    "@external supernova_instalacao_ffi:halt"
+   ]
+  ]
+ },
+ "supernova/llm/catalog": {
+  "fns": 18,
+  "impure": 7,
+  "examples": [
+   [
+    "set_global",
+    "chama llm/catalog.global_put"
+   ],
+   [
+    "current",
+    "chama llm/catalog.global_lookup"
+   ],
+   [
+    "global",
+    "chama llm/catalog.global_lookup"
+   ],
+   [
+    "clear_global",
+    "chama llm/catalog.global_erase"
+   ]
+  ]
+ },
+ "supernova/llm/circuit_breaker/actor": {
+  "fns": 14,
+  "impure": 11,
+  "examples": [
+   [
+    "current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "chama llm/circuit_breaker/actor.start_linked"
+   ],
+   [
+    "start_linked",
+    "chama llm/circuit_breaker/actor.start_linked_with_clock"
+   ]
+  ]
+ },
+ "supernova/llm/circuit_breaker/global": {
+  "fns": 10,
+  "impure": 10,
+  "examples": [
+   [
+    "global_erase",
+    "@external supernova_global_ffi:global_erase"
+   ],
+   [
+    "global_lookup",
+    "@external supernova_global_ffi:global_lookup"
+   ],
+   [
+    "global_put",
+    "@external supernova_global_ffi:global_put"
+   ],
+   [
+    "set_circuit_breaker",
+    "chama llm/circuit_breaker/global.global_put"
+   ]
+  ]
+ },
+ "supernova/llm/circuit_breaker": {
+  "fns": 8,
+  "impure": 3,
+  "examples": [
+   [
+    "current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "is_call_allowed",
+    "chama llm/circuit_breaker.current_timestamp"
+   ],
+   [
+    "record_failure",
+    "chama llm/circuit_breaker.current_timestamp"
+   ]
+  ]
+ },
+ "supernova/llm/client": {
+  "fns": 45,
+  "impure": 5,
+  "examples": [
+   [
+    "chat",
+    "chama llm/client.mock_chat"
+   ],
+   [
+    "mock_network_fail_once",
+    "@external supernova_mock_ffi:network_fail_once"
+   ],
+   [
+    "record_prompt",
+    "@external supernova_mock_ffi:record_prompt"
+   ],
+   [
+    "mock_chat",
+    "process.sleep"
+   ]
+  ]
+ },
+ "supernova/llm/failover": {
+  "fns": 5,
+  "impure": 5,
+  "examples": [
+   [
+    "chat",
+    "chama llm/failover.try_providers"
+   ],
+   [
+    "chat_with_cooldown",
+    "chama llm/failover.try_providers_with_cooldown"
+   ],
+   [
+    "try_providers",
+    "chama llm/failover.call_provider"
+   ],
+   [
+    "try_providers_with_cooldown",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/llm/failover_cooldown/actor": {
+  "fns": 4,
+  "impure": 4,
+  "examples": [
+   [
+    "current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "start",
+    "chama llm/failover_cooldown/actor.start_linked"
+   ],
+   [
+    "start_linked",
+    "actor.new"
+   ],
+   [
+    "handle_message",
+    "process.send"
+   ]
+  ]
+ },
+ "supernova/llm/failover_cooldown/global": {
+  "fns": 9,
+  "impure": 9,
+  "examples": [
+   [
+    "global_put",
+    "@external supernova_global_ffi:global_put"
+   ],
+   [
+    "global_get",
+    "@external supernova_global_ffi:global_get"
+   ],
+   [
+    "global_has",
+    "@external supernova_global_ffi:global_has"
+   ],
+   [
+    "set_cooldown",
+    "chama llm/failover_cooldown/global.global_put"
+   ]
+  ]
+ },
+ "supernova/llm/failover_cooldown/pure": {
+  "fns": 4,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/llm/failover_cooldown/types": {
+  "fns": 2,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/llm/gemini_media": {
+  "fns": 20,
+  "impure": 8,
+  "examples": [
+   [
+    "http",
+    "@external supernova_gemini_ffi:request"
+   ],
+   [
+    "upload",
+    "@external supernova_gemini_ffi:upload_resumable"
+   ],
+   [
+    "read_file",
+    "@external file:read_file"
+   ],
+   [
+    "read",
+    "chama llm/gemini_media.read_file"
+   ]
+  ]
+ },
+ "supernova/llm/pricing": {
+  "fns": 5,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/llm/provider": {
+  "fns": 16,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/llm/providers/anthropic": {
+  "fns": 11,
+  "impure": 2,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/anthropic.do_request"
+   ],
+   [
+    "do_request",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/llm/providers/anthropic_compatible": {
+  "fns": 2,
+  "impure": 2,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/anthropic_compatible.do_request"
+   ],
+   [
+    "do_request",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/llm/providers/gemini": {
+  "fns": 22,
+  "impure": 11,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/gemini.post"
+   ],
+   [
+    "build_request_body",
+    "chama llm/providers/gemini.request_body"
+   ],
+   [
+    "request_body",
+    "chama llm/providers/gemini.contents"
+   ],
+   [
+    "contents",
+    "chama llm/providers/gemini.message_parts"
+   ]
+  ]
+ },
+ "supernova/llm/providers/kimi": {
+  "fns": 1,
+  "impure": 1,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/openai_compatible.chat"
+   ]
+  ]
+ },
+ "supernova/llm/providers/minimax": {
+  "fns": 6,
+  "impure": 2,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/minimax.do_request"
+   ],
+   [
+    "do_request",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/llm/providers/ollama": {
+  "fns": 1,
+  "impure": 1,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/openai_compatible.chat"
+   ]
+  ]
+ },
+ "supernova/llm/providers/openai": {
+  "fns": 18,
+  "impure": 2,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/openai.do_request"
+   ],
+   [
+    "do_request",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/llm/providers/openai_compatible": {
+  "fns": 5,
+  "impure": 2,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/openai_compatible.do_request"
+   ],
+   [
+    "do_request",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/llm/providers/opencode_go": {
+  "fns": 3,
+  "impure": 1,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/openai_compatible.chat"
+   ]
+  ]
+ },
+ "supernova/llm/providers/opencode_zen": {
+  "fns": 2,
+  "impure": 1,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/openai_compatible.chat"
+   ]
+  ]
+ },
+ "supernova/llm/providers/openrouter": {
+  "fns": 1,
+  "impure": 1,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/openai_compatible.chat"
+   ]
+  ]
+ },
+ "supernova/llm/providers/subq": {
+  "fns": 1,
+  "impure": 1,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/openai_compatible.chat"
+   ]
+  ]
+ },
+ "supernova/llm/providers/zhipu": {
+  "fns": 8,
+  "impure": 5,
+  "examples": [
+   [
+    "chat",
+    "chama llm/providers/zhipu.do_chat"
+   ],
+   [
+    "chat_coding",
+    "chama llm/providers/zhipu.do_chat"
+   ],
+   [
+    "do_chat",
+    "chama llm/providers/zhipu.build_jwt"
+   ],
+   [
+    "do_request",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/llm/providers_info": {
+  "fns": 4,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/llm/retry/types": {
+  "fns": 10,
+  "impure": 7,
+  "examples": [
+   [
+    "sleep_ms",
+    "@external supernova_ledger_ffi:sleep_ms"
+   ],
+   [
+    "current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "write_telemetry_event",
+    "@external supernova_telemetry_ffi:write_event"
+   ],
+   [
+    "log_retry_event",
+    "chama llm/retry/types.write_telemetry_event"
+   ]
+  ]
+ },
+ "supernova/llm/stream": {
+  "fns": 29,
+  "impure": 3,
+  "examples": [
+   [
+    "start_stream",
+    "chama llm/stream.start_stream_with_tools"
+   ],
+   [
+    "start_stream_with_tools",
+    "chama llm/stream.start_stream_from"
+   ],
+   [
+    "start_stream_from",
+    "process.new_subject"
+   ]
+  ]
+ },
+ "supernova/llm/tool_images": {
+  "fns": 4,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/memory/boot": {
+  "fns": 3,
+  "impure": 3,
+  "examples": [
+   [
+    "settings",
+    "chama core/closed_group/global.get_ledger"
+   ],
+   [
+    "publish",
+    "chama memory/boot.now_ms"
+   ],
+   [
+    "now_ms",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ]
+  ]
+ },
+ "supernova/memory/correction": {
+  "fns": 8,
+  "impure": 6,
+  "examples": [
+   [
+    "mark",
+    "chama memory/correction.known_put"
+   ],
+   [
+    "take_mark",
+    "chama memory/correction.known_get"
+   ],
+   [
+    "check",
+    "chama memory/correction.take_mark"
+   ],
+   [
+    "known_get",
+    "@external supernova_known_ffi:get"
+   ]
+  ]
+ },
+ "supernova/memory/decision": {
+  "fns": 24,
+  "impure": 3,
+  "examples": [
+   [
+    "hackney_transport",
+    "hackney.send"
+   ],
+   [
+    "post",
+    "chama memory/decision.within"
+   ],
+   [
+    "within",
+    "process.new_subject"
+   ]
+  ]
+ },
+ "supernova/memory/gate": {
+  "fns": 9,
+  "impure": 3,
+  "examples": [
+   [
+    "prepare",
+    "chama memory/runtime.get"
+   ],
+   [
+    "prepare_with",
+    "chama memory/correction.mark"
+   ],
+   [
+    "now_ms",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ]
+  ]
+ },
+ "supernova/memory/ledger": {
+  "fns": 3,
+  "impure": 3,
+  "examples": [
+   [
+    "charge",
+    "chama core/resource_ledger/actor.record_llm_usage"
+   ],
+   [
+    "admit",
+    "chama core/resource_ledger/actor.admit_llm_call"
+   ],
+   [
+    "unique_integer",
+    "@external erlang:unique_integer"
+   ]
+  ]
+ },
+ "supernova/memory/metrics": {
+  "fns": 6,
+  "impure": 3,
+  "examples": [
+   [
+    "record_turn",
+    "chama memory/metrics.emit"
+   ],
+   [
+    "record_recall",
+    "chama memory/metrics.emit"
+   ],
+   [
+    "emit",
+    "chama metrics/record.duration_ms"
+   ]
+  ]
+ },
+ "supernova/memory/recall": {
+  "fns": 29,
+  "impure": 10,
+  "examples": [
+   [
+    "index_path",
+    "chama memory/recall.recall"
+   ],
+   [
+    "recall",
+    "chama memory/decision.within"
+   ],
+   [
+    "run",
+    "chama memory/recall.said"
+   ],
+   [
+    "said",
+    "chama core/session/history_store.read_file_strict"
+   ]
+  ]
+ },
+ "supernova/memory/runtime": {
+  "fns": 10,
+  "impure": 7,
+  "examples": [
+   [
+    "configure",
+    "chama memory/runtime.global_put"
+   ],
+   [
+    "clear",
+    "chama memory/runtime.global_erase"
+   ],
+   [
+    "get",
+    "chama memory/runtime.global_get"
+   ],
+   [
+    "global_put",
+    "@external supernova_global_ffi:global_put"
+   ]
+  ]
+ },
+ "supernova/metrics/actor": {
+  "fns": 17,
+  "impure": 11,
+  "examples": [
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "chama metrics/actor.start_linked"
+   ],
+   [
+    "start_linked",
+    "actor.new"
+   ],
+   [
+    "inc_counter",
+    "actor.send"
+   ]
+  ]
+ },
+ "supernova/metrics/global": {
+  "fns": 7,
+  "impure": 7,
+  "examples": [
+   [
+    "global_erase",
+    "@external supernova_global_ffi:global_erase"
+   ],
+   [
+    "global_lookup",
+    "@external supernova_global_ffi:global_lookup"
+   ],
+   [
+    "global_put",
+    "@external supernova_global_ffi:global_put"
+   ],
+   [
+    "safe_check_alive",
+    "@external supernova_global_ffi:safe_is_process_alive"
+   ]
+  ]
+ },
+ "supernova/metrics/record": {
+  "fns": 7,
+  "impure": 7,
+  "examples": [
+   [
+    "count",
+    "chama metrics/actor.inc_counter"
+   ],
+   [
+    "count_by",
+    "chama metrics/actor.add_counter"
+   ],
+   [
+    "gauge",
+    "chama metrics/actor.set_gauge"
+   ],
+   [
+    "duration_ms",
+    "chama metrics/actor.observe_histogram"
+   ]
+  ]
+ },
+ "supernova/metrics/types": {
+  "fns": 8,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/plugins": {
+  "fns": 65,
+  "impure": 12,
+  "examples": [
+   [
+    "handle_registry_message",
+    "actor.send"
+   ],
+   [
+    "start_registry",
+    "actor.new"
+   ],
+   [
+    "register",
+    "process.new_subject"
+   ],
+   [
+    "unregister",
+    "process.new_subject"
+   ]
+  ]
+ },
+ "supernova/primeiro_admin_main": {
+  "fns": 3,
+  "impure": 3,
+  "examples": [
+   [
+    "now_ms",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "halt",
+    "@external supernova_instalacao_ffi:halt"
+   ],
+   [
+    "main",
+    "io.println"
+   ]
+  ]
+ },
+ "supernova/proativa/decisor": {
+  "fns": 5,
+  "impure": 3,
+  "examples": [
+   [
+    "contexto",
+    "chama proativa/decisor.read_file"
+   ],
+   [
+    "decidir",
+    "chama llm/client.chat"
+   ],
+   [
+    "read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ]
+  ]
+ },
+ "supernova/proativa/estado": {
+  "fns": 37,
+  "impure": 7,
+  "examples": [
+   [
+    "carregar",
+    "chama proativa/estado.read_file"
+   ],
+   [
+    "salvar",
+    "chama proativa/estado.ensure_dir"
+   ],
+   [
+    "mudar",
+    "chama proativa/estado.with_lock"
+   ],
+   [
+    "read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ]
+  ]
+ },
+ "supernova/proativa/relogio": {
+  "fns": 11,
+  "impure": 7,
+  "examples": [
+   [
+    "declare_metrics",
+    "chama metrics/record.declare"
+   ],
+   [
+    "sweep",
+    "io.println"
+   ],
+   [
+    "pessoas",
+    "chama proativa/relogio.list_dir"
+   ],
+   [
+    "start",
+    "process.spawn_unlinked"
+   ]
+  ]
+ },
+ "supernova/self/agenda_google": {
+  "fns": 21,
+  "impure": 11,
+  "examples": [
+   [
+    "guardar",
+    "chama self/agenda_google.rename"
+   ],
+   [
+    "endereco",
+    "chama self/agenda_google.file_exists"
+   ],
+   [
+    "apagar",
+    "chama self/agenda_google.file_exists"
+   ],
+   [
+    "seal",
+    "@external supernova_cofre_ffi:seal"
+   ]
+  ]
+ },
+ "supernova/self/aprovacoes": {
+  "fns": 39,
+  "impure": 17,
+  "examples": [
+   [
+    "ask",
+    "chama metrics/record.count"
+   ],
+   [
+    "decide",
+    "chama metrics/record.duration_ms"
+   ],
+   [
+    "tick",
+    "chama self/aprovacoes.update"
+   ],
+   [
+    "expire",
+    "chama metrics/record.count"
+   ]
+  ]
+ },
+ "supernova/self/audit": {
+  "fns": 2,
+  "impure": 1,
+  "examples": [
+   [
+    "record",
+    "chama core/audit_log/actor.log_entry"
+   ]
+  ]
+ },
+ "supernova/self/birth": {
+  "fns": 42,
+  "impure": 21,
+  "examples": [
+   [
+    "step",
+    "chama self/core.named"
+   ],
+   [
+    "step_unnamed",
+    "chama self/core.exists"
+   ],
+   [
+    "birth_from_constellation",
+    "chama self/core.constellation_path"
+   ],
+   [
+    "introduction",
+    "chama self/birth.read_intro_template"
+   ]
+  ]
+ },
+ "supernova/self/cofre": {
+  "fns": 15,
+  "impure": 13,
+  "examples": [
+   [
+    "key",
+    "envoy.get"
+   ],
+   [
+    "guardar",
+    "chama self/cofre.seal"
+   ],
+   [
+    "credencial",
+    "chama self/cofre.open"
+   ],
+   [
+    "apagar",
+    "chama self/cofre.save"
+   ]
+  ]
+ },
+ "supernova/self/constellation": {
+  "fns": 14,
+  "impure": 2,
+  "examples": [
+   [
+    "load",
+    "chama self/constellation.ffi_read_file"
+   ],
+   [
+    "ffi_read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ]
+  ]
+ },
+ "supernova/self/core": {
+  "fns": 38,
+  "impure": 26,
+  "examples": [
+   [
+    "write_drift_pending",
+    "chama self/core.write_file"
+   ],
+   [
+    "complete_drift",
+    "chama self/core.read_file"
+   ],
+   [
+    "apply_pending",
+    "chama self/core.delete_file"
+   ],
+   [
+    "drift_entry_exists",
+    "chama self/core.read_file"
+   ]
+  ]
+ },
+ "supernova/self/desk": {
+  "fns": 36,
+  "impure": 33,
+  "examples": [
+   [
+    "start_desk",
+    "actor.new_with_initialiser"
+   ],
+   [
+    "handle_desk",
+    "actor.send"
+   ],
+   [
+    "start_turn",
+    "process.monitor"
+   ],
+   [
+    "release_forgetter",
+    "actor.send"
+   ]
+  ]
+ },
+ "supernova/self/drift": {
+  "fns": 11,
+  "impure": 3,
+  "examples": [
+   [
+    "maybe_apply",
+    "chama self/core.load"
+   ],
+   [
+    "apply_candidate",
+    "chama core/closed_group/runtime.run_context"
+   ],
+   [
+    "read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ]
+  ]
+ },
+ "supernova/self/epoch": {
+  "fns": 15,
+  "impure": 14,
+  "examples": [
+   [
+    "read",
+    "chama self/epoch.known_get"
+   ],
+   [
+    "read_file_epoch",
+    "chama self/epoch.read_file"
+   ],
+   [
+    "current",
+    "chama self/epoch.read"
+   ],
+   [
+    "bump",
+    "chama self/epoch.read_file_epoch"
+   ]
+  ]
+ },
+ "supernova/self/forget": {
+  "fns": 23,
+  "impure": 17,
+  "examples": [
+   [
+    "forget",
+    "chama self/epoch.bump"
+   ],
+   [
+    "forget_computer",
+    "chama adapters/mcp/computer.from_env"
+   ],
+   [
+    "forget_inbox",
+    "chama channel/inbox.global"
+   ],
+   [
+    "write_pending",
+    "chama self/forget.delete_file"
+   ]
+  ]
+ },
+ "supernova/self/incidents": {
+  "fns": 19,
+  "impure": 14,
+  "examples": [
+   [
+    "record",
+    "chama self/incidents.record_if"
+   ],
+   [
+    "record_if",
+    "chama self/incidents.with_lock"
+   ],
+   [
+    "recent",
+    "chama self/incidents.load"
+   ],
+   [
+    "count",
+    "chama self/incidents.load"
+   ]
+  ]
+ },
+ "supernova/self/journal": {
+  "fns": 12,
+  "impure": 9,
+  "examples": [
+   [
+    "load",
+    "chama self/journal.read_file"
+   ],
+   [
+    "append",
+    "chama self/journal.with_lock"
+   ],
+   [
+    "replace",
+    "chama self/journal.write_file"
+   ],
+   [
+    "remove_many",
+    "chama self/journal.with_lock"
+   ]
+  ]
+ },
+ "supernova/self/memory": {
+  "fns": 24,
+  "impure": 18,
+  "examples": [
+   [
+    "addenda_path",
+    "chama self/memory.addenda"
+   ],
+   [
+    "read_jsonl",
+    "chama self/memory.read_file"
+   ],
+   [
+    "experiences",
+    "chama self/memory.read_jsonl"
+   ],
+   [
+    "recent_experiences",
+    "chama self/memory.experiences"
+   ]
+  ]
+ },
+ "supernova/self/reflection": {
+  "fns": 35,
+  "impure": 22,
+  "examples": [
+   [
+    "now_or",
+    "chama self/reflection.ffi_now"
+   ],
+   [
+    "should_reflect",
+    "chama self/core.load"
+   ],
+   [
+    "backing_off",
+    "chama self/reflection.read_backoff"
+   ],
+   [
+    "read_backoff",
+    "chama self/reflection.read_file"
+   ]
+  ]
+ },
+ "supernova/self/sampler": {
+  "fns": 21,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/self/state_store": {
+  "fns": 10,
+  "impure": 7,
+  "examples": [
+   [
+    "migrate_legacy",
+    "chama self/state_store.migrate_file"
+   ],
+   [
+    "migrate_file",
+    "chama self/state_store.ffi_write_file"
+   ],
+   [
+    "ffi_read_file",
+    "@external supernova_file_system_ffi:read_file"
+   ],
+   [
+    "ffi_write_file",
+    "@external supernova_file_system_ffi:write_file"
+   ]
+  ]
+ },
+ "supernova/self/tasks": {
+  "fns": 50,
+  "impure": 34,
+  "examples": [
+   [
+    "start",
+    "actor.new_with_initialiser"
+   ],
+   [
+    "registry",
+    "chama self/tasks.global_get"
+   ],
+   [
+    "stop",
+    "process.subject_owner"
+   ],
+   [
+    "begin",
+    "actor.call"
+   ]
+  ]
+ },
+ "supernova/self/template": {
+  "fns": 3,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/sim/check": {
+  "fns": 34,
+  "impure": 18,
+  "examples": [
+   [
+    "main",
+    "io.println"
+   ],
+   [
+    "run",
+    "io.println"
+   ],
+   [
+    "evaluate",
+    "chama sim/check.ledger_spend"
+   ],
+   [
+    "ledger_spend",
+    "chama sim/check.find_files"
+   ]
+  ]
+ },
+ "supernova/sim/invariants": {
+  "fns": 16,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/sondas/buscar": {
+  "fns": 11,
+  "impure": 7,
+  "examples": [
+   [
+    "tool",
+    "chama sondas/buscar.search"
+   ],
+   [
+    "from_env",
+    "envoy.get"
+   ],
+   [
+    "execute",
+    "chama sondas/buscar.http"
+   ],
+   [
+    "search",
+    "chama sondas/buscar.clean"
+   ]
+  ]
+ },
+ "supernova/sondas/condutor": {
+  "fns": 14,
+  "impure": 5,
+  "examples": [
+   [
+    "run",
+    "process.new_subject"
+   ],
+   [
+    "drain",
+    "process.receive"
+   ],
+   [
+    "ffi_spent_reset",
+    "@external supernova_sonda_ffi:spent_reset"
+   ],
+   [
+    "ffi_spent_add",
+    "@external supernova_sonda_ffi:spent_add"
+   ]
+  ]
+ },
+ "supernova/sondas/ferramenta": {
+  "fns": 1,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/sondas/maos": {
+  "fns": 2,
+  "impure": 2,
+  "examples": [
+   [
+    "open",
+    "chama sondas/maos.watch"
+   ],
+   [
+    "watch",
+    "process.self"
+   ]
+  ]
+ },
+ "supernova/sondas/sonda": {
+  "fns": 9,
+  "impure": 4,
+  "examples": [
+   [
+    "execute",
+    "chama self/tasks.registry"
+   ],
+   [
+    "spending",
+    "chama aprovacao/servico.get"
+   ],
+   [
+    "start",
+    "chama sondas/maos.open"
+   ],
+   [
+    "declare_metrics",
+    "chama metrics/record.declare"
+   ]
+  ]
+ },
+ "supernova/stress/fake_tools": {
+  "fns": 12,
+  "impure": 11,
+  "examples": [
+   [
+    "enable",
+    "chama stress/fake_tools.global_put"
+   ],
+   [
+    "disable",
+    "chama stress/fake_tools.global_erase"
+   ],
+   [
+    "enabled",
+    "chama stress/fake_tools.global_has"
+   ],
+   [
+    "observe",
+    "chama stress/fake_tools.global_put"
+   ]
+  ]
+ },
+ "supernova/stress/run": {
+  "fns": 47,
+  "impure": 29,
+  "examples": [
+   [
+    "main",
+    "io.println"
+   ],
+   [
+    "plain_or_tool",
+    "chama stress/run.rand_int"
+   ],
+   [
+    "seed_agent",
+    "chama self/core.load"
+   ],
+   [
+    "seed_all",
+    "process.new_subject"
+   ]
+  ]
+ },
+ "supernova/tools/agenda": {
+  "fns": 8,
+  "impure": 5,
+  "examples": [
+   [
+    "tool",
+    "chama tools/agenda.add"
+   ],
+   [
+    "execute",
+    "chama agenda/runtime.get"
+   ],
+   [
+    "execute_for",
+    "chama agenda/store.remove"
+   ],
+   [
+    "add",
+    "chama agenda/store.add"
+   ]
+  ]
+ },
+ "supernova/tools/agenda_google": {
+  "fns": 14,
+  "impure": 4,
+  "examples": [
+   [
+    "http_get",
+    "@external supernova_web_fetch_ffi:get_public"
+   ],
+   [
+    "configured",
+    "chama agenda/runtime.get"
+   ],
+   [
+    "execute",
+    "chama tools/agenda_google.http_get"
+   ],
+   [
+    "execute_for",
+    "chama self/agenda_google.endereco"
+   ]
+  ]
+ },
+ "supernova/tools/buscar_conversa": {
+  "fns": 19,
+  "impure": 4,
+  "examples": [
+   [
+    "execute",
+    "chama agenda/runtime.get"
+   ],
+   [
+    "execute_for",
+    "chama tools/buscar_conversa.search"
+   ],
+   [
+    "search",
+    "chama core/session/search_index.load"
+   ],
+   [
+    "list_dir",
+    "@external supernova_file_system_ffi:list_dir"
+   ]
+  ]
+ },
+ "supernova/tools/canvas": {
+  "fns": 29,
+  "impure": 0,
+  "examples": []
+ },
+ "supernova/tools/computador": {
+  "fns": 37,
+  "impure": 16,
+  "examples": [
+   [
+    "configured",
+    "chama tools/computador.base_url"
+   ],
+   [
+    "base_url",
+    "envoy.get"
+   ],
+   [
+    "tool",
+    "chama tools/computador.entrar"
+   ],
+   [
+    "run_ffi",
+    "@external supernova_computer_ffi:run"
+   ]
+  ]
+ },
+ "supernova/tools/file_system": {
+  "fns": 20,
+  "impure": 17,
+  "examples": [
+   [
+    "read",
+    "chama tools/file_system.do_read_file"
+   ],
+   [
+    "read_authorized",
+    "chama core/workspace_policy/actor.authorize"
+   ],
+   [
+    "write",
+    "chama tools/file_system.do_write_file"
+   ],
+   [
+    "write_authorized",
+    "chama core/workspace_policy/actor.authorize"
+   ]
+  ]
+ },
+ "supernova/tools/git_inspect": {
+  "fns": 6,
+  "impure": 6,
+  "examples": [
+   [
+    "status",
+    "chama tools/safe_shell.execute"
+   ],
+   [
+    "log",
+    "chama tools/safe_shell.execute"
+   ],
+   [
+    "branch",
+    "chama tools/safe_shell.execute"
+   ],
+   [
+    "diff",
+    "chama tools/safe_shell.execute"
+   ]
+  ]
+ },
+ "supernova/tools/github": {
+  "fns": 27,
+  "impure": 3,
+  "examples": [
+   [
+    "load_runtime_config",
+    "yay.parse_file"
+   ],
+   [
+    "get_env",
+    "envoy.get"
+   ],
+   [
+    "fetch_my_repositories",
+    "hackney.send"
+   ]
+  ]
+ },
+ "supernova/tools/lembrar": {
+  "fns": 4,
+  "impure": 3,
+  "examples": [
+   [
+    "configured",
+    "chama memory/runtime.get"
+   ],
+   [
+    "execute",
+    "chama memory/correction.mark"
+   ],
+   [
+    "now_ms",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ]
+  ]
+ },
+ "supernova/tools/permissoes": {
+  "fns": 3,
+  "impure": 2,
+  "examples": [
+   [
+    "execute",
+    "chama aprovacao/servico.get"
+   ],
+   [
+    "execute_for",
+    "chama self/aprovacoes.revoke"
+   ]
+  ]
+ },
+ "supernova/tools/proativa": {
+  "fns": 3,
+  "impure": 2,
+  "examples": [
+   [
+    "execute",
+    "chama agenda/runtime.get"
+   ],
+   [
+    "execute_for",
+    "chama proativa/estado.mudar"
+   ]
+  ]
+ },
+ "supernova/tools/safe_shell": {
+  "fns": 27,
+  "impure": 5,
+  "examples": [
+   [
+    "execute",
+    "chama tools/safe_shell.run_command"
+   ],
+   [
+    "execute_authorized",
+    "chama core/workspace_policy/actor.authorize"
+   ],
+   [
+    "tool",
+    "chama tools/safe_shell.execute"
+   ],
+   [
+    "run_command",
+    "chama tools/safe_shell.do_run_command"
+   ]
+  ]
+ },
+ "supernova/tools/tarefa": {
+  "fns": 6,
+  "impure": 1,
+  "examples": [
+   [
+    "execute",
+    "chama self/tasks.registry"
+   ]
+  ]
+ },
+ "supernova/tools/web": {
+  "fns": 4,
+  "impure": 3,
+  "examples": [
+   [
+    "http_get",
+    "@external supernova_web_fetch_ffi:get_public"
+   ],
+   [
+    "fetch",
+    "chama tools/web.http_get"
+   ],
+   [
+    "tool",
+    "chama tools/web.fetch"
+   ]
+  ]
+ },
+ "supernova/tracing/actor": {
+  "fns": 14,
+  "impure": 11,
+  "examples": [
+   [
+    "safe_println",
+    "@external supernova_global_ffi:safe_println"
+   ],
+   [
+    "current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "handle_message",
+    "actor.send"
+   ],
+   [
+    "start",
+    "chama tracing/actor.start_linked"
+   ]
+  ]
+ },
+ "supernova/tracing/global": {
+  "fns": 11,
+  "impure": 11,
+  "examples": [
+   [
+    "global_erase",
+    "@external supernova_global_ffi:global_erase"
+   ],
+   [
+    "global_lookup",
+    "@external supernova_global_ffi:global_lookup"
+   ],
+   [
+    "global_put",
+    "@external supernova_global_ffi:global_put"
+   ],
+   [
+    "set_tracer",
+    "chama tracing/global.global_put"
+   ]
+  ]
+ },
+ "supernova/tracing/types": {
+  "fns": 5,
+  "impure": 5,
+  "examples": [
+   [
+    "random_uniform",
+    "@external rand:uniform"
+   ],
+   [
+    "generate_id_chars",
+    "chama tracing/types.random_uniform"
+   ],
+   [
+    "generate_trace_id",
+    "chama tracing/types.generate_id_chars"
+   ],
+   [
+    "generate_span_id",
+    "chama tracing/types.generate_id_chars"
+   ]
+  ]
+ },
+ "supernova": {
+  "fns": 37,
+  "impure": 33,
+  "examples": [
+   [
+    "current_timestamp",
+    "@external supernova_ledger_ffi:current_timestamp"
+   ],
+   [
+    "ensure_dir",
+    "@external supernova_file_system_ffi:ensure_dir"
+   ],
+   [
+    "main",
+    "io.println"
+   ],
+   [
+    "load_config",
+    "io.println"
+   ]
+  ]
+ }
+}

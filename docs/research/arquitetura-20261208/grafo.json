@@ -1,0 +1,7072 @@
+{
+ "supernova/adapters/channel_common_router": {
+  "lines": 3943,
+  "imports": [
+   "envoy",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/adapters/mcp/computer",
+   "supernova/adapters/model_picker",
+   "supernova/agenda/runtime",
+   "supernova/agenda/schedule",
+   "supernova/agenda/store",
+   "supernova/agenda/turno",
+   "supernova/agenda_google/comando",
+   "supernova/aprovacao/pedido",
+   "supernova/aprovacao/permissoes",
+   "supernova/aprovacao/registro",
+   "supernova/aprovacao/senha",
+   "supernova/aprovacao/servico",
+   "supernova/channel/apagar_mensagem",
+   "supernova/channel/catalog",
+   "supernova/channel/inbound_media",
+   "supernova/channel/media_reading",
+   "supernova/channel/port",
+   "supernova/channel/tool_description",
+   "supernova/config",
+   "supernova/core/agent_identity",
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/closed_group/commands",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/pure",
+   "supernova/core/closed_group/runtime",
+   "supernova/core/closed_group/types",
+   "supernova/core/error_ux",
+   "supernova/core/exception_guard",
+   "supernova/core/executor",
+   "supernova/core/introspection/mood",
+   "supernova/core/introspection/relationship",
+   "supernova/core/introspection/self_state",
+   "supernova/core/media_prompts",
+   "supernova/core/persona/loader",
+   "supernova/core/persona/types",
+   "supernova/core/preferences",
+   "supernova/core/prompt_assembly",
+   "supernova/core/session/server",
+   "supernova/core/session/supervisor",
+   "supernova/core/syscall/actor",
+   "supernova/core/ux",
+   "supernova/infra/safe_io",
+   "supernova/llm/catalog",
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible",
+   "supernova/llm/stream",
+   "supernova/memory/gate",
+   "supernova/memory/metrics",
+   "supernova/proativa/estado",
+   "supernova/proativa/relogio",
+   "supernova/self/agenda_google",
+   "supernova/self/aprovacoes",
+   "supernova/self/audit",
+   "supernova/self/birth",
+   "supernova/self/cofre",
+   "supernova/self/core",
+   "supernova/self/desk",
+   "supernova/self/epoch",
+   "supernova/self/forget",
+   "supernova/self/incidents",
+   "supernova/self/journal",
+   "supernova/self/memory",
+   "supernova/self/reflection",
+   "supernova/self/state_store",
+   "supernova/self/tasks",
+   "supernova/self/template",
+   "supernova/sondas/condutor",
+   "supernova/sondas/sonda",
+   "supernova/tools/agenda",
+   "supernova/tools/computador",
+   "supernova/tools/tarefa"
+  ],
+  "externals": 6,
+  "pub_fns": 13,
+  "signals": [
+   "env",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/mcp/computer",
+   "supernova/adapters/model_picker",
+   "supernova/agenda/runtime",
+   "supernova/agenda/schedule",
+   "supernova/agenda/store",
+   "supernova/agenda/turno",
+   "supernova/agenda_google/comando",
+   "supernova/aprovacao/pedido",
+   "supernova/aprovacao/permissoes",
+   "supernova/aprovacao/registro",
+   "supernova/aprovacao/senha",
+   "supernova/aprovacao/servico",
+   "supernova/channel/apagar_mensagem",
+   "supernova/channel/catalog",
+   "supernova/channel/inbound_media",
+   "supernova/channel/media_reading",
+   "supernova/channel/port",
+   "supernova/channel/tool_description",
+   "supernova/config",
+   "supernova/core/agent_identity",
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/closed_group/commands",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/pure",
+   "supernova/core/closed_group/runtime",
+   "supernova/core/closed_group/types",
+   "supernova/core/error_ux",
+   "supernova/core/exception_guard",
+   "supernova/core/executor",
+   "supernova/core/introspection/mood",
+   "supernova/core/introspection/relationship",
+   "supernova/core/introspection/self_state",
+   "supernova/core/media_prompts",
+   "supernova/core/persona/loader",
+   "supernova/core/persona/types",
+   "supernova/core/preferences",
+   "supernova/core/prompt_assembly",
+   "supernova/core/session/server",
+   "supernova/core/session/supervisor",
+   "supernova/core/syscall/actor",
+   "supernova/core/ux",
+   "supernova/infra/safe_io",
+   "supernova/llm/catalog",
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible",
+   "supernova/llm/stream",
+   "supernova/memory/gate",
+   "supernova/memory/metrics",
+   "supernova/proativa/estado",
+   "supernova/proativa/relogio",
+   "supernova/self/agenda_google",
+   "supernova/self/aprovacoes",
+   "supernova/self/audit",
+   "supernova/self/birth",
+   "supernova/self/cofre",
+   "supernova/self/core",
+   "supernova/self/desk",
+   "supernova/self/epoch",
+   "supernova/self/forget",
+   "supernova/self/incidents",
+   "supernova/self/journal",
+   "supernova/self/memory",
+   "supernova/self/reflection",
+   "supernova/self/state_store",
+   "supernova/self/tasks",
+   "supernova/self/template",
+   "supernova/sondas/condutor",
+   "supernova/sondas/sonda",
+   "supernova/tools/agenda",
+   "supernova/tools/computador",
+   "supernova/tools/tarefa"
+  ]
+ },
+ "supernova/adapters/channel_router": {
+  "lines": 189,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/option",
+   "gleam/otp/actor",
+   "supernova/adapters/channel_common_router",
+   "supernova/channel/catalog",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/channel_common_router",
+   "supernova/channel/catalog",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/direct_routers": {
+  "lines": 63,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "supernova/adapters/discord_router",
+   "supernova/adapters/matrix_router",
+   "supernova/adapters/sim_router",
+   "supernova/adapters/slack_router",
+   "supernova/adapters/telegram_router",
+   "supernova/adapters/whatsapp_router",
+   "supernova/channel/catalog",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/discord_router",
+   "supernova/adapters/matrix_router",
+   "supernova/adapters/sim_router",
+   "supernova/adapters/slack_router",
+   "supernova/adapters/telegram_router",
+   "supernova/adapters/whatsapp_router",
+   "supernova/channel/catalog",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/discord_channel": {
+  "lines": 1345,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/adapters/discord_events",
+   "supernova/adapters/discord_gateway",
+   "supernova/adapters/discord_rest",
+   "supernova/channel/channel_kit",
+   "supernova/channel/chunking",
+   "supernova/channel/coalescer/pure",
+   "supernova/channel/health",
+   "supernova/channel/inbound_media",
+   "supernova/channel/port",
+   "supernova/config",
+   "supernova/core/closed_group/commands",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/lookup",
+   "supernova/core/closed_group/suggestions",
+   "supernova/infra/safe_io"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/discord_events",
+   "supernova/adapters/discord_gateway",
+   "supernova/adapters/discord_rest",
+   "supernova/channel/channel_kit",
+   "supernova/channel/chunking",
+   "supernova/channel/coalescer/pure",
+   "supernova/channel/health",
+   "supernova/channel/inbound_media",
+   "supernova/channel/port",
+   "supernova/config",
+   "supernova/core/closed_group/commands",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/lookup",
+   "supernova/core/closed_group/suggestions",
+   "supernova/infra/safe_io"
+  ]
+ },
+ "supernova/adapters/discord_events": {
+  "lines": 1332,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 26,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": []
+ },
+ "supernova/adapters/discord_gateway": {
+  "lines": 1091,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/float",
+   "gleam/http/request",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/result",
+   "gleam/string",
+   "stratus"
+  ],
+  "externals": 1,
+  "pub_fns": 25,
+  "signals": [
+   "actor",
+   "erlang",
+   "http",
+   "process",
+   "websocket"
+  ],
+  "area": "adapters",
+  "internal": []
+ },
+ "supernova/adapters/discord_rest": {
+  "lines": 1610,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/float",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/safe_call"
+  ],
+  "externals": 0,
+  "pub_fns": 66,
+  "signals": [
+   "actor",
+   "erlang",
+   "http",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/core/safe_call"
+  ]
+ },
+ "supernova/adapters/discord_router": {
+  "lines": 85,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/generic_channel_router": {
+  "lines": 95,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/adapters/channel_common_router",
+   "supernova/channel/port",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/channel_common_router",
+   "supernova/channel/port",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/google_chat_adapter": {
+  "lines": 277,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/int",
+   "gleam/json",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "http"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ]
+ },
+ "supernova/adapters/google_chat_router": {
+  "lines": 46,
+  "imports": [
+   "gleam/otp/actor",
+   "supernova/adapters/generic_channel_router",
+   "supernova/adapters/google_chat_adapter",
+   "supernova/channel/port",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "actor"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/generic_channel_router",
+   "supernova/adapters/google_chat_adapter",
+   "supernova/channel/port",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/lark_adapter": {
+  "lines": 337,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/int",
+   "gleam/json",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "http"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ]
+ },
+ "supernova/adapters/lark_router": {
+  "lines": 43,
+  "imports": [
+   "gleam/otp/actor",
+   "supernova/adapters/generic_channel_router",
+   "supernova/adapters/lark_adapter",
+   "supernova/channel/port",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "actor"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/generic_channel_router",
+   "supernova/adapters/lark_adapter",
+   "supernova/channel/port",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/matrix_adapter": {
+  "lines": 658,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/erlang/reference",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ],
+  "externals": 0,
+  "pub_fns": 8,
+  "signals": [
+   "erlang",
+   "http"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ]
+ },
+ "supernova/adapters/matrix_channel": {
+  "lines": 197,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "supernova/adapters/matrix_adapter",
+   "supernova/channel/catalog",
+   "supernova/channel/channel_kit",
+   "supernova/channel/port",
+   "supernova/config"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/matrix_adapter",
+   "supernova/channel/catalog",
+   "supernova/channel/channel_kit",
+   "supernova/channel/port",
+   "supernova/config"
+  ]
+ },
+ "supernova/adapters/matrix_router": {
+  "lines": 82,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/mattermost_adapter": {
+  "lines": 259,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/int",
+   "gleam/json",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "http"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ]
+ },
+ "supernova/adapters/mattermost_router": {
+  "lines": 46,
+  "imports": [
+   "gleam/otp/actor",
+   "supernova/adapters/generic_channel_router",
+   "supernova/adapters/mattermost_adapter",
+   "supernova/channel/port",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "actor"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/generic_channel_router",
+   "supernova/adapters/mattermost_adapter",
+   "supernova/channel/port",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/mcp/computer": {
+  "lines": 299,
+  "imports": [
+   "envoy",
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/adapters/mcp/protocol",
+   "supernova/llm/provider"
+  ],
+  "externals": 3,
+  "pub_fns": 10,
+  "signals": [
+   "env"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/mcp/protocol",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/mcp/config_loader": {
+  "lines": 157,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/adapters/mcp_manager",
+   "supernova/llm/provider",
+   "yay"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/mcp_manager",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/mcp/protocol": {
+  "lines": 151,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 8,
+  "signals": [],
+  "area": "adapters",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/mcp/stdio": {
+  "lines": 288,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string"
+  ],
+  "externals": 7,
+  "pub_fns": 6,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": []
+ },
+ "supernova/adapters/mcp": {
+  "lines": 1545,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string"
+  ],
+  "externals": 1,
+  "pub_fns": 53,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": []
+ },
+ "supernova/adapters/mcp_manager": {
+  "lines": 652,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/order",
+   "gleam/otp/actor",
+   "gleam/string",
+   "supernova/adapters/mcp/protocol",
+   "supernova/adapters/mcp/stdio",
+   "supernova/infra/safe_io",
+   "supernova/llm/provider"
+  ],
+  "externals": 1,
+  "pub_fns": 8,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/mcp/protocol",
+   "supernova/adapters/mcp/stdio",
+   "supernova/infra/safe_io",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/model_picker": {
+  "lines": 271,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/port",
+   "supernova/core/ux",
+   "supernova/llm/catalog",
+   "supernova/llm/provider",
+   "supernova/llm/providers_info"
+  ],
+  "externals": 0,
+  "pub_fns": 13,
+  "signals": [],
+  "area": "adapters",
+  "internal": [
+   "supernova/channel/port",
+   "supernova/core/ux",
+   "supernova/llm/catalog",
+   "supernova/llm/provider",
+   "supernova/llm/providers_info"
+  ]
+ },
+ "supernova/adapters/sim_adapter": {
+  "lines": 538,
+  "imports": [
+   "gleam/bit_array",
+   "gleam/bytes_tree",
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string",
+   "gleam/uri",
+   "mist",
+   "supernova/channel/channel_kit",
+   "supernova/channel/chunking",
+   "supernova/channel/port",
+   "supernova/channel/session",
+   "supernova/config",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/pure"
+  ],
+  "externals": 1,
+  "pub_fns": 5,
+  "signals": [
+   "actor",
+   "erlang",
+   "http",
+   "http_server",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/channel/channel_kit",
+   "supernova/channel/chunking",
+   "supernova/channel/port",
+   "supernova/channel/session",
+   "supernova/config",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/pure"
+  ]
+ },
+ "supernova/adapters/sim_router": {
+  "lines": 71,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/slack_adapter": {
+  "lines": 828,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/channel/chunking",
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ],
+  "externals": 0,
+  "pub_fns": 17,
+  "signals": [
+   "http"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/channel/chunking",
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ]
+ },
+ "supernova/adapters/slack_channel": {
+  "lines": 301,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/adapters/slack_adapter",
+   "supernova/channel/channel_kit",
+   "supernova/channel/port",
+   "supernova/config"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/slack_adapter",
+   "supernova/channel/channel_kit",
+   "supernova/channel/port",
+   "supernova/config"
+  ]
+ },
+ "supernova/adapters/slack_router": {
+  "lines": 75,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/telegram": {
+  "lines": 2347,
+  "imports": [
+   "gleam/dynamic",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/float",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/result",
+   "gleam/string",
+   "gleam/uri",
+   "supernova/channel/base_url"
+  ],
+  "externals": 2,
+  "pub_fns": 57,
+  "signals": [
+   "actor",
+   "erlang",
+   "http",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/channel/base_url"
+  ]
+ },
+ "supernova/adapters/telegram_channel": {
+  "lines": 1302,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/io",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/adapters/model_picker",
+   "supernova/adapters/telegram",
+   "supernova/adapters/telegram_tool_window",
+   "supernova/channel/channel_kit",
+   "supernova/channel/chunking",
+   "supernova/channel/coalescer/pure",
+   "supernova/channel/health",
+   "supernova/channel/inbound_media",
+   "supernova/channel/port",
+   "supernova/config",
+   "supernova/core/access/actor",
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/closed_group/global",
+   "supernova/infra/safe_io"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "erlang",
+   "io",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/model_picker",
+   "supernova/adapters/telegram",
+   "supernova/adapters/telegram_tool_window",
+   "supernova/channel/channel_kit",
+   "supernova/channel/chunking",
+   "supernova/channel/coalescer/pure",
+   "supernova/channel/health",
+   "supernova/channel/inbound_media",
+   "supernova/channel/port",
+   "supernova/config",
+   "supernova/core/access/actor",
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/closed_group/global",
+   "supernova/infra/safe_io"
+  ]
+ },
+ "supernova/adapters/telegram_router": {
+  "lines": 85,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/telegram_tool_window": {
+  "lines": 81,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "adapters",
+  "internal": []
+ },
+ "supernova/adapters/unified_router": {
+  "lines": 139,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/adapters/channel_common_router",
+   "supernova/channel/port",
+   "supernova/channel/session",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/channel_common_router",
+   "supernova/channel/port",
+   "supernova/channel/session",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/wechat_work_adapter": {
+  "lines": 188,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/int",
+   "gleam/json",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "http"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/channel/port",
+   "supernova/channel/session"
+  ]
+ },
+ "supernova/adapters/wechat_work_router": {
+  "lines": 45,
+  "imports": [
+   "gleam/otp/actor",
+   "supernova/adapters/generic_channel_router",
+   "supernova/adapters/wechat_work_adapter",
+   "supernova/channel/port",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "actor"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/generic_channel_router",
+   "supernova/adapters/wechat_work_adapter",
+   "supernova/channel/port",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters/whatsapp_adapter": {
+  "lines": 1400,
+  "imports": [
+   "gleam/bit_array",
+   "gleam/bytes_tree",
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/int",
+   "gleam/io",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/adapters/whatsapp_inbound",
+   "supernova/channel/channel_kit",
+   "supernova/channel/inbound_media",
+   "supernova/channel/pairing",
+   "supernova/channel/port",
+   "supernova/channel/session",
+   "supernova/channel/traits/whatsapp",
+   "supernova/channel/voice",
+   "supernova/channel/webhook_server",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/runtime",
+   "supernova/core/identity/aliases",
+   "supernova/metrics/record",
+   "supernova/tools/web"
+  ],
+  "externals": 3,
+  "pub_fns": 9,
+  "signals": [
+   "http",
+   "io"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/whatsapp_inbound",
+   "supernova/channel/channel_kit",
+   "supernova/channel/inbound_media",
+   "supernova/channel/pairing",
+   "supernova/channel/port",
+   "supernova/channel/session",
+   "supernova/channel/traits/whatsapp",
+   "supernova/channel/voice",
+   "supernova/channel/webhook_server",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/runtime",
+   "supernova/core/identity/aliases",
+   "supernova/metrics/record",
+   "supernova/tools/web"
+  ]
+ },
+ "supernova/adapters/whatsapp_inbound": {
+  "lines": 530,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/float",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/port",
+   "supernova/core/identity/aliases"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "adapters",
+  "internal": [
+   "supernova/channel/port",
+   "supernova/core/identity/aliases"
+  ]
+ },
+ "supernova/adapters/whatsapp_router": {
+  "lines": 72,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/adapters/generic_channel_router",
+   "supernova/adapters/whatsapp_adapter",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/channel_common_router",
+   "supernova/adapters/channel_router",
+   "supernova/adapters/generic_channel_router",
+   "supernova/adapters/whatsapp_adapter",
+   "supernova/channel/port",
+   "supernova/core/session/supervisor",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/adapters": {
+  "lines": 12,
+  "imports": [
+   "supernova/adapters/mcp_manager"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "adapters",
+  "internal": [
+   "supernova/adapters/mcp_manager"
+  ]
+ },
+ "supernova/agenda/runtime": {
+  "lines": 41,
+  "imports": [
+   "gleam/option"
+  ],
+  "externals": 4,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "agenda",
+  "internal": []
+ },
+ "supernova/agenda/schedule": {
+  "lines": 444,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 13,
+  "signals": [],
+  "area": "agenda",
+  "internal": []
+ },
+ "supernova/agenda/store": {
+  "lines": 325,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/agenda/schedule",
+   "supernova/core/agent_identity"
+  ],
+  "externals": 8,
+  "pub_fns": 8,
+  "signals": [],
+  "area": "agenda",
+  "internal": [
+   "supernova/agenda/schedule",
+   "supernova/core/agent_identity"
+  ]
+ },
+ "supernova/agenda/sweeper": {
+  "lines": 169,
+  "imports": [
+   "exception",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/io",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/agenda/schedule",
+   "supernova/agenda/store",
+   "supernova/agenda/turno",
+   "supernova/channel/catalog",
+   "supernova/channel/port",
+   "supernova/core/agent_identity",
+   "supernova/metrics/record",
+   "supernova/self/epoch",
+   "supernova/self/incidents"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "erlang",
+   "io",
+   "process"
+  ],
+  "area": "agenda",
+  "internal": [
+   "supernova/agenda/schedule",
+   "supernova/agenda/store",
+   "supernova/agenda/turno",
+   "supernova/channel/catalog",
+   "supernova/channel/port",
+   "supernova/core/agent_identity",
+   "supernova/metrics/record",
+   "supernova/self/epoch",
+   "supernova/self/incidents"
+  ]
+ },
+ "supernova/agenda/turno": {
+  "lines": 94,
+  "imports": [
+   "gleam/list",
+   "gleam/string",
+   "supernova/metrics/record"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [],
+  "area": "agenda",
+  "internal": [
+   "supernova/metrics/record"
+  ]
+ },
+ "supernova/agenda_google/comando": {
+  "lines": 87,
+  "imports": [
+   "gleam/option",
+   "gleam/string",
+   "supernova/self/agenda_google"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "agenda_google",
+  "internal": [
+   "supernova/self/agenda_google"
+  ]
+ },
+ "supernova/agenda_google/ical": {
+  "lines": 696,
+  "imports": [
+   "gleam/dict",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/agenda/schedule"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "agenda_google",
+  "internal": [
+   "supernova/agenda/schedule"
+  ]
+ },
+ "supernova/aprovacao/pedido": {
+  "lines": 504,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/port",
+   "supernova/self/aprovacoes"
+  ],
+  "externals": 1,
+  "pub_fns": 11,
+  "signals": [],
+  "area": "aprovacao",
+  "internal": [
+   "supernova/channel/port",
+   "supernova/self/aprovacoes"
+  ]
+ },
+ "supernova/aprovacao/permissoes": {
+  "lines": 86,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/self/aprovacoes"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [],
+  "area": "aprovacao",
+  "internal": [
+   "supernova/self/aprovacoes"
+  ]
+ },
+ "supernova/aprovacao/registro": {
+  "lines": 57,
+  "imports": [
+   "gleam/list",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "aprovacao",
+  "internal": []
+ },
+ "supernova/aprovacao/senha": {
+  "lines": 150,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "aprovacao",
+  "internal": []
+ },
+ "supernova/aprovacao/servico": {
+  "lines": 338,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "supernova/aprovacao/pedido",
+   "supernova/channel/catalog",
+   "supernova/channel/port",
+   "supernova/core/agent_identity",
+   "supernova/core/exception_guard",
+   "supernova/core/principal",
+   "supernova/self/aprovacoes"
+  ],
+  "externals": 6,
+  "pub_fns": 11,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "aprovacao",
+  "internal": [
+   "supernova/aprovacao/pedido",
+   "supernova/channel/catalog",
+   "supernova/channel/port",
+   "supernova/core/agent_identity",
+   "supernova/core/exception_guard",
+   "supernova/core/principal",
+   "supernova/self/aprovacoes"
+  ]
+ },
+ "supernova/channel/apagar_mensagem": {
+  "lines": 50,
+  "imports": [
+   "gleam/option"
+  ],
+  "externals": 4,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "channel",
+  "internal": []
+ },
+ "supernova/channel/base_url": {
+  "lines": 48,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "gleam/uri"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "channel",
+  "internal": []
+ },
+ "supernova/channel/catalog": {
+  "lines": 70,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/chunking",
+   "supernova/channel/traits",
+   "supernova/channel/traits/discord",
+   "supernova/channel/traits/sim",
+   "supernova/channel/traits/telegram",
+   "supernova/channel/traits/whatsapp"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/chunking",
+   "supernova/channel/traits",
+   "supernova/channel/traits/discord",
+   "supernova/channel/traits/sim",
+   "supernova/channel/traits/telegram",
+   "supernova/channel/traits/whatsapp"
+  ]
+ },
+ "supernova/channel/channel_kit": {
+  "lines": 1253,
+  "imports": [
+   "exception",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/io",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/adapters/discord_gateway",
+   "supernova/adapters/telegram",
+   "supernova/channel/catalog",
+   "supernova/channel/chat_lanes",
+   "supernova/channel/chunking",
+   "supernova/channel/coalescer",
+   "supernova/channel/coalescer/pure",
+   "supernova/channel/inbox",
+   "supernova/channel/media_reading",
+   "supernova/channel/port",
+   "supernova/channel/voice",
+   "supernova/core/agent_identity",
+   "supernova/core/preferences",
+   "supernova/infra/safe_io",
+   "supernova/metrics/record"
+  ],
+  "externals": 1,
+  "pub_fns": 21,
+  "signals": [
+   "erlang",
+   "io",
+   "process"
+  ],
+  "area": "channel",
+  "internal": [
+   "supernova/adapters/discord_gateway",
+   "supernova/adapters/telegram",
+   "supernova/channel/catalog",
+   "supernova/channel/chat_lanes",
+   "supernova/channel/chunking",
+   "supernova/channel/coalescer",
+   "supernova/channel/coalescer/pure",
+   "supernova/channel/inbox",
+   "supernova/channel/media_reading",
+   "supernova/channel/port",
+   "supernova/channel/voice",
+   "supernova/core/agent_identity",
+   "supernova/core/preferences",
+   "supernova/infra/safe_io",
+   "supernova/metrics/record"
+  ]
+ },
+ "supernova/channel/chat_lanes": {
+  "lines": 67,
+  "imports": [
+   "supernova/channel/port"
+  ],
+  "externals": 6,
+  "pub_fns": 8,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/port"
+  ]
+ },
+ "supernova/channel/chunking": {
+  "lines": 237,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/port"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/port"
+  ]
+ },
+ "supernova/channel/coalescer/pure": {
+  "lines": 82,
+  "imports": [
+   "gleam/list",
+   "gleam/string",
+   "supernova/channel/inbound_media",
+   "supernova/channel/port"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/inbound_media",
+   "supernova/channel/port"
+  ]
+ },
+ "supernova/channel/coalescer": {
+  "lines": 55,
+  "imports": [
+   "supernova/channel/coalescer/pure",
+   "supernova/channel/port"
+  ],
+  "externals": 2,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/coalescer/pure",
+   "supernova/channel/port"
+  ]
+ },
+ "supernova/channel/health": {
+  "lines": 162,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string",
+   "supernova/health/types",
+   "supernova/metrics/record"
+  ],
+  "externals": 1,
+  "pub_fns": 6,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "channel",
+  "internal": [
+   "supernova/health/types",
+   "supernova/metrics/record"
+  ]
+ },
+ "supernova/channel/inbound_media": {
+  "lines": 493,
+  "imports": [
+   "gleam/bit_array",
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 9,
+  "pub_fns": 16,
+  "signals": [],
+  "area": "channel",
+  "internal": []
+ },
+ "supernova/channel/inbox": {
+  "lines": 561,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/order",
+   "gleam/otp/actor",
+   "gleam/result",
+   "gleam/string",
+   "supernova/aprovacao/senha",
+   "supernova/channel/port",
+   "supernova/infra/safe_io",
+   "supernova/self/agenda_google"
+  ],
+  "externals": 8,
+  "pub_fns": 12,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "channel",
+  "internal": [
+   "supernova/aprovacao/senha",
+   "supernova/channel/port",
+   "supernova/infra/safe_io",
+   "supernova/self/agenda_google"
+  ]
+ },
+ "supernova/channel/media_boot": {
+  "lines": 266,
+  "imports": [
+   "gleam/dict",
+   "gleam/int",
+   "gleam/option",
+   "gleam/result",
+   "supernova/channel/media_reading",
+   "supernova/channel/voice",
+   "supernova/config",
+   "supernova/core/closed_group/global",
+   "supernova/core/resource_ledger/actor",
+   "supernova/llm/gemini_media"
+  ],
+  "externals": 3,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/media_reading",
+   "supernova/channel/voice",
+   "supernova/config",
+   "supernova/core/closed_group/global",
+   "supernova/core/resource_ledger/actor",
+   "supernova/llm/gemini_media"
+  ]
+ },
+ "supernova/channel/media_reading": {
+  "lines": 473,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/inbound_media",
+   "supernova/channel/port",
+   "supernova/core/access/actor",
+   "supernova/core/access/types",
+   "supernova/core/agent_identity",
+   "supernova/core/closed_group/global",
+   "supernova/core/media_prompts",
+   "supernova/core/preferences"
+  ],
+  "externals": 2,
+  "pub_fns": 9,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/inbound_media",
+   "supernova/channel/port",
+   "supernova/core/access/actor",
+   "supernova/core/access/types",
+   "supernova/core/agent_identity",
+   "supernova/core/closed_group/global",
+   "supernova/core/media_prompts",
+   "supernova/core/preferences"
+  ]
+ },
+ "supernova/channel/pairing": {
+  "lines": 46,
+  "imports": [
+   "gleam/dict",
+   "gleam/result"
+  ],
+  "externals": 2,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "channel",
+  "internal": []
+ },
+ "supernova/channel/port": {
+  "lines": 463,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/option"
+  ],
+  "externals": 0,
+  "pub_fns": 25,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "channel",
+  "internal": []
+ },
+ "supernova/channel/registry": {
+  "lines": 541,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/io",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "supernova/adapters/discord_channel",
+   "supernova/adapters/google_chat_adapter",
+   "supernova/adapters/lark_adapter",
+   "supernova/adapters/matrix_channel",
+   "supernova/adapters/mattermost_adapter",
+   "supernova/adapters/sim_adapter",
+   "supernova/adapters/slack_channel",
+   "supernova/adapters/telegram_channel",
+   "supernova/adapters/wechat_work_adapter",
+   "supernova/adapters/whatsapp_adapter",
+   "supernova/channel/base_url",
+   "supernova/channel/channel_kit",
+   "supernova/channel/chat_lanes",
+   "supernova/channel/health",
+   "supernova/channel/port",
+   "supernova/config",
+   "supernova/core/closed_group/commands"
+  ],
+  "externals": 1,
+  "pub_fns": 13,
+  "signals": [
+   "erlang",
+   "io",
+   "process"
+  ],
+  "area": "channel",
+  "internal": [
+   "supernova/adapters/discord_channel",
+   "supernova/adapters/google_chat_adapter",
+   "supernova/adapters/lark_adapter",
+   "supernova/adapters/matrix_channel",
+   "supernova/adapters/mattermost_adapter",
+   "supernova/adapters/sim_adapter",
+   "supernova/adapters/slack_channel",
+   "supernova/adapters/telegram_channel",
+   "supernova/adapters/wechat_work_adapter",
+   "supernova/adapters/whatsapp_adapter",
+   "supernova/channel/base_url",
+   "supernova/channel/channel_kit",
+   "supernova/channel/chat_lanes",
+   "supernova/channel/health",
+   "supernova/channel/port",
+   "supernova/config",
+   "supernova/core/closed_group/commands"
+  ]
+ },
+ "supernova/channel/session": {
+  "lines": 82,
+  "imports": [
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [],
+  "area": "channel",
+  "internal": []
+ },
+ "supernova/channel/tool_description": {
+  "lines": 82,
+  "imports": [
+   "gleam/dynamic",
+   "gleam/dynamic/decode",
+   "gleam/float",
+   "gleam/int",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 1,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "channel",
+  "internal": []
+ },
+ "supernova/channel/traits/discord": {
+  "lines": 47,
+  "imports": [
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/chunking",
+   "supernova/channel/traits"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/chunking",
+   "supernova/channel/traits"
+  ]
+ },
+ "supernova/channel/traits/sim": {
+  "lines": 24,
+  "imports": [
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/traits"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/traits"
+  ]
+ },
+ "supernova/channel/traits/telegram": {
+  "lines": 45,
+  "imports": [
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/chunking",
+   "supernova/channel/traits"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/chunking",
+   "supernova/channel/traits"
+  ]
+ },
+ "supernova/channel/traits/whatsapp": {
+  "lines": 42,
+  "imports": [
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/traits"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/traits"
+  ]
+ },
+ "supernova/channel/traits": {
+  "lines": 98,
+  "imports": [
+   "gleam/option"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "channel",
+  "internal": []
+ },
+ "supernova/channel/voice": {
+  "lines": 117,
+  "imports": [
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/channel/port",
+   "supernova/channel/voice_text"
+  ],
+  "externals": 5,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/port",
+   "supernova/channel/voice_text"
+  ]
+ },
+ "supernova/channel/voice_text": {
+  "lines": 112,
+  "imports": [
+   "gleam/list",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "channel",
+  "internal": []
+ },
+ "supernova/channel/webhook_server": {
+  "lines": 214,
+  "imports": [
+   "gleam/bytes_tree",
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/list",
+   "mist",
+   "supernova/channel/port"
+  ],
+  "externals": 6,
+  "pub_fns": 9,
+  "signals": [
+   "erlang",
+   "http",
+   "http_server",
+   "process"
+  ],
+  "area": "channel",
+  "internal": [
+   "supernova/channel/port"
+  ]
+ },
+ "supernova/check_config_main": {
+  "lines": 38,
+  "imports": [
+   "gleam/io",
+   "supernova/config",
+   "supernova/config_check"
+  ],
+  "externals": 2,
+  "pub_fns": 1,
+  "signals": [
+   "io"
+  ],
+  "area": "check_config_main",
+  "internal": [
+   "supernova/config",
+   "supernova/config_check"
+  ]
+ },
+ "supernova/config": {
+  "lines": 2513,
+  "imports": [
+   "envoy",
+   "gleam/dict",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "yay"
+  ],
+  "externals": 1,
+  "pub_fns": 50,
+  "signals": [
+   "env"
+  ],
+  "area": "config",
+  "internal": []
+ },
+ "supernova/config_check": {
+  "lines": 300,
+  "imports": [
+   "envoy",
+   "gleam/int",
+   "gleam/list",
+   "gleam/string",
+   "supernova/channel/catalog",
+   "supernova/config",
+   "supernova/core/principal"
+  ],
+  "externals": 1,
+  "pub_fns": 5,
+  "signals": [
+   "env"
+  ],
+  "area": "config_check",
+  "internal": [
+   "supernova/channel/catalog",
+   "supernova/config",
+   "supernova/core/principal"
+  ]
+ },
+ "supernova/core/access/actor": {
+  "lines": 549,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/result",
+   "supernova/core/access/codigo",
+   "supernova/core/access/pure",
+   "supernova/core/access/types",
+   "supernova/core/safe_call"
+  ],
+  "externals": 5,
+  "pub_fns": 20,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/access/codigo",
+   "supernova/core/access/pure",
+   "supernova/core/access/types",
+   "supernova/core/safe_call"
+  ]
+ },
+ "supernova/core/access/codigo": {
+  "lines": 187,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/access/pure",
+   "supernova/core/access/types"
+  ],
+  "externals": 6,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/access/pure",
+   "supernova/core/access/types"
+  ]
+ },
+ "supernova/core/access/pure": {
+  "lines": 589,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/core/access/types"
+  ],
+  "externals": 0,
+  "pub_fns": 18,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/access/types"
+  ]
+ },
+ "supernova/core/access/types": {
+  "lines": 131,
+  "imports": [
+   "gleam/dict"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/agent": {
+  "lines": 348,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 10,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/agent_identity": {
+  "lines": 66,
+  "imports": [
+   "gleam/string",
+   "supernova/core/identity/aliases"
+  ],
+  "externals": 2,
+  "pub_fns": 8,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/identity/aliases"
+  ]
+ },
+ "supernova/core/agent_queue/actor": {
+  "lines": 209,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "gleam/string",
+   "supernova/core/agent_queue/pure",
+   "supernova/core/agent_queue/types"
+  ],
+  "externals": 1,
+  "pub_fns": 8,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/agent_queue/pure",
+   "supernova/core/agent_queue/types"
+  ]
+ },
+ "supernova/core/agent_queue/pure": {
+  "lines": 195,
+  "imports": [
+   "gleam/dict",
+   "gleam/list",
+   "gleam/string",
+   "supernova/core/agent_queue/types"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/agent_queue/types"
+  ]
+ },
+ "supernova/core/agent_queue/types": {
+  "lines": 76,
+  "imports": [
+   "gleam/dict"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/alerts/group_actor": {
+  "lines": 89,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/core/alerts/group_pure",
+   "supernova/core/safe_call"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/alerts/group_pure",
+   "supernova/core/safe_call"
+  ]
+ },
+ "supernova/core/alerts/group_pure": {
+  "lines": 106,
+  "imports": [
+   "gleam/dict",
+   "gleam/int",
+   "gleam/list"
+  ],
+  "externals": 0,
+  "pub_fns": 8,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/audit_log/actor": {
+  "lines": 238,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/otp/actor",
+   "supernova/core/audit_log/pure",
+   "supernova/core/audit_log/types",
+   "supernova/core/safe_call",
+   "supernova/infra/safe_io"
+  ],
+  "externals": 1,
+  "pub_fns": 9,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/audit_log/pure",
+   "supernova/core/audit_log/types",
+   "supernova/core/safe_call",
+   "supernova/infra/safe_io"
+  ]
+ },
+ "supernova/core/audit_log/pure": {
+  "lines": 141,
+  "imports": [
+   "gleam/list",
+   "gleam/string",
+   "supernova/core/audit_log/types"
+  ],
+  "externals": 0,
+  "pub_fns": 8,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/audit_log/types"
+  ]
+ },
+ "supernova/core/audit_log/types": {
+  "lines": 191,
+  "imports": [
+   "gleam/int"
+  ],
+  "externals": 1,
+  "pub_fns": 10,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/blackboard": {
+  "lines": 495,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 13,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/budget_policy/actor": {
+  "lines": 385,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/otp/actor",
+   "supernova/core/budget_policy/pure",
+   "supernova/core/budget_policy/types",
+   "supernova/core/safe_call"
+  ],
+  "externals": 2,
+  "pub_fns": 14,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/budget_policy/pure",
+   "supernova/core/budget_policy/types",
+   "supernova/core/safe_call"
+  ]
+ },
+ "supernova/core/budget_policy/pure": {
+  "lines": 634,
+  "imports": [
+   "gleam/dict",
+   "gleam/int",
+   "gleam/option",
+   "supernova/core/budget_policy/types"
+  ],
+  "externals": 0,
+  "pub_fns": 8,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/budget_policy/types"
+  ]
+ },
+ "supernova/core/budget_policy/types": {
+  "lines": 142,
+  "imports": [
+   "gleam/dict",
+   "gleam/option"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/capability_manifest/actor": {
+  "lines": 262,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/otp/actor",
+   "supernova/core/capability_manifest/pure",
+   "supernova/core/capability_manifest/types",
+   "yay"
+  ],
+  "externals": 0,
+  "pub_fns": 10,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/capability_manifest/pure",
+   "supernova/core/capability_manifest/types"
+  ]
+ },
+ "supernova/core/capability_manifest/pure": {
+  "lines": 140,
+  "imports": [
+   "gleam/dict",
+   "gleam/list",
+   "supernova/core/capability_manifest/types"
+  ],
+  "externals": 0,
+  "pub_fns": 9,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/capability_manifest/types"
+  ]
+ },
+ "supernova/core/capability_manifest/types": {
+  "lines": 82,
+  "imports": [
+   "gleam/dict"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/checkpoint/actor": {
+  "lines": 257,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "supernova/core/checkpoint/pure",
+   "supernova/core/checkpoint/types",
+   "supernova/llm/provider"
+  ],
+  "externals": 2,
+  "pub_fns": 8,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/checkpoint/pure",
+   "supernova/core/checkpoint/types",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/checkpoint/pure": {
+  "lines": 157,
+  "imports": [
+   "gleam/dict",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "supernova/core/checkpoint/types",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/checkpoint/types",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/checkpoint/types": {
+  "lines": 78,
+  "imports": [
+   "gleam/dict",
+   "gleam/option",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/closed_group/commands": {
+  "lines": 208,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/string"
+  ],
+  "externals": 1,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/closed_group/global": {
+  "lines": 232,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "supernova/config",
+   "supernova/core/access/actor",
+   "supernova/core/alerts/group_actor",
+   "supernova/core/audit_log/actor",
+   "supernova/core/budget_policy/actor",
+   "supernova/core/closed_group/types",
+   "supernova/core/instance_budget/actor",
+   "supernova/core/rate_limit/actor",
+   "supernova/core/resource_ledger/actor",
+   "supernova/core/syscall/actor"
+  ],
+  "externals": 4,
+  "pub_fns": 22,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/config",
+   "supernova/core/access/actor",
+   "supernova/core/alerts/group_actor",
+   "supernova/core/audit_log/actor",
+   "supernova/core/budget_policy/actor",
+   "supernova/core/closed_group/types",
+   "supernova/core/instance_budget/actor",
+   "supernova/core/rate_limit/actor",
+   "supernova/core/resource_ledger/actor",
+   "supernova/core/syscall/actor"
+  ]
+ },
+ "supernova/core/closed_group/lookup": {
+  "lines": 43,
+  "imports": [
+   "gleam/option",
+   "supernova/core/access/actor",
+   "supernova/core/access/types",
+   "supernova/core/agent_identity",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/pure"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/access/actor",
+   "supernova/core/access/types",
+   "supernova/core/agent_identity",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/pure"
+  ]
+ },
+ "supernova/core/closed_group/pure": {
+  "lines": 709,
+  "imports": [
+   "gleam/float",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/config",
+   "supernova/core/access/pure",
+   "supernova/core/access/types",
+   "supernova/core/audit_log/types",
+   "supernova/core/budget_policy/types",
+   "supernova/core/capability_manifest/types",
+   "supernova/core/closed_group/types",
+   "supernova/core/principal",
+   "supernova/core/resource_ledger/pure",
+   "supernova/core/resource_ledger/types",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 42,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/config",
+   "supernova/core/access/pure",
+   "supernova/core/access/types",
+   "supernova/core/audit_log/types",
+   "supernova/core/budget_policy/types",
+   "supernova/core/capability_manifest/types",
+   "supernova/core/closed_group/types",
+   "supernova/core/principal",
+   "supernova/core/resource_ledger/pure",
+   "supernova/core/resource_ledger/types",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/closed_group/runtime": {
+  "lines": 1455,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/float",
+   "gleam/io",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/channel/catalog",
+   "supernova/channel/pairing",
+   "supernova/config",
+   "supernova/core/access/actor",
+   "supernova/core/access/codigo",
+   "supernova/core/access/pure",
+   "supernova/core/access/types",
+   "supernova/core/agent_identity",
+   "supernova/core/alerts/group_actor",
+   "supernova/core/alerts/group_pure",
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/budget_policy/actor",
+   "supernova/core/budget_policy/types",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/pure",
+   "supernova/core/closed_group/types",
+   "supernova/core/executor",
+   "supernova/core/identity/aliases",
+   "supernova/core/identity/linking",
+   "supernova/core/instance_budget/actor",
+   "supernova/core/instance_budget/pure",
+   "supernova/core/principal",
+   "supernova/core/rate_limit/actor",
+   "supernova/core/rate_limit/pure",
+   "supernova/core/resource_ledger/actor",
+   "supernova/core/syscall/actor",
+   "supernova/llm/pricing",
+   "supernova/llm/provider",
+   "supernova/metrics/record"
+  ],
+  "externals": 1,
+  "pub_fns": 13,
+  "signals": [
+   "erlang",
+   "io",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/channel/catalog",
+   "supernova/channel/pairing",
+   "supernova/config",
+   "supernova/core/access/actor",
+   "supernova/core/access/codigo",
+   "supernova/core/access/pure",
+   "supernova/core/access/types",
+   "supernova/core/agent_identity",
+   "supernova/core/alerts/group_actor",
+   "supernova/core/alerts/group_pure",
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/budget_policy/actor",
+   "supernova/core/budget_policy/types",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/pure",
+   "supernova/core/closed_group/types",
+   "supernova/core/executor",
+   "supernova/core/identity/aliases",
+   "supernova/core/identity/linking",
+   "supernova/core/instance_budget/actor",
+   "supernova/core/instance_budget/pure",
+   "supernova/core/principal",
+   "supernova/core/rate_limit/actor",
+   "supernova/core/rate_limit/pure",
+   "supernova/core/resource_ledger/actor",
+   "supernova/core/syscall/actor",
+   "supernova/llm/pricing",
+   "supernova/llm/provider",
+   "supernova/metrics/record"
+  ]
+ },
+ "supernova/core/closed_group/suggestions": {
+  "lines": 77,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "supernova/agenda/runtime",
+   "supernova/agenda/store",
+   "supernova/core/access/actor",
+   "supernova/core/access/types",
+   "supernova/core/closed_group/commands",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/lookup",
+   "supernova/llm/catalog"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/agenda/runtime",
+   "supernova/agenda/store",
+   "supernova/core/access/actor",
+   "supernova/core/access/types",
+   "supernova/core/closed_group/commands",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/lookup",
+   "supernova/llm/catalog"
+  ]
+ },
+ "supernova/core/closed_group/types": {
+  "lines": 53,
+  "imports": [
+   "supernova/config",
+   "supernova/core/access/actor",
+   "supernova/core/alerts/group_actor",
+   "supernova/core/audit_log/actor",
+   "supernova/core/budget_policy/actor",
+   "supernova/core/instance_budget/actor",
+   "supernova/core/rate_limit/actor",
+   "supernova/core/resource_ledger/actor",
+   "supernova/core/syscall/actor"
+  ],
+  "externals": 0,
+  "pub_fns": 0,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/config",
+   "supernova/core/access/actor",
+   "supernova/core/alerts/group_actor",
+   "supernova/core/audit_log/actor",
+   "supernova/core/budget_policy/actor",
+   "supernova/core/instance_budget/actor",
+   "supernova/core/rate_limit/actor",
+   "supernova/core/resource_ledger/actor",
+   "supernova/core/syscall/actor"
+  ]
+ },
+ "supernova/core/complexity_router": {
+  "lines": 157,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/context_injector": {
+  "lines": 95,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/core/world_model/pure",
+   "supernova/core/world_model/types"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/world_model/pure",
+   "supernova/core/world_model/types"
+  ]
+ },
+ "supernova/core/cron/scheduler": {
+  "lines": 91,
+  "imports": [
+   "gleam/dict",
+   "gleam/list",
+   "gleam/order",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/error_ux": {
+  "lines": 39,
+  "imports": [
+   "supernova/core/executor",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/executor",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/exception_guard": {
+  "lines": 13,
+  "imports": [],
+  "externals": 1,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/executor": {
+  "lines": 1414,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/core/budget_policy/actor",
+   "supernova/core/budget_policy/types",
+   "supernova/core/checkpoint/actor",
+   "supernova/core/checkpoint/types",
+   "supernova/core/complexity_router",
+   "supernova/core/prompt_log",
+   "supernova/core/tool_dispatch",
+   "supernova/core/tool_limits",
+   "supernova/core/tool_runner",
+   "supernova/core/tool_slots",
+   "supernova/core/turn_outcome",
+   "supernova/llm/circuit_breaker/actor",
+   "supernova/llm/circuit_breaker/global",
+   "supernova/llm/client",
+   "supernova/llm/provider",
+   "supernova/llm/retry/types",
+   "supernova/llm/stream",
+   "supernova/llm/tool_images",
+   "supernova/metrics/actor",
+   "supernova/metrics/global",
+   "supernova/metrics/record",
+   "supernova/tracing/global",
+   "supernova/tracing/types"
+  ],
+  "externals": 3,
+  "pub_fns": 16,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/budget_policy/actor",
+   "supernova/core/budget_policy/types",
+   "supernova/core/checkpoint/actor",
+   "supernova/core/checkpoint/types",
+   "supernova/core/complexity_router",
+   "supernova/core/prompt_log",
+   "supernova/core/tool_dispatch",
+   "supernova/core/tool_limits",
+   "supernova/core/tool_runner",
+   "supernova/core/tool_slots",
+   "supernova/core/turn_outcome",
+   "supernova/llm/circuit_breaker/actor",
+   "supernova/llm/circuit_breaker/global",
+   "supernova/llm/client",
+   "supernova/llm/provider",
+   "supernova/llm/retry/types",
+   "supernova/llm/stream",
+   "supernova/llm/tool_images",
+   "supernova/metrics/actor",
+   "supernova/metrics/global",
+   "supernova/metrics/record",
+   "supernova/tracing/global",
+   "supernova/tracing/types"
+  ]
+ },
+ "supernova/core/identity/aliases": {
+  "lines": 178,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 7,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/identity/linking": {
+  "lines": 107,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "gleam/string"
+  ],
+  "externals": 4,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/instance_budget/actor": {
+  "lines": 143,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/core/instance_budget/pure",
+   "supernova/core/safe_call",
+   "supernova/llm/pricing"
+  ],
+  "externals": 1,
+  "pub_fns": 6,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/instance_budget/pure",
+   "supernova/core/safe_call",
+   "supernova/llm/pricing"
+  ]
+ },
+ "supernova/core/instance_budget/pure": {
+  "lines": 56,
+  "imports": [],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/introspection/lesson": {
+  "lines": 231,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 4,
+  "pub_fns": 9,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/introspection/mood": {
+  "lines": 129,
+  "imports": [
+   "gleam/float",
+   "gleam/option",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/introspection/relationship": {
+  "lines": 279,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/float",
+   "gleam/int",
+   "gleam/json",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 5,
+  "pub_fns": 10,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/introspection/self_state": {
+  "lines": 444,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/float",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/introspection/mood"
+  ],
+  "externals": 3,
+  "pub_fns": 15,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/introspection/mood"
+  ]
+ },
+ "supernova/core/kernel_api/actor": {
+  "lines": 484,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string",
+   "supernova/core/audit_log/actor",
+   "supernova/core/kernel_api/pure",
+   "supernova/core/kernel_api/types",
+   "supernova/core/kernel_scheduler/actor",
+   "supernova/core/tool_registry",
+   "supernova/core/world_model/actor",
+   "supernova/core/world_model/types",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 10,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/audit_log/actor",
+   "supernova/core/kernel_api/pure",
+   "supernova/core/kernel_api/types",
+   "supernova/core/kernel_scheduler/actor",
+   "supernova/core/tool_registry",
+   "supernova/core/world_model/actor",
+   "supernova/core/world_model/types",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/kernel_api/pure": {
+  "lines": 134,
+  "imports": [
+   "gleam/list",
+   "gleam/string",
+   "supernova/core/audit_log/types",
+   "supernova/core/kernel_api/types",
+   "supernova/core/kernel_scheduler/types",
+   "supernova/core/world_model/types"
+  ],
+  "externals": 0,
+  "pub_fns": 11,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/audit_log/types",
+   "supernova/core/kernel_api/types",
+   "supernova/core/kernel_scheduler/types",
+   "supernova/core/world_model/types"
+  ]
+ },
+ "supernova/core/kernel_api/types": {
+  "lines": 225,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/string",
+   "supernova/core/audit_log/types",
+   "supernova/core/kernel_scheduler/types",
+   "supernova/core/world_model/types"
+  ],
+  "externals": 1,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/audit_log/types",
+   "supernova/core/kernel_scheduler/types",
+   "supernova/core/world_model/types"
+  ]
+ },
+ "supernova/core/kernel_scheduler/actor": {
+  "lines": 275,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/otp/actor",
+   "supernova/core/kernel_scheduler/pure",
+   "supernova/core/kernel_scheduler/types"
+  ],
+  "externals": 2,
+  "pub_fns": 9,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/kernel_scheduler/pure",
+   "supernova/core/kernel_scheduler/types"
+  ]
+ },
+ "supernova/core/kernel_scheduler/pure": {
+  "lines": 284,
+  "imports": [
+   "gleam/dict",
+   "gleam/int",
+   "gleam/list",
+   "gleam/order",
+   "supernova/core/kernel_scheduler/types"
+  ],
+  "externals": 0,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/kernel_scheduler/types"
+  ]
+ },
+ "supernova/core/kernel_scheduler/types": {
+  "lines": 127,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/kernel_version/actor": {
+  "lines": 141,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/core/kernel_version/pure",
+   "supernova/core/kernel_version/types",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 9,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/kernel_version/pure",
+   "supernova/core/kernel_version/types",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/kernel_version/pure": {
+  "lines": 97,
+  "imports": [
+   "gleam/list",
+   "supernova/core/kernel_version/types"
+  ],
+  "externals": 0,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/kernel_version/types"
+  ]
+ },
+ "supernova/core/kernel_version/types": {
+  "lines": 79,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/media_prompts": {
+  "lines": 163,
+  "imports": [
+   "gleam/string",
+   "supernova/core/preferences"
+  ],
+  "externals": 0,
+  "pub_fns": 9,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/preferences"
+  ]
+ },
+ "supernova/core/memory/actor": {
+  "lines": 331,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/list",
+   "gleam/otp/actor",
+   "gleam/string",
+   "supernova/core/introspection/lesson",
+   "supernova/core/memory/pure",
+   "supernova/core/memory/types"
+  ],
+  "externals": 2,
+  "pub_fns": 10,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/introspection/lesson",
+   "supernova/core/memory/pure",
+   "supernova/core/memory/types"
+  ]
+ },
+ "supernova/core/memory/pure": {
+  "lines": 253,
+  "imports": [
+   "gleam/float",
+   "gleam/list",
+   "gleam/string",
+   "supernova/core/memory/types"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/memory/types"
+  ]
+ },
+ "supernova/core/memory/types": {
+  "lines": 93,
+  "imports": [],
+  "externals": 0,
+  "pub_fns": 0,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/memory_federation/actor": {
+  "lines": 214,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/otp/actor",
+   "supernova/core/memory_federation/pure",
+   "supernova/core/memory_federation/types",
+   "supernova/core/world_model/actor",
+   "supernova/core/world_model/types"
+  ],
+  "externals": 2,
+  "pub_fns": 3,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/memory_federation/pure",
+   "supernova/core/memory_federation/types",
+   "supernova/core/world_model/actor",
+   "supernova/core/world_model/types"
+  ]
+ },
+ "supernova/core/memory_federation/pure": {
+  "lines": 68,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "supernova/core/memory_federation/types"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/memory_federation/types"
+  ]
+ },
+ "supernova/core/memory_federation/types": {
+  "lines": 106,
+  "imports": [],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/persona/loader": {
+  "lines": 165,
+  "imports": [
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/persona/types"
+  ],
+  "externals": 3,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/persona/types"
+  ]
+ },
+ "supernova/core/persona/types": {
+  "lines": 33,
+  "imports": [
+   "gleam/option"
+  ],
+  "externals": 0,
+  "pub_fns": 0,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/planning/actor": {
+  "lines": 97,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string",
+   "supernova/core/planning/pure",
+   "supernova/core/planning/types",
+   "supernova/llm/client",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/planning/pure",
+   "supernova/core/planning/types",
+   "supernova/llm/client",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/planning/pure": {
+  "lines": 89,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "supernova/core/task_graph"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/task_graph"
+  ]
+ },
+ "supernova/core/planning/types": {
+  "lines": 25,
+  "imports": [
+   "supernova/core/task_graph"
+  ],
+  "externals": 0,
+  "pub_fns": 0,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/task_graph"
+  ]
+ },
+ "supernova/core/preferences": {
+  "lines": 102,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/result",
+   "supernova/core/agent_identity"
+  ],
+  "externals": 4,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/agent_identity"
+  ]
+ },
+ "supernova/core/principal": {
+  "lines": 74,
+  "imports": [
+   "gleam/string",
+   "supernova/channel/catalog"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/channel/catalog"
+  ]
+ },
+ "supernova/core/project/actor": {
+  "lines": 268,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/result",
+   "supernova/core/blackboard",
+   "supernova/core/project/pure",
+   "supernova/core/project/types",
+   "supernova/core/sub_agent",
+   "supernova/core/task_graph"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/blackboard",
+   "supernova/core/project/pure",
+   "supernova/core/project/types",
+   "supernova/core/sub_agent",
+   "supernova/core/task_graph"
+  ]
+ },
+ "supernova/core/project/pure": {
+  "lines": 288,
+  "imports": [
+   "gleam/dict",
+   "gleam/int",
+   "gleam/list",
+   "gleam/result",
+   "supernova/core/project/types",
+   "supernova/core/task_graph"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/project/types",
+   "supernova/core/task_graph"
+  ]
+ },
+ "supernova/core/project/types": {
+  "lines": 95,
+  "imports": [
+   "gleam/dict",
+   "supernova/core/task_graph"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/task_graph"
+  ]
+ },
+ "supernova/core/prompt_assembly": {
+  "lines": 142,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/core/context_injector",
+   "supernova/core/persona/types",
+   "supernova/core/world_model/types",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/context_injector",
+   "supernova/core/persona/types",
+   "supernova/core/world_model/types",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/prompt_log": {
+  "lines": 149,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/config",
+   "supernova/core/closed_group/global",
+   "supernova/llm/provider"
+  ],
+  "externals": 4,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/config",
+   "supernova/core/closed_group/global",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/rate_limit/actor": {
+  "lines": 104,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/core/rate_limit/pure",
+   "supernova/core/safe_call"
+  ],
+  "externals": 1,
+  "pub_fns": 5,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/rate_limit/pure",
+   "supernova/core/safe_call"
+  ]
+ },
+ "supernova/core/rate_limit/pure": {
+  "lines": 83,
+  "imports": [
+   "gleam/list"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/resource_ledger/actor": {
+  "lines": 1100,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/resource_ledger/pure",
+   "supernova/core/resource_ledger/types",
+   "supernova/core/safe_call",
+   "supernova/llm/pricing"
+  ],
+  "externals": 10,
+  "pub_fns": 30,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/resource_ledger/pure",
+   "supernova/core/resource_ledger/types",
+   "supernova/core/safe_call",
+   "supernova/llm/pricing"
+  ]
+ },
+ "supernova/core/resource_ledger/pure": {
+  "lines": 479,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/order",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/resource_ledger/types",
+   "supernova/llm/pricing"
+  ],
+  "externals": 0,
+  "pub_fns": 20,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/resource_ledger/types",
+   "supernova/llm/pricing"
+  ]
+ },
+ "supernova/core/resource_ledger/types": {
+  "lines": 95,
+  "imports": [
+   "gleam/dict"
+  ],
+  "externals": 0,
+  "pub_fns": 0,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/safe_call": {
+  "lines": 45,
+  "imports": [
+   "gleam/erlang/process"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/security_audit": {
+  "lines": 50,
+  "imports": [],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/session/context": {
+  "lines": 77,
+  "imports": [
+   "gleam/dict",
+   "gleam/option"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/session/history_store": {
+  "lines": 170,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/agent_identity"
+  ],
+  "externals": 4,
+  "pub_fns": 11,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/agent_identity"
+  ]
+ },
+ "supernova/core/session/logger": {
+  "lines": 51,
+  "imports": [],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/session/search_index": {
+  "lines": 190,
+  "imports": [
+   "gleam/bit_array",
+   "gleam/int",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/session/history_store"
+  ],
+  "externals": 7,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/session/history_store"
+  ]
+ },
+ "supernova/core/session/server": {
+  "lines": 463,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/result",
+   "supernova/core/session/history_store",
+   "supernova/infra/safe_io",
+   "supernova/llm/provider"
+  ],
+  "externals": 1,
+  "pub_fns": 17,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/session/history_store",
+   "supernova/infra/safe_io",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/session/supervisor": {
+  "lines": 323,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "gleam/order",
+   "gleam/otp/actor",
+   "gleam/string",
+   "supernova/core/session/history_store",
+   "supernova/core/session/server",
+   "supernova/infra/safe_io"
+  ],
+  "externals": 0,
+  "pub_fns": 7,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/session/history_store",
+   "supernova/core/session/server",
+   "supernova/infra/safe_io"
+  ]
+ },
+ "supernova/core/sub_agent": {
+  "lines": 524,
+  "imports": [
+   "gleam/dynamic",
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string",
+   "supernova/metrics/actor",
+   "supernova/metrics/global"
+  ],
+  "externals": 1,
+  "pub_fns": 9,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/metrics/actor",
+   "supernova/metrics/global"
+  ]
+ },
+ "supernova/core/syscall/actor": {
+  "lines": 1176,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string",
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/budget_policy/actor",
+   "supernova/core/budget_policy/types",
+   "supernova/core/capability_manifest/pure",
+   "supernova/core/capability_manifest/types",
+   "supernova/core/safe_call",
+   "supernova/core/syscall/pure",
+   "supernova/core/syscall/types",
+   "supernova/core/tool_runner",
+   "supernova/core/workspace_policy/actor",
+   "supernova/core/workspace_policy/types",
+   "supernova/tools/agenda",
+   "supernova/tools/agenda_google",
+   "supernova/tools/buscar_conversa",
+   "supernova/tools/computador",
+   "supernova/tools/file_system",
+   "supernova/tools/lembrar",
+   "supernova/tools/permissoes",
+   "supernova/tools/proativa"
+  ],
+  "externals": 2,
+  "pub_fns": 16,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/budget_policy/actor",
+   "supernova/core/budget_policy/types",
+   "supernova/core/capability_manifest/pure",
+   "supernova/core/capability_manifest/types",
+   "supernova/core/safe_call",
+   "supernova/core/syscall/pure",
+   "supernova/core/syscall/types",
+   "supernova/core/tool_runner",
+   "supernova/core/workspace_policy/actor",
+   "supernova/core/workspace_policy/types",
+   "supernova/tools/agenda",
+   "supernova/tools/agenda_google",
+   "supernova/tools/buscar_conversa",
+   "supernova/tools/computador",
+   "supernova/tools/file_system",
+   "supernova/tools/lembrar",
+   "supernova/tools/permissoes",
+   "supernova/tools/proativa"
+  ]
+ },
+ "supernova/core/syscall/pure": {
+  "lines": 135,
+  "imports": [
+   "gleam/dict",
+   "gleam/set",
+   "supernova/core/syscall/types"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/syscall/types"
+  ]
+ },
+ "supernova/core/syscall/types": {
+  "lines": 139,
+  "imports": [
+   "gleam/dict",
+   "gleam/set"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/task_graph": {
+  "lines": 264,
+  "imports": [
+   "gleam/dict",
+   "gleam/list",
+   "gleam/set"
+  ],
+  "externals": 0,
+  "pub_fns": 9,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/tool_dispatch": {
+  "lines": 236,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/llm/provider",
+   "supernova/self/tasks",
+   "supernova/sondas/ferramenta",
+   "supernova/stress/fake_tools",
+   "supernova/tools/agenda",
+   "supernova/tools/agenda_google",
+   "supernova/tools/buscar_conversa",
+   "supernova/tools/canvas",
+   "supernova/tools/computador",
+   "supernova/tools/file_system",
+   "supernova/tools/git_inspect",
+   "supernova/tools/github",
+   "supernova/tools/lembrar",
+   "supernova/tools/permissoes",
+   "supernova/tools/proativa",
+   "supernova/tools/safe_shell",
+   "supernova/tools/tarefa",
+   "supernova/tools/web"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/self/tasks",
+   "supernova/sondas/ferramenta",
+   "supernova/stress/fake_tools",
+   "supernova/tools/agenda",
+   "supernova/tools/agenda_google",
+   "supernova/tools/buscar_conversa",
+   "supernova/tools/canvas",
+   "supernova/tools/computador",
+   "supernova/tools/file_system",
+   "supernova/tools/git_inspect",
+   "supernova/tools/github",
+   "supernova/tools/lembrar",
+   "supernova/tools/permissoes",
+   "supernova/tools/proativa",
+   "supernova/tools/safe_shell",
+   "supernova/tools/tarefa",
+   "supernova/tools/web"
+  ]
+ },
+ "supernova/core/tool_limits": {
+  "lines": 76,
+  "imports": [
+   "gleam/dict",
+   "gleam/int",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 2,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/tool_registry": {
+  "lines": 391,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "gleam/order",
+   "gleam/otp/actor",
+   "gleam/string",
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/capability_manifest/pure",
+   "supernova/core/capability_manifest/types",
+   "supernova/llm/provider"
+  ],
+  "externals": 1,
+  "pub_fns": 10,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/capability_manifest/pure",
+   "supernova/core/capability_manifest/types",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/tool_runner": {
+  "lines": 260,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/option",
+   "gleam/string",
+   "supernova/core/exception_guard",
+   "supernova/core/tool_slots",
+   "supernova/metrics/record"
+  ],
+  "externals": 1,
+  "pub_fns": 5,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/exception_guard",
+   "supernova/core/tool_slots",
+   "supernova/metrics/record"
+  ]
+ },
+ "supernova/core/tool_slots": {
+  "lines": 94,
+  "imports": [],
+  "externals": 3,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/turn_outcome": {
+  "lines": 41,
+  "imports": [
+   "gleam/option",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/core/url_guard": {
+  "lines": 146,
+  "imports": [
+   "gleam/list",
+   "gleam/string"
+  ],
+  "externals": 3,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/ux": {
+  "lines": 77,
+  "imports": [
+   "gleam/string",
+   "supernova/channel/catalog"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/channel/catalog"
+  ]
+ },
+ "supernova/core/workspace_guard": {
+  "lines": 40,
+  "imports": [
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/workspace_policy/actor": {
+  "lines": 282,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/workspace_policy/pure",
+   "supernova/core/workspace_policy/types"
+  ],
+  "externals": 1,
+  "pub_fns": 10,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/workspace_policy/pure",
+   "supernova/core/workspace_policy/types"
+  ]
+ },
+ "supernova/core/workspace_policy/pure": {
+  "lines": 372,
+  "imports": [
+   "gleam/dict",
+   "gleam/list",
+   "gleam/string",
+   "supernova/core/agent_identity",
+   "supernova/core/workspace_policy/types"
+  ],
+  "externals": 0,
+  "pub_fns": 8,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/agent_identity",
+   "supernova/core/workspace_policy/types"
+  ]
+ },
+ "supernova/core/workspace_policy/types": {
+  "lines": 106,
+  "imports": [
+   "gleam/dict"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core/world_model/actor": {
+  "lines": 362,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "supernova/core/workspace_policy/actor",
+   "supernova/core/workspace_policy/types",
+   "supernova/core/world_model/pure",
+   "supernova/core/world_model/types"
+  ],
+  "externals": 2,
+  "pub_fns": 8,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "core",
+  "internal": [
+   "supernova/core/workspace_policy/actor",
+   "supernova/core/workspace_policy/types",
+   "supernova/core/world_model/pure",
+   "supernova/core/world_model/types"
+  ]
+ },
+ "supernova/core/world_model/pure": {
+  "lines": 138,
+  "imports": [
+   "gleam/dict",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/core/world_model/types"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/world_model/types"
+  ]
+ },
+ "supernova/core/world_model/types": {
+  "lines": 116,
+  "imports": [
+   "gleam/dict",
+   "gleam/option"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "core",
+  "internal": []
+ },
+ "supernova/core": {
+  "lines": 27,
+  "imports": [
+   "supernova/core/kernel_version/pure",
+   "supernova/core/kernel_version/types"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "core",
+  "internal": [
+   "supernova/core/kernel_version/pure",
+   "supernova/core/kernel_version/types"
+  ]
+ },
+ "supernova/harness/calibration": {
+  "lines": 117,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/harness/judge",
+   "supernova/harness/scenario",
+   "supernova/harness/transcript"
+  ],
+  "externals": 2,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "harness",
+  "internal": [
+   "supernova/harness/judge",
+   "supernova/harness/scenario",
+   "supernova/harness/transcript"
+  ]
+ },
+ "supernova/harness/checks": {
+  "lines": 497,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/prompt_log",
+   "supernova/harness/transcript",
+   "supernova/self/core",
+   "supernova/self/memory",
+   "supernova/sim/check"
+  ],
+  "externals": 3,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "harness",
+  "internal": [
+   "supernova/core/prompt_log",
+   "supernova/harness/transcript",
+   "supernova/self/core",
+   "supernova/self/memory",
+   "supernova/sim/check"
+  ]
+ },
+ "supernova/harness/cli_model": {
+  "lines": 368,
+  "imports": [
+   "gleam/dynamic",
+   "gleam/dynamic/decode",
+   "gleam/float",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 5,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "harness",
+  "internal": []
+ },
+ "supernova/harness/clock": {
+  "lines": 57,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "gleam/result"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "harness",
+  "internal": []
+ },
+ "supernova/harness/config": {
+  "lines": 125,
+  "imports": [
+   "gleam/float",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/harness/cli_model",
+   "yay"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "harness",
+  "internal": [
+   "supernova/harness/cli_model"
+  ]
+ },
+ "supernova/harness/cost": {
+  "lines": 78,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/string"
+  ],
+  "externals": 2,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "harness",
+  "internal": []
+ },
+ "supernova/harness/engine": {
+  "lines": 864,
+  "imports": [
+   "envoy",
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/io",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova",
+   "supernova/channel/session",
+   "supernova/config",
+   "supernova/core/prompt_log",
+   "supernova/core/session/history_store",
+   "supernova/core/session/supervisor",
+   "supernova/harness/clock",
+   "supernova/harness/scenario",
+   "supernova/harness/sim_client",
+   "supernova/harness/transcript",
+   "supernova/llm/provider",
+   "supernova/self/reflection",
+   "supernova/self/tasks",
+   "supernova/self/template"
+  ],
+  "externals": 8,
+  "pub_fns": 5,
+  "signals": [
+   "env",
+   "io"
+  ],
+  "area": "harness",
+  "internal": [
+   "supernova",
+   "supernova/channel/session",
+   "supernova/config",
+   "supernova/core/prompt_log",
+   "supernova/core/session/history_store",
+   "supernova/core/session/supervisor",
+   "supernova/harness/clock",
+   "supernova/harness/scenario",
+   "supernova/harness/sim_client",
+   "supernova/harness/transcript",
+   "supernova/llm/provider",
+   "supernova/self/reflection",
+   "supernova/self/tasks",
+   "supernova/self/template"
+  ]
+ },
+ "supernova/harness/judge": {
+  "lines": 402,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string",
+   "supernova/harness/checks",
+   "supernova/harness/scenario",
+   "supernova/self/template"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "harness",
+  "internal": [
+   "supernova/harness/checks",
+   "supernova/harness/scenario",
+   "supernova/self/template"
+  ]
+ },
+ "supernova/harness/report": {
+  "lines": 239,
+  "imports": [
+   "gleam/float",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/string",
+   "supernova/harness/cost",
+   "supernova/harness/judge"
+  ],
+  "externals": 1,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "harness",
+  "internal": [
+   "supernova/harness/cost",
+   "supernova/harness/judge"
+  ]
+ },
+ "supernova/harness/run": {
+  "lines": 680,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/float",
+   "gleam/int",
+   "gleam/io",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/config",
+   "supernova/harness/calibration",
+   "supernova/harness/checks",
+   "supernova/harness/cli_model",
+   "supernova/harness/config",
+   "supernova/harness/cost",
+   "supernova/harness/engine",
+   "supernova/harness/judge",
+   "supernova/harness/report",
+   "supernova/harness/scenario",
+   "supernova/harness/transcript",
+   "supernova/llm/client",
+   "supernova/llm/provider",
+   "supernova/self/core",
+   "supernova/self/memory"
+  ],
+  "externals": 10,
+  "pub_fns": 5,
+  "signals": [
+   "erlang",
+   "io",
+   "process"
+  ],
+  "area": "harness",
+  "internal": [
+   "supernova/config",
+   "supernova/harness/calibration",
+   "supernova/harness/checks",
+   "supernova/harness/cli_model",
+   "supernova/harness/config",
+   "supernova/harness/cost",
+   "supernova/harness/engine",
+   "supernova/harness/judge",
+   "supernova/harness/report",
+   "supernova/harness/scenario",
+   "supernova/harness/transcript",
+   "supernova/llm/client",
+   "supernova/llm/provider",
+   "supernova/self/core",
+   "supernova/self/memory"
+  ]
+ },
+ "supernova/harness/scenario": {
+  "lines": 573,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 2,
+  "pub_fns": 10,
+  "signals": [],
+  "area": "harness",
+  "internal": []
+ },
+ "supernova/harness/sim_client": {
+  "lines": 215,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/string"
+  ],
+  "externals": 3,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "harness",
+  "internal": []
+ },
+ "supernova/harness/transcript": {
+  "lines": 170,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "harness",
+  "internal": []
+ },
+ "supernova/health/server": {
+  "lines": 142,
+  "imports": [
+   "gleam/bytes_tree",
+   "gleam/http/request",
+   "gleam/http/response",
+   "gleam/int",
+   "gleam/io",
+   "gleam/list",
+   "mist",
+   "supernova/health/types",
+   "supernova/metrics/actor"
+  ],
+  "externals": 1,
+  "pub_fns": 7,
+  "signals": [
+   "http",
+   "http_server",
+   "io"
+  ],
+  "area": "health",
+  "internal": [
+   "supernova/health/types",
+   "supernova/metrics/actor"
+  ]
+ },
+ "supernova/health/types": {
+  "lines": 56,
+  "imports": [
+   "gleam/json",
+   "gleam/option"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "health",
+  "internal": []
+ },
+ "supernova/infra/pubsub": {
+  "lines": 152,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/otp/actor"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "infra",
+  "internal": []
+ },
+ "supernova/infra/safe_io": {
+  "lines": 7,
+  "imports": [],
+  "externals": 1,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "infra",
+  "internal": []
+ },
+ "supernova/instalacao/arquivos": {
+  "lines": 259,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/instalacao/perguntas"
+  ],
+  "externals": 1,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "instalacao",
+  "internal": [
+   "supernova/instalacao/perguntas"
+  ]
+ },
+ "supernova/instalacao/conferencia": {
+  "lines": 207,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 7,
+  "signals": [
+   "http"
+  ],
+  "area": "instalacao",
+  "internal": []
+ },
+ "supernova/instalacao/nao_interativo": {
+  "lines": 192,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/instalacao/conferencia",
+   "supernova/instalacao/perguntas"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "instalacao",
+  "internal": [
+   "supernova/instalacao/conferencia",
+   "supernova/instalacao/perguntas"
+  ]
+ },
+ "supernova/instalacao/perguntas": {
+  "lines": 705,
+  "imports": [
+   "gleam/bit_array",
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/instalacao/conferencia"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "instalacao",
+  "internal": [
+   "supernova/instalacao/conferencia"
+  ]
+ },
+ "supernova/instalacao_main": {
+  "lines": 207,
+  "imports": [
+   "envoy",
+   "gleam/dict",
+   "gleam/int",
+   "gleam/io",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string",
+   "supernova/instalacao/arquivos",
+   "supernova/instalacao/conferencia",
+   "supernova/instalacao/nao_interativo",
+   "supernova/instalacao/perguntas"
+  ],
+  "externals": 4,
+  "pub_fns": 4,
+  "signals": [
+   "env",
+   "io"
+  ],
+  "area": "instalacao_main",
+  "internal": [
+   "supernova/instalacao/arquivos",
+   "supernova/instalacao/conferencia",
+   "supernova/instalacao/nao_interativo",
+   "supernova/instalacao/perguntas"
+  ]
+ },
+ "supernova/llm/catalog": {
+  "lines": 203,
+  "imports": [
+   "gleam/dict",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/config",
+   "supernova/llm/provider"
+  ],
+  "externals": 3,
+  "pub_fns": 12,
+  "signals": [],
+  "area": "llm",
+  "internal": [
+   "supernova/config",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/llm/circuit_breaker/actor": {
+  "lines": 184,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "gleam/result",
+   "supernova/llm/circuit_breaker"
+  ],
+  "externals": 1,
+  "pub_fns": 8,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/circuit_breaker"
+  ]
+ },
+ "supernova/llm/circuit_breaker/global": {
+  "lines": 77,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/option",
+   "supernova/llm/circuit_breaker/actor"
+  ],
+  "externals": 3,
+  "pub_fns": 6,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/circuit_breaker/actor"
+  ]
+ },
+ "supernova/llm/circuit_breaker": {
+  "lines": 185,
+  "imports": [],
+  "externals": 1,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "llm",
+  "internal": []
+ },
+ "supernova/llm/client": {
+  "lines": 1101,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/llm/provider",
+   "supernova/llm/providers/anthropic",
+   "supernova/llm/providers/gemini",
+   "supernova/llm/providers/minimax",
+   "supernova/llm/providers/ollama",
+   "supernova/llm/providers/openai",
+   "supernova/llm/providers/openai_compatible",
+   "supernova/llm/providers/opencode_go",
+   "supernova/llm/providers/opencode_zen",
+   "supernova/llm/providers/openrouter",
+   "supernova/llm/providers/subq",
+   "supernova/llm/providers/zhipu"
+  ],
+  "externals": 2,
+  "pub_fns": 1,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/anthropic",
+   "supernova/llm/providers/gemini",
+   "supernova/llm/providers/minimax",
+   "supernova/llm/providers/ollama",
+   "supernova/llm/providers/openai",
+   "supernova/llm/providers/openai_compatible",
+   "supernova/llm/providers/opencode_go",
+   "supernova/llm/providers/opencode_zen",
+   "supernova/llm/providers/openrouter",
+   "supernova/llm/providers/subq",
+   "supernova/llm/providers/zhipu"
+  ]
+ },
+ "supernova/llm/failover": {
+  "lines": 207,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/otp/actor",
+   "supernova/llm/failover_cooldown/actor",
+   "supernova/llm/failover_cooldown/types",
+   "supernova/llm/provider",
+   "supernova/llm/providers/anthropic",
+   "supernova/llm/providers/ollama",
+   "supernova/llm/providers/openai"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/failover_cooldown/actor",
+   "supernova/llm/failover_cooldown/types",
+   "supernova/llm/provider",
+   "supernova/llm/providers/anthropic",
+   "supernova/llm/providers/ollama",
+   "supernova/llm/providers/openai"
+  ]
+ },
+ "supernova/llm/failover_cooldown/actor": {
+  "lines": 89,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/otp/actor",
+   "supernova/llm/failover_cooldown/pure",
+   "supernova/llm/failover_cooldown/types"
+  ],
+  "externals": 1,
+  "pub_fns": 2,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/failover_cooldown/pure",
+   "supernova/llm/failover_cooldown/types"
+  ]
+ },
+ "supernova/llm/failover_cooldown/global": {
+  "lines": 80,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/option",
+   "gleam/otp/actor",
+   "supernova/llm/failover_cooldown/actor",
+   "supernova/llm/failover_cooldown/types"
+  ],
+  "externals": 3,
+  "pub_fns": 5,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/failover_cooldown/actor",
+   "supernova/llm/failover_cooldown/types"
+  ]
+ },
+ "supernova/llm/failover_cooldown/pure": {
+  "lines": 87,
+  "imports": [
+   "gleam/float",
+   "gleam/int",
+   "gleam/list",
+   "gleam/result",
+   "supernova/llm/failover_cooldown/types"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/failover_cooldown/types"
+  ]
+ },
+ "supernova/llm/failover_cooldown/types": {
+  "lines": 37,
+  "imports": [],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "llm",
+  "internal": []
+ },
+ "supernova/llm/gemini_media": {
+  "lines": 446,
+  "imports": [
+   "gleam/bit_array",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 3,
+  "pub_fns": 5,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "llm",
+  "internal": []
+ },
+ "supernova/llm/pricing": {
+  "lines": 128,
+  "imports": [
+   "gleam/dict",
+   "gleam/int",
+   "gleam/option",
+   "gleam/result",
+   "gleam/time/calendar",
+   "gleam/time/duration",
+   "gleam/time/timestamp"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "llm",
+  "internal": []
+ },
+ "supernova/llm/provider": {
+  "lines": 395,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic",
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 15,
+  "signals": [],
+  "area": "llm",
+  "internal": []
+ },
+ "supernova/llm/providers/anthropic": {
+  "lines": 252,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [
+   "http"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/llm/providers/anthropic_compatible": {
+  "lines": 91,
+  "imports": [
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/list",
+   "gleam/option",
+   "supernova/llm/provider",
+   "supernova/llm/providers/anthropic"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [
+   "http"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/anthropic"
+  ]
+ },
+ "supernova/llm/providers/gemini": {
+  "lines": 482,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic",
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/llm/provider"
+  ],
+  "externals": 2,
+  "pub_fns": 5,
+  "signals": [
+   "http"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/llm/providers/kimi": {
+  "lines": 40,
+  "imports": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible"
+  ]
+ },
+ "supernova/llm/providers/minimax": {
+  "lines": 171,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/io",
+   "gleam/json",
+   "gleam/option",
+   "gleam/string",
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [
+   "http",
+   "io"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai"
+  ]
+ },
+ "supernova/llm/providers/ollama": {
+  "lines": 41,
+  "imports": [
+   "gleam/option",
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible"
+  ]
+ },
+ "supernova/llm/providers/openai": {
+  "lines": 416,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [
+   "http"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/llm/providers/openai_compatible": {
+  "lines": 198,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/int",
+   "gleam/io",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "gleam/uri",
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [
+   "http",
+   "io"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai"
+  ]
+ },
+ "supernova/llm/providers/opencode_go": {
+  "lines": 75,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible"
+  ],
+  "externals": 1,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible"
+  ]
+ },
+ "supernova/llm/providers/opencode_zen": {
+  "lines": 120,
+  "imports": [
+   "gleam/string",
+   "supernova/llm/provider",
+   "supernova/llm/providers/anthropic_compatible",
+   "supernova/llm/providers/openai_compatible"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/anthropic_compatible",
+   "supernova/llm/providers/openai_compatible"
+  ]
+ },
+ "supernova/llm/providers/openrouter": {
+  "lines": 70,
+  "imports": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible"
+  ]
+ },
+ "supernova/llm/providers/subq": {
+  "lines": 49,
+  "imports": [
+   "gleam/option",
+   "gleam/string",
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai_compatible"
+  ]
+ },
+ "supernova/llm/providers/zhipu": {
+  "lines": 187,
+  "imports": [
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/json",
+   "gleam/option",
+   "gleam/string",
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai"
+  ],
+  "externals": 1,
+  "pub_fns": 2,
+  "signals": [
+   "http"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai"
+  ]
+ },
+ "supernova/llm/providers_info": {
+  "lines": 155,
+  "imports": [
+   "gleam/list",
+   "gleam/option"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "llm",
+  "internal": []
+ },
+ "supernova/llm/retry/types": {
+  "lines": 178,
+  "imports": [
+   "gleam/float",
+   "gleam/int",
+   "gleam/io",
+   "gleam/string",
+   "supernova/llm/provider"
+  ],
+  "externals": 3,
+  "pub_fns": 4,
+  "signals": [
+   "io"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/llm/stream": {
+  "lines": 554,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/llm/client",
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai"
+  ],
+  "externals": 0,
+  "pub_fns": 8,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/client",
+   "supernova/llm/provider",
+   "supernova/llm/providers/openai"
+  ]
+ },
+ "supernova/llm/tool_images": {
+  "lines": 84,
+  "imports": [
+   "gleam/list",
+   "gleam/string",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "llm",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/memory/boot": {
+  "lines": 78,
+  "imports": [
+   "gleam/option",
+   "supernova/config",
+   "supernova/core/closed_group/global",
+   "supernova/memory/decision",
+   "supernova/memory/ledger",
+   "supernova/memory/runtime"
+  ],
+  "externals": 1,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "memory",
+  "internal": [
+   "supernova/config",
+   "supernova/core/closed_group/global",
+   "supernova/memory/decision",
+   "supernova/memory/ledger",
+   "supernova/memory/runtime"
+  ]
+ },
+ "supernova/memory/correction": {
+  "lines": 113,
+  "imports": [
+   "gleam/dict",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/memory/decision",
+   "supernova/memory/runtime"
+  ],
+  "externals": 3,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "memory",
+  "internal": [
+   "supernova/memory/decision",
+   "supernova/memory/runtime"
+  ]
+ },
+ "supernova/memory/decision": {
+  "lines": 547,
+  "imports": [
+   "gleam/bit_array",
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 14,
+  "signals": [
+   "erlang",
+   "http",
+   "process"
+  ],
+  "area": "memory",
+  "internal": []
+ },
+ "supernova/memory/gate": {
+  "lines": 253,
+  "imports": [
+   "gleam/dict",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/llm/provider",
+   "supernova/memory/correction",
+   "supernova/memory/decision",
+   "supernova/memory/recall",
+   "supernova/memory/runtime"
+  ],
+  "externals": 1,
+  "pub_fns": 5,
+  "signals": [],
+  "area": "memory",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/memory/correction",
+   "supernova/memory/decision",
+   "supernova/memory/recall",
+   "supernova/memory/runtime"
+  ]
+ },
+ "supernova/memory/ledger": {
+  "lines": 95,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "supernova/core/resource_ledger/actor",
+   "supernova/memory/decision"
+  ],
+  "externals": 1,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "memory",
+  "internal": [
+   "supernova/core/resource_ledger/actor",
+   "supernova/memory/decision"
+  ]
+ },
+ "supernova/memory/metrics": {
+  "lines": 136,
+  "imports": [
+   "gleam/list",
+   "gleam/option",
+   "supernova/memory/correction",
+   "supernova/memory/decision",
+   "supernova/memory/gate",
+   "supernova/memory/recall",
+   "supernova/metrics/record"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "memory",
+  "internal": [
+   "supernova/memory/correction",
+   "supernova/memory/decision",
+   "supernova/memory/gate",
+   "supernova/memory/recall",
+   "supernova/metrics/record"
+  ]
+ },
+ "supernova/memory/recall": {
+  "lines": 692,
+  "imports": [
+   "gleam/bit_array",
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/erlang/atom",
+   "gleam/erlang/process",
+   "gleam/float",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/order",
+   "gleam/result",
+   "gleam/set",
+   "gleam/string",
+   "supernova/agenda/schedule",
+   "supernova/core/session/history_store",
+   "supernova/memory/decision",
+   "supernova/memory/runtime",
+   "supernova/tools/buscar_conversa"
+  ],
+  "externals": 4,
+  "pub_fns": 11,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "memory",
+  "internal": [
+   "supernova/agenda/schedule",
+   "supernova/core/session/history_store",
+   "supernova/memory/decision",
+   "supernova/memory/runtime",
+   "supernova/tools/buscar_conversa"
+  ]
+ },
+ "supernova/memory/runtime": {
+  "lines": 108,
+  "imports": [
+   "gleam/option",
+   "supernova/memory/decision"
+  ],
+  "externals": 4,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "memory",
+  "internal": [
+   "supernova/memory/decision"
+  ]
+ },
+ "supernova/metrics/actor": {
+  "lines": 336,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/list",
+   "gleam/otp/actor",
+   "supernova/metrics/types"
+  ],
+  "externals": 0,
+  "pub_fns": 10,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "metrics",
+  "internal": [
+   "supernova/metrics/types"
+  ]
+ },
+ "supernova/metrics/global": {
+  "lines": 43,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/option",
+   "supernova/metrics/actor"
+  ],
+  "externals": 4,
+  "pub_fns": 4,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "metrics",
+  "internal": [
+   "supernova/metrics/actor"
+  ]
+ },
+ "supernova/metrics/record": {
+  "lines": 66,
+  "imports": [
+   "gleam/int",
+   "gleam/option",
+   "supernova/metrics/actor",
+   "supernova/metrics/global"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "metrics",
+  "internal": [
+   "supernova/metrics/actor",
+   "supernova/metrics/global"
+  ]
+ },
+ "supernova/metrics/types": {
+  "lines": 185,
+  "imports": [
+   "gleam/float",
+   "gleam/int",
+   "gleam/list",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "metrics",
+  "internal": []
+ },
+ "supernova/plugins": {
+  "lines": 1125,
+  "imports": [
+   "exception",
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/float",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string",
+   "yay"
+  ],
+  "externals": 0,
+  "pub_fns": 47,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "plugins",
+  "internal": []
+ },
+ "supernova/primeiro_admin_main": {
+  "lines": 47,
+  "imports": [
+   "gleam/io",
+   "supernova/config",
+   "supernova/core/access/codigo",
+   "supernova/core/closed_group/pure"
+  ],
+  "externals": 2,
+  "pub_fns": 1,
+  "signals": [
+   "io"
+  ],
+  "area": "primeiro_admin_main",
+  "internal": [
+   "supernova/config",
+   "supernova/core/access/codigo",
+   "supernova/core/closed_group/pure"
+  ]
+ },
+ "supernova/proativa/decisor": {
+  "lines": 151,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/agenda/schedule",
+   "supernova/agenda/store",
+   "supernova/llm/client",
+   "supernova/llm/provider",
+   "supernova/proativa/estado",
+   "supernova/self/core",
+   "supernova/self/journal"
+  ],
+  "externals": 1,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "proativa",
+  "internal": [
+   "supernova/agenda/schedule",
+   "supernova/agenda/store",
+   "supernova/llm/client",
+   "supernova/llm/provider",
+   "supernova/proativa/estado",
+   "supernova/self/core",
+   "supernova/self/journal"
+  ]
+ },
+ "supernova/proativa/estado": {
+  "lines": 494,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/agent_identity"
+  ],
+  "externals": 5,
+  "pub_fns": 26,
+  "signals": [],
+  "area": "proativa",
+  "internal": [
+   "supernova/core/agent_identity"
+  ]
+ },
+ "supernova/proativa/relogio": {
+  "lines": 239,
+  "imports": [
+   "exception",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/float",
+   "gleam/int",
+   "gleam/io",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/channel/catalog",
+   "supernova/channel/port",
+   "supernova/core/agent_identity",
+   "supernova/metrics/record",
+   "supernova/proativa/decisor",
+   "supernova/proativa/estado",
+   "supernova/self/core",
+   "supernova/self/epoch"
+  ],
+  "externals": 2,
+  "pub_fns": 8,
+  "signals": [
+   "erlang",
+   "io",
+   "process"
+  ],
+  "area": "proativa",
+  "internal": [
+   "supernova/channel/catalog",
+   "supernova/channel/port",
+   "supernova/core/agent_identity",
+   "supernova/metrics/record",
+   "supernova/proativa/decisor",
+   "supernova/proativa/estado",
+   "supernova/self/core",
+   "supernova/self/epoch"
+  ]
+ },
+ "supernova/self/agenda_google": {
+  "lines": 201,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/agent_identity"
+  ],
+  "externals": 8,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "self",
+  "internal": [
+   "supernova/core/agent_identity"
+  ]
+ },
+ "supernova/self/aprovacoes": {
+  "lines": 785,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/agent_identity",
+   "supernova/metrics/record"
+  ],
+  "externals": 6,
+  "pub_fns": 14,
+  "signals": [],
+  "area": "self",
+  "internal": [
+   "supernova/core/agent_identity",
+   "supernova/metrics/record"
+  ]
+ },
+ "supernova/self/audit": {
+  "lines": 43,
+  "imports": [
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/closed_group/global"
+  ],
+  "externals": 0,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "self",
+  "internal": [
+   "supernova/core/audit_log/actor",
+   "supernova/core/audit_log/types",
+   "supernova/core/closed_group/global"
+  ]
+ },
+ "supernova/self/birth": {
+  "lines": 584,
+  "imports": [
+   "envoy",
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/agent_identity",
+   "supernova/self/constellation",
+   "supernova/self/core",
+   "supernova/self/reflection",
+   "supernova/self/sampler",
+   "supernova/self/template"
+  ],
+  "externals": 5,
+  "pub_fns": 13,
+  "signals": [
+   "env"
+  ],
+  "area": "self",
+  "internal": [
+   "supernova/core/agent_identity",
+   "supernova/self/constellation",
+   "supernova/self/core",
+   "supernova/self/reflection",
+   "supernova/self/sampler",
+   "supernova/self/template"
+  ]
+ },
+ "supernova/self/cofre": {
+  "lines": 149,
+  "imports": [
+   "envoy",
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/agent_identity"
+  ],
+  "externals": 7,
+  "pub_fns": 6,
+  "signals": [
+   "env"
+  ],
+  "area": "self",
+  "internal": [
+   "supernova/core/agent_identity"
+  ]
+ },
+ "supernova/self/constellation": {
+  "lines": 232,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result"
+  ],
+  "externals": 1,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "self",
+  "internal": []
+ },
+ "supernova/self/core": {
+  "lines": 516,
+  "imports": [
+   "envoy",
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/agent_identity",
+   "supernova/self/memory",
+   "supernova/self/sampler"
+  ],
+  "externals": 11,
+  "pub_fns": 18,
+  "signals": [
+   "env"
+  ],
+  "area": "self",
+  "internal": [
+   "supernova/core/agent_identity",
+   "supernova/self/memory",
+   "supernova/self/sampler"
+  ]
+ },
+ "supernova/self/desk": {
+  "lines": 721,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/agent_identity",
+   "supernova/core/introspection/relationship",
+   "supernova/core/introspection/self_state",
+   "supernova/infra/safe_io"
+  ],
+  "externals": 7,
+  "pub_fns": 13,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "self",
+  "internal": [
+   "supernova/core/agent_identity",
+   "supernova/core/introspection/relationship",
+   "supernova/core/introspection/self_state",
+   "supernova/infra/safe_io"
+  ]
+ },
+ "supernova/self/drift": {
+  "lines": 368,
+  "imports": [
+   "gleam/dict",
+   "gleam/float",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/config",
+   "supernova/core/audit_log/types",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/runtime",
+   "supernova/core/closed_group/types",
+   "supernova/core/executor",
+   "supernova/llm/provider",
+   "supernova/self/audit",
+   "supernova/self/constellation",
+   "supernova/self/core",
+   "supernova/self/memory",
+   "supernova/self/sampler",
+   "supernova/self/template"
+  ],
+  "externals": 1,
+  "pub_fns": 8,
+  "signals": [],
+  "area": "self",
+  "internal": [
+   "supernova/config",
+   "supernova/core/audit_log/types",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/runtime",
+   "supernova/core/closed_group/types",
+   "supernova/core/executor",
+   "supernova/llm/provider",
+   "supernova/self/audit",
+   "supernova/self/constellation",
+   "supernova/self/core",
+   "supernova/self/memory",
+   "supernova/self/sampler",
+   "supernova/self/template"
+  ]
+ },
+ "supernova/self/epoch": {
+  "lines": 107,
+  "imports": [
+   "gleam/int",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/agent_identity"
+  ],
+  "externals": 8,
+  "pub_fns": 5,
+  "signals": [],
+  "area": "self",
+  "internal": [
+   "supernova/core/agent_identity"
+  ]
+ },
+ "supernova/self/forget": {
+  "lines": 443,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "supernova/adapters/mcp/computer",
+   "supernova/agenda/store",
+   "supernova/channel/inbox",
+   "supernova/core/agent_identity",
+   "supernova/core/audit_log/types",
+   "supernova/core/introspection/lesson",
+   "supernova/core/introspection/relationship",
+   "supernova/core/introspection/self_state",
+   "supernova/core/preferences",
+   "supernova/core/session/history_store",
+   "supernova/core/session/supervisor",
+   "supernova/proativa/estado",
+   "supernova/self/agenda_google",
+   "supernova/self/aprovacoes",
+   "supernova/self/audit",
+   "supernova/self/cofre",
+   "supernova/self/desk",
+   "supernova/self/epoch",
+   "supernova/self/incidents",
+   "supernova/self/journal",
+   "supernova/self/memory",
+   "supernova/self/tasks"
+  ],
+  "externals": 9,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "self",
+  "internal": [
+   "supernova/adapters/mcp/computer",
+   "supernova/agenda/store",
+   "supernova/channel/inbox",
+   "supernova/core/agent_identity",
+   "supernova/core/audit_log/types",
+   "supernova/core/introspection/lesson",
+   "supernova/core/introspection/relationship",
+   "supernova/core/introspection/self_state",
+   "supernova/core/preferences",
+   "supernova/core/session/history_store",
+   "supernova/core/session/supervisor",
+   "supernova/proativa/estado",
+   "supernova/self/agenda_google",
+   "supernova/self/aprovacoes",
+   "supernova/self/audit",
+   "supernova/self/cofre",
+   "supernova/self/desk",
+   "supernova/self/epoch",
+   "supernova/self/incidents",
+   "supernova/self/journal",
+   "supernova/self/memory",
+   "supernova/self/tasks"
+  ]
+ },
+ "supernova/self/incidents": {
+  "lines": 212,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string",
+   "supernova/agenda/schedule",
+   "supernova/core/agent_identity"
+  ],
+  "externals": 7,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "self",
+  "internal": [
+   "supernova/agenda/schedule",
+   "supernova/core/agent_identity"
+  ]
+ },
+ "supernova/self/journal": {
+  "lines": 136,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/agent_identity"
+  ],
+  "externals": 4,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "self",
+  "internal": [
+   "supernova/core/agent_identity"
+  ]
+ },
+ "supernova/self/memory": {
+  "lines": 231,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "gleam/string",
+   "supernova/core/agent_identity"
+  ],
+  "externals": 4,
+  "pub_fns": 14,
+  "signals": [],
+  "area": "self",
+  "internal": [
+   "supernova/core/agent_identity"
+  ]
+ },
+ "supernova/self/reflection": {
+  "lines": 761,
+  "imports": [
+   "exception",
+   "gleam/dynamic",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/io",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/channel/chat_lanes",
+   "supernova/config",
+   "supernova/core/agent_identity",
+   "supernova/core/audit_log/types",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/runtime",
+   "supernova/core/closed_group/types",
+   "supernova/core/executor",
+   "supernova/core/introspection/self_state",
+   "supernova/llm/provider",
+   "supernova/self/audit",
+   "supernova/self/constellation",
+   "supernova/self/core",
+   "supernova/self/desk",
+   "supernova/self/drift",
+   "supernova/self/epoch",
+   "supernova/self/journal",
+   "supernova/self/memory",
+   "supernova/self/template"
+  ],
+  "externals": 6,
+  "pub_fns": 12,
+  "signals": [
+   "erlang",
+   "io",
+   "process"
+  ],
+  "area": "self",
+  "internal": [
+   "supernova/channel/chat_lanes",
+   "supernova/config",
+   "supernova/core/agent_identity",
+   "supernova/core/audit_log/types",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/runtime",
+   "supernova/core/closed_group/types",
+   "supernova/core/executor",
+   "supernova/core/introspection/self_state",
+   "supernova/llm/provider",
+   "supernova/self/audit",
+   "supernova/self/constellation",
+   "supernova/self/core",
+   "supernova/self/desk",
+   "supernova/self/drift",
+   "supernova/self/epoch",
+   "supernova/self/journal",
+   "supernova/self/memory",
+   "supernova/self/template"
+  ]
+ },
+ "supernova/self/sampler": {
+  "lines": 332,
+  "imports": [
+   "gleam/dict",
+   "gleam/float",
+   "gleam/int",
+   "gleam/list",
+   "gleam/result",
+   "supernova/self/constellation"
+  ],
+  "externals": 1,
+  "pub_fns": 7,
+  "signals": [],
+  "area": "self",
+  "internal": [
+   "supernova/self/constellation"
+  ]
+ },
+ "supernova/self/state_store": {
+  "lines": 100,
+  "imports": [
+   "gleam/result",
+   "supernova/core/introspection/lesson",
+   "supernova/core/introspection/relationship",
+   "supernova/core/introspection/self_state"
+  ],
+  "externals": 5,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "self",
+  "internal": [
+   "supernova/core/introspection/lesson",
+   "supernova/core/introspection/relationship",
+   "supernova/core/introspection/self_state"
+  ]
+ },
+ "supernova/self/tasks": {
+  "lines": 984,
+  "imports": [
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/result",
+   "gleam/string",
+   "supernova/agenda/schedule",
+   "supernova/channel/port",
+   "supernova/core/agent_identity",
+   "supernova/core/tool_runner",
+   "supernova/metrics/record",
+   "supernova/self/epoch"
+  ],
+  "externals": 12,
+  "pub_fns": 20,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "self",
+  "internal": [
+   "supernova/agenda/schedule",
+   "supernova/channel/port",
+   "supernova/core/agent_identity",
+   "supernova/core/tool_runner",
+   "supernova/metrics/record",
+   "supernova/self/epoch"
+  ]
+ },
+ "supernova/self/template": {
+  "lines": 38,
+  "imports": [
+   "gleam/list",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "self",
+  "internal": []
+ },
+ "supernova/sim/check": {
+  "lines": 586,
+  "imports": [
+   "envoy",
+   "gleam/bit_array",
+   "gleam/dict",
+   "gleam/dynamic/decode",
+   "gleam/float",
+   "gleam/int",
+   "gleam/io",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "gleam/time/timestamp",
+   "supernova/core/agent_identity",
+   "supernova/llm/pricing",
+   "supernova/sim/invariants"
+  ],
+  "externals": 7,
+  "pub_fns": 2,
+  "signals": [
+   "env",
+   "io"
+  ],
+  "area": "sim",
+  "internal": [
+   "supernova/core/agent_identity",
+   "supernova/llm/pricing",
+   "supernova/sim/invariants"
+  ]
+ },
+ "supernova/sim/invariants": {
+  "lines": 406,
+  "imports": [
+   "gleam/dict",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "sim",
+  "internal": []
+ },
+ "supernova/sondas/buscar": {
+  "lines": 198,
+  "imports": [
+   "envoy",
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "gleam/uri",
+   "supernova/llm/provider"
+  ],
+  "externals": 1,
+  "pub_fns": 5,
+  "signals": [
+   "env"
+  ],
+  "area": "sondas",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/sondas/condutor": {
+  "lines": 311,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/float",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/core/executor",
+   "supernova/llm/provider",
+   "supernova/metrics/record"
+  ],
+  "externals": 3,
+  "pub_fns": 7,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "sondas",
+  "internal": [
+   "supernova/core/executor",
+   "supernova/llm/provider",
+   "supernova/metrics/record"
+  ]
+ },
+ "supernova/sondas/ferramenta": {
+  "lines": 48,
+  "imports": [
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [],
+  "area": "sondas",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/sondas/maos": {
+  "lines": 133,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/result",
+   "supernova/adapters/mcp/computer",
+   "supernova/sondas/buscar",
+   "supernova/sondas/condutor",
+   "supernova/tools/computador"
+  ],
+  "externals": 0,
+  "pub_fns": 1,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "sondas",
+  "internal": [
+   "supernova/adapters/mcp/computer",
+   "supernova/sondas/buscar",
+   "supernova/sondas/condutor",
+   "supernova/tools/computador"
+  ]
+ },
+ "supernova/sondas/sonda": {
+  "lines": 307,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/float",
+   "gleam/int",
+   "gleam/json",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/adapters/mcp/computer",
+   "supernova/aprovacao/pedido",
+   "supernova/aprovacao/servico",
+   "supernova/core/executor",
+   "supernova/core/principal",
+   "supernova/llm/provider",
+   "supernova/metrics/record",
+   "supernova/self/aprovacoes",
+   "supernova/self/tasks",
+   "supernova/sondas/condutor",
+   "supernova/sondas/ferramenta",
+   "supernova/sondas/maos"
+  ],
+  "externals": 0,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "sondas",
+  "internal": [
+   "supernova/adapters/mcp/computer",
+   "supernova/aprovacao/pedido",
+   "supernova/aprovacao/servico",
+   "supernova/core/executor",
+   "supernova/core/principal",
+   "supernova/llm/provider",
+   "supernova/metrics/record",
+   "supernova/self/aprovacoes",
+   "supernova/self/tasks",
+   "supernova/sondas/condutor",
+   "supernova/sondas/ferramenta",
+   "supernova/sondas/maos"
+  ]
+ },
+ "supernova/stress/fake_tools": {
+  "lines": 119,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/json",
+   "gleam/option",
+   "supernova/llm/provider"
+  ],
+  "externals": 4,
+  "pub_fns": 7,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "stress",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/stress/run": {
+  "lines": 1097,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/float",
+   "gleam/int",
+   "gleam/io",
+   "gleam/list",
+   "gleam/option",
+   "gleam/order",
+   "gleam/result",
+   "gleam/string",
+   "supernova",
+   "supernova/config",
+   "supernova/core/session/history_store",
+   "supernova/core/session/supervisor",
+   "supernova/harness/sim_client",
+   "supernova/self/core",
+   "supernova/self/sampler",
+   "supernova/stress/fake_tools",
+   "supernova/tools/buscar_conversa"
+  ],
+  "externals": 14,
+  "pub_fns": 6,
+  "signals": [
+   "erlang",
+   "io",
+   "process"
+  ],
+  "area": "stress",
+  "internal": [
+   "supernova",
+   "supernova/config",
+   "supernova/core/session/history_store",
+   "supernova/core/session/supervisor",
+   "supernova/harness/sim_client",
+   "supernova/self/core",
+   "supernova/self/sampler",
+   "supernova/stress/fake_tools",
+   "supernova/tools/buscar_conversa"
+  ]
+ },
+ "supernova/tools/agenda": {
+  "lines": 169,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/agenda/runtime",
+   "supernova/agenda/schedule",
+   "supernova/agenda/store",
+   "supernova/channel/catalog",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 5,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/agenda/runtime",
+   "supernova/agenda/schedule",
+   "supernova/agenda/store",
+   "supernova/channel/catalog",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/tools/agenda_google": {
+  "lines": 273,
+  "imports": [
+   "gleam/bit_array",
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/agenda/runtime",
+   "supernova/agenda/schedule",
+   "supernova/agenda_google/ical",
+   "supernova/llm/provider",
+   "supernova/self/agenda_google",
+   "supernova/self/cofre"
+  ],
+  "externals": 1,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/agenda/runtime",
+   "supernova/agenda/schedule",
+   "supernova/agenda_google/ical",
+   "supernova/llm/provider",
+   "supernova/self/agenda_google",
+   "supernova/self/cofre"
+  ]
+ },
+ "supernova/tools/buscar_conversa": {
+  "lines": 353,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/set",
+   "gleam/string",
+   "supernova/agenda/runtime",
+   "supernova/agenda/schedule",
+   "supernova/core/session/history_store",
+   "supernova/core/session/search_index",
+   "supernova/llm/provider"
+  ],
+  "externals": 4,
+  "pub_fns": 5,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/agenda/runtime",
+   "supernova/agenda/schedule",
+   "supernova/core/session/history_store",
+   "supernova/core/session/search_index",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/tools/canvas": {
+  "lines": 447,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/llm/provider"
+  ],
+  "externals": 0,
+  "pub_fns": 9,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/tools/computador": {
+  "lines": 941,
+  "imports": [
+   "envoy",
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "gleam/string",
+   "supernova/adapters/mcp/computer",
+   "supernova/aprovacao/registro",
+   "supernova/aprovacao/servico",
+   "supernova/llm/provider",
+   "supernova/llm/tool_images",
+   "supernova/self/aprovacoes"
+  ],
+  "externals": 1,
+  "pub_fns": 16,
+  "signals": [
+   "env"
+  ],
+  "area": "tools",
+  "internal": [
+   "supernova/adapters/mcp/computer",
+   "supernova/aprovacao/registro",
+   "supernova/aprovacao/servico",
+   "supernova/llm/provider",
+   "supernova/llm/tool_images",
+   "supernova/self/aprovacoes"
+  ]
+ },
+ "supernova/tools/file_system": {
+  "lines": 237,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/string",
+   "supernova/core/workspace_guard",
+   "supernova/core/workspace_policy/actor",
+   "supernova/core/workspace_policy/types",
+   "supernova/llm/provider"
+  ],
+  "externals": 5,
+  "pub_fns": 13,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/core/workspace_guard",
+   "supernova/core/workspace_policy/actor",
+   "supernova/core/workspace_policy/types",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/tools/git_inspect": {
+  "lines": 47,
+  "imports": [
+   "supernova/llm/provider",
+   "supernova/tools/safe_shell"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/tools/safe_shell"
+  ]
+ },
+ "supernova/tools/github": {
+  "lines": 423,
+  "imports": [
+   "envoy",
+   "gleam/dynamic/decode",
+   "gleam/hackney",
+   "gleam/http",
+   "gleam/http/request",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/order",
+   "gleam/result",
+   "gleam/string",
+   "supernova/llm/provider",
+   "yay"
+  ],
+  "externals": 0,
+  "pub_fns": 6,
+  "signals": [
+   "env",
+   "http"
+  ],
+  "area": "tools",
+  "internal": [
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/tools/lembrar": {
+  "lines": 70,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/option",
+   "supernova/agenda/runtime",
+   "supernova/llm/provider",
+   "supernova/memory/correction",
+   "supernova/memory/metrics",
+   "supernova/memory/recall",
+   "supernova/memory/runtime"
+  ],
+  "externals": 1,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/agenda/runtime",
+   "supernova/llm/provider",
+   "supernova/memory/correction",
+   "supernova/memory/metrics",
+   "supernova/memory/recall",
+   "supernova/memory/runtime"
+  ]
+ },
+ "supernova/tools/permissoes": {
+  "lines": 65,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/result",
+   "supernova/aprovacao/permissoes",
+   "supernova/aprovacao/servico",
+   "supernova/llm/provider",
+   "supernova/self/aprovacoes"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/aprovacao/permissoes",
+   "supernova/aprovacao/servico",
+   "supernova/llm/provider",
+   "supernova/self/aprovacoes"
+  ]
+ },
+ "supernova/tools/proativa": {
+  "lines": 87,
+  "imports": [
+   "gleam/dynamic/decode",
+   "gleam/json",
+   "gleam/option",
+   "gleam/result",
+   "supernova/agenda/runtime",
+   "supernova/llm/provider",
+   "supernova/proativa/estado"
+  ],
+  "externals": 0,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/agenda/runtime",
+   "supernova/llm/provider",
+   "supernova/proativa/estado"
+  ]
+ },
+ "supernova/tools/safe_shell": {
+  "lines": 402,
+  "imports": [
+   "gleam/list",
+   "gleam/string",
+   "supernova/core/workspace_guard",
+   "supernova/core/workspace_policy/actor",
+   "supernova/core/workspace_policy/types",
+   "supernova/llm/provider"
+  ],
+  "externals": 1,
+  "pub_fns": 4,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/core/workspace_guard",
+   "supernova/core/workspace_policy/actor",
+   "supernova/core/workspace_policy/types",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/tools/tarefa": {
+  "lines": 176,
+  "imports": [
+   "gleam/dynamic",
+   "gleam/dynamic/decode",
+   "gleam/int",
+   "gleam/json",
+   "gleam/list",
+   "gleam/option",
+   "gleam/string",
+   "supernova/llm/provider",
+   "supernova/self/tasks"
+  ],
+  "externals": 1,
+  "pub_fns": 2,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/llm/provider",
+   "supernova/self/tasks"
+  ]
+ },
+ "supernova/tools/web": {
+  "lines": 63,
+  "imports": [
+   "gleam/bit_array",
+   "gleam/int",
+   "gleam/result",
+   "supernova/core/url_guard",
+   "supernova/llm/provider"
+  ],
+  "externals": 1,
+  "pub_fns": 3,
+  "signals": [],
+  "area": "tools",
+  "internal": [
+   "supernova/core/url_guard",
+   "supernova/llm/provider"
+  ]
+ },
+ "supernova/tracing/actor": {
+  "lines": 299,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/string",
+   "supernova/tracing/types"
+  ],
+  "externals": 2,
+  "pub_fns": 8,
+  "signals": [
+   "actor",
+   "erlang",
+   "process"
+  ],
+  "area": "tracing",
+  "internal": [
+   "supernova/tracing/types"
+  ]
+ },
+ "supernova/tracing/global": {
+  "lines": 114,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/option",
+   "supernova/tracing/actor",
+   "supernova/tracing/types"
+  ],
+  "externals": 3,
+  "pub_fns": 7,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "tracing",
+  "internal": [
+   "supernova/tracing/actor",
+   "supernova/tracing/types"
+  ]
+ },
+ "supernova/tracing/types": {
+  "lines": 138,
+  "imports": [
+   "gleam/erlang/process",
+   "gleam/option"
+  ],
+  "externals": 1,
+  "pub_fns": 1,
+  "signals": [
+   "erlang",
+   "process"
+  ],
+  "area": "tracing",
+  "internal": []
+ },
+ "supernova": {
+  "lines": 1303,
+  "imports": [
+   "gleam/dict",
+   "gleam/erlang/process",
+   "gleam/int",
+   "gleam/io",
+   "gleam/list",
+   "gleam/option",
+   "gleam/otp/actor",
+   "gleam/otp/static_supervisor",
+   "gleam/otp/supervision",
+   "gleam/result",
+   "gleam/string",
+   "supernova/adapters/channel_router",
+   "supernova/adapters/direct_routers",
+   "supernova/adapters/mcp/config_loader",
+   "supernova/adapters/mcp_manager",
+   "supernova/agenda/runtime",
+   "supernova/agenda/schedule",
+   "supernova/agenda/sweeper",
+   "supernova/aprovacao/servico",
+   "supernova/channel/apagar_mensagem",
+   "supernova/channel/catalog",
+   "supernova/channel/channel_kit",
+   "supernova/channel/health",
+   "supernova/channel/inbound_media",
+   "supernova/channel/inbox",
+   "supernova/channel/media_boot",
+   "supernova/channel/port",
+   "supernova/channel/registry",
+   "supernova/channel/webhook_server",
+   "supernova/config",
+   "supernova/config_check",
+   "supernova/core/access/actor",
+   "supernova/core/access/types",
+   "supernova/core/alerts/group_actor",
+   "supernova/core/audit_log/actor",
+   "supernova/core/budget_policy/actor",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/pure",
+   "supernova/core/closed_group/runtime",
+   "supernova/core/exception_guard",
+   "supernova/core/executor",
+   "supernova/core/identity/aliases",
+   "supernova/core/instance_budget/actor",
+   "supernova/core/principal",
+   "supernova/core/prompt_log",
+   "supernova/core/rate_limit/actor",
+   "supernova/core/resource_ledger/actor",
+   "supernova/core/session/history_store",
+   "supernova/core/session/supervisor",
+   "supernova/core/syscall/actor",
+   "supernova/core/tool_dispatch",
+   "supernova/core/tool_limits",
+   "supernova/core/workspace_policy/actor",
+   "supernova/health/server",
+   "supernova/llm/catalog",
+   "supernova/llm/circuit_breaker/actor",
+   "supernova/llm/circuit_breaker/global",
+   "supernova/llm/failover_cooldown/actor",
+   "supernova/llm/failover_cooldown/global",
+   "supernova/llm/failover_cooldown/types",
+   "supernova/llm/pricing",
+   "supernova/llm/provider",
+   "supernova/memory/boot",
+   "supernova/metrics/actor",
+   "supernova/metrics/global",
+   "supernova/metrics/record",
+   "supernova/proativa/decisor",
+   "supernova/proativa/relogio",
+   "supernova/self/aprovacoes",
+   "supernova/self/desk",
+   "supernova/self/forget",
+   "supernova/self/reflection",
+   "supernova/self/tasks",
+   "supernova/sondas/sonda",
+   "supernova/tools/computador",
+   "supernova/tracing/actor",
+   "supernova/tracing/global",
+   "supernova/tracing/types"
+  ],
+  "externals": 3,
+  "pub_fns": 10,
+  "signals": [
+   "actor",
+   "erlang",
+   "io",
+   "process"
+  ],
+  "area": "(raiz)",
+  "internal": [
+   "supernova/adapters/channel_router",
+   "supernova/adapters/direct_routers",
+   "supernova/adapters/mcp/config_loader",
+   "supernova/adapters/mcp_manager",
+   "supernova/agenda/runtime",
+   "supernova/agenda/schedule",
+   "supernova/agenda/sweeper",
+   "supernova/aprovacao/servico",
+   "supernova/channel/apagar_mensagem",
+   "supernova/channel/catalog",
+   "supernova/channel/channel_kit",
+   "supernova/channel/health",
+   "supernova/channel/inbound_media",
+   "supernova/channel/inbox",
+   "supernova/channel/media_boot",
+   "supernova/channel/port",
+   "supernova/channel/registry",
+   "supernova/channel/webhook_server",
+   "supernova/config",
+   "supernova/config_check",
+   "supernova/core/access/actor",
+   "supernova/core/access/types",
+   "supernova/core/alerts/group_actor",
+   "supernova/core/audit_log/actor",
+   "supernova/core/budget_policy/actor",
+   "supernova/core/closed_group/global",
+   "supernova/core/closed_group/pure",
+   "supernova/core/closed_group/runtime",
+   "supernova/core/exception_guard",
+   "supernova/core/executor",
+   "supernova/core/identity/aliases",
+   "supernova/core/instance_budget/actor",
+   "supernova/core/principal",
+   "supernova/core/prompt_log",
+   "supernova/core/rate_limit/actor",
+   "supernova/core/resource_ledger/actor",
+   "supernova/core/session/history_store",
+   "supernova/core/session/supervisor",
+   "supernova/core/syscall/actor",
+   "supernova/core/tool_dispatch",
+   "supernova/core/tool_limits",
+   "supernova/core/workspace_policy/actor",
+   "supernova/health/server",
+   "supernova/llm/catalog",
+   "supernova/llm/circuit_breaker/actor",
+   "supernova/llm/circuit_breaker/global",
+   "supernova/llm/failover_cooldown/actor",
+   "supernova/llm/failover_cooldown/global",
+   "supernova/llm/failover_cooldown/types",
+   "supernova/llm/pricing",
+   "supernova/llm/provider",
+   "supernova/memory/boot",
+   "supernova/metrics/actor",
+   "supernova/metrics/global",
+   "supernova/metrics/record",
+   "supernova/proativa/decisor",
+   "supernova/proativa/relogio",
+   "supernova/self/aprovacoes",
+   "supernova/self/desk",
+   "supernova/self/forget",
+   "supernova/self/reflection",
+   "supernova/self/tasks",
+   "supernova/sondas/sonda",
+   "supernova/tools/computador",
+   "supernova/tracing/actor",
+   "supernova/tracing/global",
+   "supernova/tracing/types"
+  ]
+ }
+}

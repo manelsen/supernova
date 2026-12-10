@@ -25,3 +25,6 @@ stress-out/
 
 # The tunnel's credentials (PRD-K, K-09)
 cloudflared/credentials.json
+
+# Chaves de serviços de fora usadas em experimentos locais
+*.env
