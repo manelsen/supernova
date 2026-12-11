@@ -1,7 +1,7 @@
 //// Tests for the Tool Registry.
 
 import gleeunit/should
-import supernova/core/tool_registry
+import supernova/core/tool_registry/actor as tool_registry
 import supernova/llm/provider
 
 pub fn register_and_list_test() {

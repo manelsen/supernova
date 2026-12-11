@@ -29,7 +29,7 @@ import supernova/core/kernel_api/types.{
   KernelApiOk, SetPriority, Status, WorldQuery,
 }
 import supernova/core/kernel_scheduler/actor as scheduler_actor
-import supernova/core/tool_registry
+import supernova/core/tool_registry/actor as tool_registry
 import supernova/core/world_model/actor as world_actor
 import supernova/core/world_model/types as world_model_types
 import supernova/llm/provider

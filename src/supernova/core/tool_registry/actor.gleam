@@ -2,6 +2,8 @@
 ////
 //// Manages tool definitions and their handlers. Tools can be registered,
 //// listed, and executed by name. Used by the executor to dispatch tool calls.
+//// The decisions are in `tool_registry/pure`; this module keeps the state,
+//// runs the handlers, audits and replies.
 ////
 //// ## Usage
 ////
@@ -12,17 +14,16 @@
 //// tool_registry.execute(reg, "echo", "hello")
 //// ```
 
-import gleam/dict.{type Dict}
+import gleam/dict
 import gleam/erlang/process.{type Subject}
-import gleam/list
 import gleam/option.{type Option, None, Some}
-import gleam/order
 import gleam/otp/actor
-import gleam/string
 import supernova/core/audit_log/actor as audit_actor
-import supernova/core/audit_log/types as audit_types
-import supernova/core/capability_manifest/pure as cap_pure
 import supernova/core/capability_manifest/types.{type CapabilityManifest}
+import supernova/core/tool_registry/pure
+import supernova/core/tool_registry/types.{
+  type Execution, type Tools, Denied, NotFound, Run,
+} as _types
 import supernova/llm/provider
 
 // ============================================================================
@@ -36,14 +37,6 @@ fn ffi_current_timestamp() -> Int
 // ============================================================================
 // Types
 // ============================================================================
-
-/// A registered tool with its handler function.
-type RegisteredTool {
-  RegisteredTool(
-    spec: provider.ToolDefinition,
-    handler: fn(String) -> Result(String, String),
-  )
-}
 
 /// Messages for the registry actor.
 pub type RegistryMessage {
@@ -76,7 +69,7 @@ pub type RegistryMessage {
 /// Registry state.
 type RegistryState {
   RegistryState(
-    tools: Dict(String, RegisteredTool),
+    tools: Tools,
     capability_manifest: Option(CapabilityManifest),
     audit_log: Option(audit_actor.AuditLog),
   )
@@ -98,29 +91,39 @@ fn log_tool_audit(
   result: Result(String, String),
 ) -> Nil {
   case audit_log {
-    Some(log) -> {
-      let timestamp = ffi_current_timestamp()
-      let entry = case result {
-        Ok(_) ->
-          audit_types.success_entry(
-            timestamp,
-            agent_id,
-            "tool_call",
-            tool_name,
-            "Tool executed successfully",
-          )
-        Error(reason) ->
-          audit_types.failure_entry(
-            timestamp,
-            agent_id,
-            "tool_call",
-            tool_name,
-            reason,
-          )
-      }
-      audit_actor.log_entry(log, entry)
-    }
+    Some(log) ->
+      audit_actor.log_entry(
+        log,
+        pure.audit_entry(ffi_current_timestamp(), agent_id, tool_name, result),
+      )
     None -> Nil
+  }
+}
+
+/// Run what `pure` decided for a request to execute: call the handler or
+/// not, audit, and reply.
+fn run_execution(
+  state: RegistryState,
+  execution: Execution,
+  reply_to: Subject(Result(String, String)),
+  agent_id: String,
+  name: String,
+  args: String,
+) -> Nil {
+  case execution {
+    Run(handler) -> {
+      let result = handler(args)
+      log_tool_audit(state.audit_log, agent_id, name, result)
+      actor.send(reply_to, result)
+    }
+    NotFound(reason) -> {
+      log_tool_audit(state.audit_log, agent_id, name, Error(reason))
+      actor.send(reply_to, Error(reason))
+    }
+    Denied(audit_reason, reply) -> {
+      log_tool_audit(state.audit_log, agent_id, name, Error(audit_reason))
+      actor.send(reply_to, Error(reply))
+    }
   }
 }
 
@@ -134,14 +137,12 @@ fn handle_message(
 ) -> actor.Next(RegistryState, RegistryMessage) {
   case message {
     RegisterTool(reply_to, spec, handler) -> {
-      case dict.get(state.tools, spec.name) {
-        Ok(_) -> {
-          actor.send(reply_to, Error("Tool already registered: " <> spec.name))
+      case pure.register(state.tools, spec, handler) {
+        Error(reason) -> {
+          actor.send(reply_to, Error(reason))
           actor.continue(state)
         }
-        Error(_) -> {
-          let registered = RegisteredTool(spec: spec, handler: handler)
-          let new_tools = dict.insert(state.tools, spec.name, registered)
+        Ok(new_tools) -> {
           actor.send(reply_to, Ok(Nil))
           actor.continue(RegistryState(..state, tools: new_tools))
         }
@@ -149,113 +150,50 @@ fn handle_message(
     }
 
     ListTools(reply_to) -> {
-      let names =
-        state.tools
-        |> dict.keys
-        |> list.sort(string_compare)
-      actor.send(reply_to, names)
+      actor.send(reply_to, pure.names(state.tools))
       actor.continue(state)
     }
 
     ListToolsForAgent(reply_to, _agent_id) -> {
-      let all_tools =
-        state.tools
-        |> dict.keys
-        |> list.sort(string_compare)
-      let filtered = case state.capability_manifest {
-        Some(manifest) ->
-          list.filter(all_tools, fn(name) { cap_pure.allowed(manifest, name) })
-        None -> all_tools
-      }
-      actor.send(reply_to, filtered)
+      actor.send(
+        reply_to,
+        pure.names_for_agent(state.tools, state.capability_manifest),
+      )
       actor.continue(state)
     }
 
     GetToolSpec(reply_to, name) -> {
-      case dict.get(state.tools, name) {
-        Ok(registered) -> {
-          actor.send(reply_to, Ok(registered.spec))
-          actor.continue(state)
-        }
-        Error(_) -> {
-          actor.send(reply_to, Error("Tool not found: " <> name))
-          actor.continue(state)
-        }
-      }
+      actor.send(reply_to, pure.spec(state.tools, name))
+      actor.continue(state)
     }
 
     ExecuteTool(reply_to, name, args) -> {
-      case dict.get(state.tools, name) {
-        Ok(registered) -> {
-          let result = registered.handler(args)
-          // Audit the tool execution
-          log_tool_audit(state.audit_log, "system", name, result)
-          actor.send(reply_to, result)
-          actor.continue(state)
-        }
-        Error(_) -> {
-          // Audit tool not found
-          log_tool_audit(
-            state.audit_log,
-            "system",
-            name,
-            Error("Tool not found: " <> name),
-          )
-          actor.send(reply_to, Error("Tool not found: " <> name))
-          actor.continue(state)
-        }
-      }
+      run_execution(
+        state,
+        pure.execution(state.tools, name),
+        reply_to,
+        "system",
+        name,
+        args,
+      )
+      actor.continue(state)
     }
 
     ExecuteToolForAgent(reply_to, agent_id, name, args) -> {
-      // Check capability first
-      let capability_ok = case state.capability_manifest {
-        Some(manifest) -> cap_pure.allowed(manifest, name)
-        None -> True
-      }
-      case capability_ok {
-        False -> {
-          // Audit capability denied
-          log_tool_audit(
-            state.audit_log,
-            agent_id,
-            name,
-            Error("capability_denied"),
-          )
-          actor.send(
-            reply_to,
-            Error(
-              "capability_denied: tool '"
-              <> name
-              <> "' not allowed for agent "
-              <> agent_id,
-            ),
-          )
-          actor.continue(state)
-        }
-        True -> {
-          case dict.get(state.tools, name) {
-            Ok(registered) -> {
-              let result = registered.handler(args)
-              // Audit the tool execution
-              log_tool_audit(state.audit_log, agent_id, name, result)
-              actor.send(reply_to, result)
-              actor.continue(state)
-            }
-            Error(_) -> {
-              // Audit tool not found
-              log_tool_audit(
-                state.audit_log,
-                agent_id,
-                name,
-                Error("Tool not found: " <> name),
-              )
-              actor.send(reply_to, Error("Tool not found: " <> name))
-              actor.continue(state)
-            }
-          }
-        }
-      }
+      run_execution(
+        state,
+        pure.execution_for_agent(
+          state.tools,
+          state.capability_manifest,
+          agent_id,
+          name,
+        ),
+        reply_to,
+        agent_id,
+        name,
+        args,
+      )
+      actor.continue(state)
     }
 
     SetCapabilityManifest(reply_to, manifest) -> {
@@ -270,10 +208,6 @@ fn handle_message(
       actor.continue(state)
     }
   }
-}
-
-fn string_compare(a: String, b: String) -> order.Order {
-  string.compare(a, b)
 }
 
 // ============================================================================

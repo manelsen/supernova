@@ -11,7 +11,7 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/core/executor
-import supernova/core/sub_agent
+import supernova/core/sub_agent/actor as sub_agent
 import supernova/llm/circuit_breaker/actor as cb_actor
 import supernova/llm/circuit_breaker/global as cb_global
 import supernova/llm/provider

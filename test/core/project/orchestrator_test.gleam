@@ -10,17 +10,17 @@ import gleeunit/should
 import supernova/core/blackboard
 import supernova/core/project/actor as orchestrator
 import supernova/core/project/types
-import supernova/core/sub_agent
+import supernova/core/sub_agent/types as sub_agent_types
 import supernova/core/task_graph
 
 // ============================================================================
 // Helpers
 // ============================================================================
 
-fn success_result(task_id: String) -> sub_agent.SubAgentResult {
-  sub_agent.SubAgentResult(
+fn success_result(task_id: String) -> sub_agent_types.SubAgentResult {
+  sub_agent_types.SubAgentResult(
     agent_id: task_id <> "-agent",
-    status: sub_agent.ResultSuccess,
+    status: sub_agent_types.ResultSuccess,
     output: dynamic.string("done"),
     artifacts: [],
     tokens_used: 10,
@@ -28,10 +28,13 @@ fn success_result(task_id: String) -> sub_agent.SubAgentResult {
   )
 }
 
-fn failure_result(task_id: String, reason: String) -> sub_agent.SubAgentResult {
-  sub_agent.SubAgentResult(
+fn failure_result(
+  task_id: String,
+  reason: String,
+) -> sub_agent_types.SubAgentResult {
+  sub_agent_types.SubAgentResult(
     agent_id: task_id <> "-agent",
-    status: sub_agent.ResultFailure,
+    status: sub_agent_types.ResultFailure,
     output: dynamic.string(reason),
     artifacts: [],
     tokens_used: 5,

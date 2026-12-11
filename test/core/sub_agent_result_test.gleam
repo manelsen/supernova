@@ -9,7 +9,8 @@ import gleam/dynamic
 import gleam/dynamic/decode
 import gleam/list
 import gleeunit
-import supernova/core/sub_agent
+import supernova/core/sub_agent/actor as sub_agent
+import supernova/core/sub_agent/types as sub_agent_types
 
 pub fn main() -> Nil {
   gleeunit.main()
@@ -23,7 +24,7 @@ pub fn successful_result_test() {
   let result = sub_agent.get_result(agent)
 
   // Status must be ResultSuccess
-  assert result.status == sub_agent.ResultSuccess
+  assert result.status == sub_agent_types.ResultSuccess
 
   // agent_id must be non-empty
   assert result.agent_id != ""
@@ -49,7 +50,7 @@ pub fn typed_failure_result_test() {
   let result = sub_agent.get_result(agent)
 
   // Status must be ResultFailure (not just a string error)
-  assert result.status == sub_agent.ResultFailure
+  assert result.status == sub_agent_types.ResultFailure
 
   // agent_id is still populated
   assert result.agent_id != ""
@@ -82,7 +83,7 @@ pub fn cancelled_result_is_partial_test() {
   let _ = sub_agent.cancel(agent)
   let result = sub_agent.get_result(agent)
 
-  assert result.status == sub_agent.ResultPartial
+  assert result.status == sub_agent_types.ResultPartial
 
   sub_agent.stop(agent)
 }
@@ -96,7 +97,7 @@ pub fn result_fields_match_spec_test() {
 
   // All required US-018 fields are present and correctly typed
   let _agent_id: String = result.agent_id
-  let _status: sub_agent.SubAgentResultStatus = result.status
+  let _status: sub_agent_types.SubAgentResultStatus = result.status
   let _output: dynamic.Dynamic = result.output
   let _artifacts: List(String) = result.artifacts
   let _tokens_used: Int = result.tokens_used

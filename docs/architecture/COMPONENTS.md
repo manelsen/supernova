@@ -61,7 +61,7 @@ The layers, the dependency rule and what runs in each container are in [ARCHITEC
   - media read into text, and images that tools return.
 - `src/supernova/core/executor.gleam`
   - the LLM and tool loop of a turn.
-- `src/supernova/core/tool_dispatch.gleam`, `core/tool_registry.gleam`, `core/tool_runner.gleam`
+- `src/supernova/core/tool_dispatch.gleam`, `core/tool_registry/` (`types`, `pure`, `actor`), `core/tool_runner.gleam`
   - the one place that knows the concrete tools, the list offered to the model, and how a tool call runs.
 
 ## Persistence and Shared Context

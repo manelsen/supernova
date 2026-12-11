@@ -230,6 +230,10 @@ edição, e as funções puras novas ganham teste próprio.
    edição de teste é listada na mensagem do commit. Teste que precise mudar
    além disso é motivo de parar e chamar o mantenedor. (Regra do mantenedor
    em 08/12/2026, na execução do E2; antes, nenhum teste podia mudar.)
+   Em 10/12/2026, no E3-02, o mantenedor aceitou também a troca do
+   prefixo do módulo num construtor (`sub_agent.ResultSuccess` para
+   `sub_agent_types.ResultSuccess`), porque o Gleam não reexporta
+   construtores: o valor esperado é o mesmo.
 5. As invariantes do kernel do `AGENTS.md` continuam: toda chamada de LLM
    passa pelo ledger; sem ledger, nega; `self/` e `.supernova/` só o kernel
    escreve.
