@@ -1,7 +1,7 @@
 -module(supernova_signal_ffi).
 -behaviour(gen_event).
--export([wait_for_shutdown/0, wait_for_shutdown/2, notify_sigterm/0,
-         restore_default/0]).
+-export([wait_for_shutdown/0, wait_for_shutdown/2, esperar_parada/0,
+         esperar_parada/2, notify_sigterm/0, restore_default/0]).
 -export([init/1, handle_event/2, handle_call/2, handle_info/2, terminate/2,
          code_change/3]).
 
@@ -28,6 +28,37 @@ wait_for_shutdown(Timeout, Installed) ->
         supernova_sigterm -> sigterm;
         {'EXIT', _, _} -> exit
     after Timeout -> timeout
+    end.
+
+%% What `main` waits on (PRD Fênix, E2-01): the same wait, saying who left
+%% and why. Returns `sigterm`, `{saida, Pid, Motivo}` or, with a timeout,
+%% `timeout`. A linked process that ends normally is not a reason to stop:
+%% `main` traps exits from before the boot, and the short jobs the boot
+%% links to it end that way.
+esperar_parada() ->
+    esperar_parada(infinity, fun() -> nil end).
+
+esperar_parada(Timeout, Installed) ->
+    process_flag(trap_exit, true),
+    install(self()),
+    Installed(),
+    Fim = case Timeout of
+              infinity -> infinity;
+              _ -> erlang:monotonic_time(millisecond) + Timeout
+          end,
+    esperar(Fim).
+
+esperar(Fim) ->
+    Resta = case Fim of
+                infinity -> infinity;
+                _ -> max(0, Fim - erlang:monotonic_time(millisecond))
+            end,
+    receive
+        supernova_sigterm -> sigterm;
+        {'EXIT', _, normal} -> esperar(Fim);
+        {'EXIT', Pid, Motivo} ->
+            {saida, Pid, supernova_fenix_logger:motivo(Motivo)}
+    after Resta -> timeout
     end.
 
 install(Pid) ->

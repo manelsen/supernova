@@ -19,7 +19,7 @@ Supernova follows a hexagonal architecture with an effectful shell ([PRD Hexagon
 | Ports | `channel/port`, `channel/traits`, `channel/traits/*`, `llm/provider` | types |
 | Channel | the rest of `channel/`: what the channels share | ports, core |
 | Adapters | `adapters/`, `tools/`, the rest of `llm/` | ports, channel, core |
-| Shell | `supernova.gleam`, `config`, `casca/` (composition: the channel registry), the `*_main` programs, `harness/`, `sim/`, `stress/`, `instalacao/` | everything |
+| Shell | `supernova.gleam`, `config`, `casca/` (composition: the channel registry, the Fênix tree and its note), the `*_main` programs, `harness/`, `sim/`, `stress/`, `instalacao/` | everything |
 
 `health/`, `metrics/`, `tracing/`, `infra/`, `proativa/`, `sondas/` and `agenda_google/` have no layer yet and answer to no rule.
 
@@ -196,6 +196,12 @@ A channel without its own traits module gets `traits.generic`.
 ### Channel runtimes
 
 `casca/registry.gleam` only starts, stops and routes: a table of starters is the one place that lists the adapters. The runtime of each channel lives with it: `adapters/telegram_channel.gleam` (polling worker, update conversion, leaving unauthorized groups, sending, streaming), `adapters/discord_channel.gleam` (gateway bridge, events and interactions, sending, streaming, components; the session with Discord is the actor in `adapters/discord_gateway.gleam`), `adapters/slack_channel.gleam` and `adapters/matrix_channel.gleam`. What they share (start hooks, turn dispatch, generic streaming) is in `channel/channel_kit.gleam`, which knows no channel by name.
+
+### The Fênix tree
+
+`casca/fenix.gleam` builds the supervision tree of the processes that live while Supernova lives ([PRD](../prd/PRD-fenix.md), [RFC](../rfc/RFC-fenix.md)): `fenix` (no tolerance) holds `canais` (no tolerance, one group per channel) and `relogios`. Only the groups of leaves forgive falls, 5 in 60 seconds. A group that falls past that dies, the death climbs to the root, the `main` linked to it leaves and Docker starts the VM again. The tree stands empty until the channels (Fênix E3) and the clocks (E4) move into it.
+
+`supernova_fenix_logger.erl` is a `logger` handler that keeps the last 20 reports of the tree's supervisors, counts each restart in `supervisor_restarts_total{filho}` and writes one log line. When a fall takes the `main`, `casca/fenix_recado.gleam` writes `data/fenix/ultima.json` before the shutdown; the next boot sends it to each admin once and moves it to `data/fenix/arquivo/`.
 
 The core never chooses by channel name: it asks the channel's traits (`channel/traits`, `channel/catalog`), and an architecture test fails if `supernova.gleam` or the common router compares a name. One router serves every channel (`adapters/channel_router.gleam`); the per-channel router modules are thin wrappers. Channels that receive by webhook (WhatsApp, through GOWA) register a route on one shared server, `channel/webhook_server.gleam` (`POST /webhook/<channel>`, verified by the channel, 401 without a valid signature). A message is in the durable inbox before the webhook answers 200. Media a person sends goes through `channel/inbound_media.gleam`: a temporary file, an `[imagem:<id>]` tag in the text, and one read when the turn's messages are built.
 
