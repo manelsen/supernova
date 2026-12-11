@@ -7,6 +7,7 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
+import supernova/casca/closed_group_global
 import supernova/core/executor
 import supernova/llm/provider
 import supernova/llm/stream
@@ -25,7 +26,8 @@ pub fn execute_text_response_test() {
       default_model: "mock-model",
     )
 
-  let result = executor.run(messages, config, [])
+  let result =
+    executor.run(messages, config, [], ambiente: closed_group_global.ambiente())
 
   case result {
     Ok(response) -> {
@@ -48,7 +50,8 @@ pub fn execute_with_max_depth_test() {
     )
 
   // Should complete without infinite loop
-  let result = executor.run(messages, config, [])
+  let result =
+    executor.run(messages, config, [], ambiente: closed_group_global.ambiente())
   result
   |> should.be_ok
 }
@@ -64,7 +67,8 @@ pub fn executor_result_has_content_test() {
       default_model: "mock",
     )
 
-  let assert Ok(result) = executor.run(messages, config, [])
+  let assert Ok(result) =
+    executor.run(messages, config, [], ambiente: closed_group_global.ambiente())
 
   result.role
   |> should.equal("assistant")
@@ -82,7 +86,13 @@ pub fn executes_builtin_tool_calls_test() {
     )
   let tools = [safe_shell.tool()]
 
-  let result = executor.run(messages, config, tools)
+  let result =
+    executor.run(
+      messages,
+      config,
+      tools,
+      ambiente: closed_group_global.ambiente(),
+    )
   result
   |> should.be_ok
 }

@@ -6,6 +6,7 @@ import gleam/otp/actor
 import supernova/adapters/channel_common_router
 import supernova/adapters/channel_router
 import supernova/channel/port
+import supernova/core/closed_group/types as cg_types
 import supernova/core/session/supervisor
 import supernova/llm/provider
 
@@ -23,18 +24,21 @@ pub type TelegramRouter =
 
 pub fn start(
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(TelegramRouter, actor.StartError) {
-  channel_router.start("telegram", llm_config)
+  channel_router.start("telegram", llm_config, ambiente:)
 }
 
 pub fn start_with_session_supervisor(
   session_supervisor: supervisor.SessionSupervisor,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(TelegramRouter, actor.StartError) {
   channel_router.start_with_session_supervisor(
     "telegram",
     session_supervisor,
     llm_config,
+    ambiente:,
   )
 }
 
@@ -67,6 +71,7 @@ pub fn route_inbound_for_handler(
 pub fn direct_handler(
   session_supervisor: supervisor.SessionSupervisor,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> fn(port.ChannelInbound, Subject(port.ChannelStreamEvent)) ->
   Result(port.ChannelHandlerResult, port.ChannelError) {
   let state = channel_common_router.new_interactive_state()
@@ -79,6 +84,7 @@ pub fn direct_handler(
       channel_router.session_resolver("telegram"),
       session_supervisor,
       stream_events,
+      ambiente:,
     ).1
   }
 }

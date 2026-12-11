@@ -184,7 +184,9 @@ edição, e as funções puras novas ganham teste próprio.
 ### Épico E4: o grupo fechado e a sessão (issue: #161)
 
 - **E4-01.** `core/closed_group/global`: o estado global passa a ser lido
-  na casca e entregue por parâmetro.
+  na casca e entregue por parâmetro. O que desce é um registro com uma
+  função por leitura (`Ambiente`), para cada leitura acontecer na mesma
+  hora de antes (RFC, seção 5).
   Commit: `refactor(closed_group): o global é lido na casca`
 - **E4-02.** `core/session/server`.
   Commit: `refactor(session): server em pure e actor`

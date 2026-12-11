@@ -12,6 +12,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
 import supernova
+import supernova/casca/closed_group_global
 import supernova/channel/session
 import supernova/config
 import supernova/core/prompt_log
@@ -313,7 +314,11 @@ fn play_step(
     scenario.Seed(persona: persona_id, chat: chat_id, file: file, days: days) ->
       seed(input, loaded, state, step_index, persona_id, chat_id, file, days)
     scenario.Sweep -> {
-      reflection.sweep(input.data_dir, input.agent)
+      reflection.sweep(
+        input.data_dir,
+        input.agent,
+        ambiente: closed_group_global.ambiente(),
+      )
       Ok(state)
     }
     scenario.WaitTasks(timeout_seconds: seconds) ->

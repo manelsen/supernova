@@ -6,6 +6,7 @@ import gleam/otp/actor
 import supernova/adapters/channel_common_router
 import supernova/adapters/channel_router
 import supernova/channel/port
+import supernova/core/closed_group/types as cg_types
 import supernova/core/session/supervisor
 import supernova/llm/provider
 
@@ -23,18 +24,21 @@ pub type DiscordRouter =
 
 pub fn start(
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(DiscordRouter, actor.StartError) {
-  channel_router.start("discord", llm_config)
+  channel_router.start("discord", llm_config, ambiente:)
 }
 
 pub fn start_with_session_supervisor(
   session_supervisor: supervisor.SessionSupervisor,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(DiscordRouter, actor.StartError) {
   channel_router.start_with_session_supervisor(
     "discord",
     session_supervisor,
     llm_config,
+    ambiente:,
   )
 }
 
@@ -67,6 +71,7 @@ pub fn route_inbound_for_handler(
 pub fn direct_handler(
   session_supervisor: supervisor.SessionSupervisor,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> fn(port.ChannelInbound, Subject(port.ChannelStreamEvent)) ->
   Result(port.ChannelHandlerResult, port.ChannelError) {
   let state = channel_common_router.new_interactive_state()
@@ -79,6 +84,7 @@ pub fn direct_handler(
       channel_router.session_resolver("discord"),
       session_supervisor,
       stream_events,
+      ambiente:,
     ).1
   }
 }

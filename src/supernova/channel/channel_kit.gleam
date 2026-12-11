@@ -19,6 +19,7 @@ import supernova/channel/media_reading
 import supernova/channel/port
 import supernova/channel/voice
 import supernova/core/agent_identity
+import supernova/core/closed_group/types as cg_types
 import supernova/core/preferences
 import supernova/infra/safe_io
 import supernova/metrics/record
@@ -124,6 +125,7 @@ pub fn dispatch_inbound(
   inbound: port.ChannelInbound,
   registry_id: String,
   turn_hard_timeout_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   let _ =
     dispatch_inbound_outcome(
@@ -133,6 +135,7 @@ pub fn dispatch_inbound(
       inbound,
       registry_id,
       turn_hard_timeout_ms,
+      ambiente:,
     )
   Nil
 }
@@ -160,6 +163,7 @@ pub fn dispatch_inbound_outcome(
   inbound: port.ChannelInbound,
   registry_id: String,
   turn_hard_timeout_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Dispatched {
   case admit(inbound) {
     False -> Duplicate
@@ -171,6 +175,7 @@ pub fn dispatch_inbound_outcome(
         inbound,
         registry_id,
         turn_hard_timeout_ms,
+        ambiente:,
       )
   }
 }
@@ -184,6 +189,7 @@ pub fn dispatch_recovered(
   message: port.ChannelMessage,
   registry_id: String,
   turn_hard_timeout_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   let _ =
     dispatch_admitted(
@@ -193,6 +199,7 @@ pub fn dispatch_recovered(
       port.InboundMessage(message),
       registry_id,
       turn_hard_timeout_ms,
+      ambiente:,
     )
   Nil
 }
@@ -244,6 +251,7 @@ pub fn dispatch_inbound_bursting(
   inbound: port.ChannelInbound,
   registry_id: String,
   turn_hard_timeout_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   case bursts {
     Some(settings) ->
@@ -255,6 +263,7 @@ pub fn dispatch_inbound_bursting(
         inbound,
         registry_id,
         turn_hard_timeout_ms,
+        ambiente:,
       )
     None ->
       dispatch_inbound(
@@ -264,6 +273,7 @@ pub fn dispatch_inbound_bursting(
         inbound,
         registry_id,
         turn_hard_timeout_ms,
+        ambiente:,
       )
   }
 }
@@ -277,6 +287,7 @@ pub fn dispatch_inbound_coalesced_with(
   inbound: port.ChannelInbound,
   registry_id: String,
   turn_hard_timeout_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   let key = chat_lanes.key_for_registry(registry_id, inbound)
   case inbound {
@@ -297,6 +308,7 @@ pub fn dispatch_inbound_coalesced_with(
                   parts,
                   registry_id,
                   turn_hard_timeout_ms,
+                  ambiente:,
                 )
               })
           }
@@ -309,6 +321,7 @@ pub fn dispatch_inbound_coalesced_with(
             inbound,
             registry_id,
             turn_hard_timeout_ms,
+            ambiente:,
           )
         }
       }
@@ -321,6 +334,7 @@ pub fn dispatch_inbound_coalesced_with(
         inbound,
         registry_id,
         turn_hard_timeout_ms,
+        ambiente:,
       )
     }
   }
@@ -336,6 +350,7 @@ fn release_burst(
   parts: List(port.ChannelMessage),
   registry_id: String,
   turn_hard_timeout_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   case parts {
     [_, _, ..] ->
@@ -353,6 +368,7 @@ fn release_burst(
       registry_id,
       turn_hard_timeout_ms,
       fn() { list.each(parts, fn(part) { finish(port.InboundMessage(part)) }) },
+      ambiente:,
     )
   Nil
 }
@@ -373,6 +389,7 @@ fn dispatch_admitted(
   inbound: port.ChannelInbound,
   registry_id: String,
   turn_hard_timeout_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Dispatched {
   dispatch_admitted_finishing(
     handler,
@@ -382,6 +399,7 @@ fn dispatch_admitted(
     registry_id,
     turn_hard_timeout_ms,
     fn() { finish(inbound) },
+    ambiente:,
   )
 }
 
@@ -395,6 +413,7 @@ fn dispatch_admitted_finishing(
   registry_id: String,
   turn_hard_timeout_ms: Int,
   on_finish: fn() -> Nil,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Dispatched {
   let key = chat_lanes.key_for_registry(registry_id, inbound)
   let #(channel, kind) = case inbound {
@@ -417,6 +436,7 @@ fn dispatch_admitted_finishing(
         inbound,
         key,
         turn_hard_timeout_ms,
+        ambiente:,
       )
       on_finish()
     })
@@ -530,6 +550,7 @@ fn run_inbound_turn(
   inbound: port.ChannelInbound,
   chat_key: String,
   turn_hard_timeout_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   let started = current_timestamp()
   let channel = case inbound {
@@ -538,7 +559,7 @@ fn run_inbound_turn(
   }
   let stream_events = process.new_subject()
   // Audio, video and documents become text before the turn (PRD-A, A-04).
-  let inbound = media_reading.prepare_turn(inbound, send_fn)
+  let inbound = media_reading.prepare_turn(inbound, send_fn, ambiente:)
 
   let voice_for = wants_voice(inbound)
 

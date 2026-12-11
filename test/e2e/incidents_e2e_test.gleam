@@ -8,9 +8,9 @@ import gleam/string
 import gleeunit/should
 import supernova/adapters/sim_router
 import supernova/agenda/runtime as agenda_runtime
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/config
-import supernova/core/closed_group/global as closed_group_global
 import supernova/llm/provider
 import supernova/self/incidents
 
@@ -94,7 +94,8 @@ fn with_agenda(body: fn(sim_router.SimRouter, String) -> a) -> a {
       "test/fixtures/constellation_small.json",
     )
   use <- exception.defer(fn() { envoy.unset("SUPERNOVA_CONSTELLATION_PATH") })
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(cfg(), fn(root) {
     agenda_runtime.configure(
       agenda_runtime.Context(data_dir: root, offset_minutes: -180, clock: fn() {

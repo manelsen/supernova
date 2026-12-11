@@ -28,6 +28,7 @@ import supernova/agenda/runtime as agenda_runtime
 import supernova/agenda/schedule as agenda_schedule
 import supernova/agenda/sweeper as agenda_sweeper
 import supernova/aprovacao/servico as aprovacao_servico
+import supernova/casca/closed_group_global
 import supernova/casca/registry
 import supernova/channel/apagar_mensagem
 import supernova/channel/catalog as channel_catalog
@@ -45,7 +46,6 @@ import supernova/core/access/types as access_types
 import supernova/core/alerts/group_actor as alerts_actor
 import supernova/core/audit_log/actor as audit_actor
 import supernova/core/budget_policy/actor as budget_actor
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/pure as closed_group_pure
 import supernova/core/closed_group/runtime as closed_group_runtime
 import supernova/core/exception_guard
@@ -330,7 +330,7 @@ fn start_services(
   let left_waiting = start_inbox(cfg.data_dir)
 
   // Who reads the audio, video and documents people send (PRD-A).
-  case media_boot.publish(cfg) {
+  case media_boot.publish(cfg, ambiente: closed_group_global.ambiente()) {
     True ->
       io.println("✓ Media reader on: " <> cfg.media.reader_model <> " (Gemini)")
     False ->
@@ -513,7 +513,12 @@ fn start_services(
     True -> Nil
     False ->
       case default_channel_llm_config(cfg) {
-        Ok(llm_config) -> reflection.start_sweeper(cfg.data_dir, llm_config)
+        Ok(llm_config) ->
+          reflection.start_sweeper(
+            cfg.data_dir,
+            llm_config,
+            ambiente: closed_group_global.ambiente(),
+          )
         Error(_) -> Nil
       }
   }
@@ -866,7 +871,12 @@ fn direct_channel_handler(
   session_supervisor: supervisor.SessionSupervisor,
   llm_config: provider.ProviderConfig,
 ) -> port.ChannelHandler {
-  let handlers = direct_routers.handlers(session_supervisor, llm_config)
+  let handlers =
+    direct_routers.handlers(
+      session_supervisor,
+      llm_config,
+      ambiente: closed_group_global.ambiente(),
+    )
   fn(inbound, stream_events) {
     let channel = inbound_channel_name(inbound)
     case dict.get(handlers, channel) {
@@ -894,6 +904,7 @@ fn actor_channel_handler(
         channel.name,
         session_supervisor,
         llm_config,
+        ambiente: closed_group_global.ambiente(),
       )
       |> result.map(fn(router) { #(channel.name, router) })
       |> result.map_error(fn(_) {
@@ -1017,7 +1028,7 @@ pub fn declare_boot_metrics(
 
 /// The gate and `lembrar` read their settings from here (PRD-M).
 fn publish_memory(cfg: config.Config) -> Nil {
-  case memory_boot.publish(cfg) {
+  case memory_boot.publish(cfg, ambiente: closed_group_global.ambiente()) {
     True -> io.println("✓ Memory on: gate and lembrar (Gemini Decision)")
     False -> Nil
   }
@@ -1223,6 +1234,7 @@ fn forget_retry_loop(
             None -> Nil
           }
         },
+        ambiente: closed_group_global.ambiente(),
       )
     })
   forget_retry_loop(data_dir, sessions)

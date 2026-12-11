@@ -12,6 +12,7 @@ import gleeunit/should
 import supernova/adapters/channel_common_router as router
 import supernova/adapters/telegram_router
 import supernova/agenda/turno
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/config
 import supernova/core/session/history_store
@@ -204,7 +205,11 @@ pub fn tool_calls_stay_in_the_conversation_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 100)
     let assert Ok(sup) = supervisor.start_with_history(store)
     let assert Ok(router) =
-      telegram_router.start_with_session_supervisor(sup, support.mock_config())
+      telegram_router.start_with_session_supervisor(
+        sup,
+        support.mock_config(),
+        ambiente: closed_group_global.ambiente(),
+      )
     let handler = fn(inbound, events) {
       telegram_router.route_inbound_for_handler(router, inbound, events)
     }
@@ -258,7 +263,11 @@ pub fn an_agenda_turn_without_tools_is_marked_in_history_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 100)
     let assert Ok(sup) = supervisor.start_with_history(store)
     let assert Ok(router) =
-      telegram_router.start_with_session_supervisor(sup, support.mock_config())
+      telegram_router.start_with_session_supervisor(
+        sup,
+        support.mock_config(),
+        ambiente: closed_group_global.ambiente(),
+      )
     let handler = fn(inbound, events) {
       telegram_router.route_inbound_for_handler(router, inbound, events)
     }

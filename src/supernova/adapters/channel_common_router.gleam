@@ -39,7 +39,6 @@ import supernova/core/agent_identity
 import supernova/core/audit_log/actor as audit_actor
 import supernova/core/audit_log/types as audit_types
 import supernova/core/closed_group/commands as closed_group_commands
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/pure as closed_group_pure
 import supernova/core/closed_group/runtime as closed_group_runtime
 import supernova/core/closed_group/types as closed_group_types
@@ -218,6 +217,7 @@ pub fn handle_inbound(
   default_llm_config: provider.ProviderConfig,
   state: InteractiveRouterState,
   resolve_session: ResolveSessionFromParticipant,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)) {
   handle_inbound_internal(
     expected_channel,
@@ -226,6 +226,7 @@ pub fn handle_inbound(
     state,
     resolve_session,
     None,
+    ambiente:,
   )
 }
 
@@ -240,6 +241,7 @@ pub fn handle_inbound_for_handler(
   state: InteractiveRouterState,
   resolve_session: ResolveSessionFromParticipant,
   stream_events: process.Subject(port.ChannelStreamEvent),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(
   InteractiveRouterState,
   Result(port.ChannelHandlerResult, port.ChannelError),
@@ -252,6 +254,7 @@ pub fn handle_inbound_for_handler(
     resolve_session,
     None,
     stream_events,
+    ambiente:,
   )
 }
 
@@ -264,6 +267,7 @@ pub fn handle_inbound_with_session_supervisor(
   state: InteractiveRouterState,
   resolve_session: ResolveSessionFromParticipant,
   supervisor: session_supervisor.SessionSupervisor,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)) {
   handle_inbound_internal(
     expected_channel,
@@ -272,6 +276,7 @@ pub fn handle_inbound_with_session_supervisor(
     state,
     resolve_session,
     Some(supervisor),
+    ambiente:,
   )
 }
 
@@ -285,6 +290,7 @@ pub fn handle_inbound_with_session_supervisor_for_handler(
   resolve_session: ResolveSessionFromParticipant,
   supervisor: session_supervisor.SessionSupervisor,
   stream_events: process.Subject(port.ChannelStreamEvent),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(
   InteractiveRouterState,
   Result(port.ChannelHandlerResult, port.ChannelError),
@@ -297,6 +303,7 @@ pub fn handle_inbound_with_session_supervisor_for_handler(
     resolve_session,
     Some(supervisor),
     stream_events,
+    ambiente:,
   )
 }
 
@@ -307,6 +314,7 @@ fn handle_inbound_internal(
   state: InteractiveRouterState,
   resolve_session: ResolveSessionFromParticipant,
   supervisor: Option(session_supervisor.SessionSupervisor),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)) {
   case inbound {
     port.InboundMessage(msg) ->
@@ -317,6 +325,7 @@ fn handle_inbound_internal(
         state,
         resolve_session,
         supervisor,
+        ambiente:,
       )
     port.InboundInteraction(interaction) ->
       handle_inbound_interaction(
@@ -325,6 +334,7 @@ fn handle_inbound_internal(
         default_llm_config,
         state,
         resolve_session,
+        ambiente:,
       )
   }
 }
@@ -337,6 +347,7 @@ fn handle_inbound_internal_for_handler(
   resolve_session: ResolveSessionFromParticipant,
   supervisor: Option(session_supervisor.SessionSupervisor),
   stream_events: process.Subject(port.ChannelStreamEvent),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(
   InteractiveRouterState,
   Result(port.ChannelHandlerResult, port.ChannelError),
@@ -351,6 +362,7 @@ fn handle_inbound_internal_for_handler(
         resolve_session,
         supervisor,
         stream_events,
+        ambiente:,
       )
     port.InboundInteraction(interaction) -> {
       let #(next_state, result) =
@@ -360,6 +372,7 @@ fn handle_inbound_internal_for_handler(
           default_llm_config,
           state,
           resolve_session,
+          ambiente:,
         )
 
       #(next_state, map_reply_result_to_handler(result))
@@ -369,8 +382,15 @@ fn handle_inbound_internal_for_handler(
 
 fn closed_group_gate(
   msg: port.ChannelMessage,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(closed_group_types.GateResult) {
-  closed_group_gate_for(msg.channel, msg.channel_id, msg.user_id, msg.content)
+  closed_group_gate_for(
+    msg.channel,
+    msg.channel_id,
+    msg.user_id,
+    msg.content,
+    ambiente:,
+  )
 }
 
 fn closed_group_gate_for(
@@ -378,10 +398,11 @@ fn closed_group_gate_for(
   channel_id: String,
   user_id: String,
   content: String,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(closed_group_types.GateResult) {
-  case closed_group_global.get_runtime() {
+  case ambiente.runtime() {
     None ->
-      case closed_group_global.is_enforced() {
+      case ambiente.enforced() {
         True ->
           Some(closed_group_types.Reply(closed_group_pure.fail_closed_reply))
         False -> None
@@ -412,15 +433,16 @@ fn run_executor_for_context(
   msg: port.ChannelMessage,
   agent_id: String,
   events: Option(process.Subject(port.ChannelStreamEvent)),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(Result(provider.ChatResponse, executor.ExecutorError), List(ToolRound)) {
-  case context, closed_group_global.get_runtime() {
+  case context, ambiente.runtime() {
     Some(turn), Some(runtime) -> {
       // Owned by this turn's process: the gateway calls report here, and
       // the turn collects them once the executor is done.
       let rounds = process.new_subject()
       let run_context =
         executor.RunContext(
-          ..closed_group_runtime.run_context(runtime, turn),
+          ..closed_group_runtime.run_context(runtime, turn, ambiente:),
           purpose: "turn",
         )
       // `tarefa` needs the chat of origin, which only the turn knows; the
@@ -514,7 +536,13 @@ fn run_executor_for_context(
                   }
                 _ if name == sonda.name ->
                   case may_probe {
-                    True -> sonda.execute(origin, arguments, probe_env(invoke))
+                    True ->
+                      sonda.execute(
+                        origin,
+                        arguments,
+                        probe_env(invoke),
+                        ambiente:,
+                      )
                     False -> Error("sonda não é permitida para você")
                   }
                 // A site for the shell (PRD-K, K21): a request to the person,
@@ -533,7 +561,7 @@ fn run_executor_for_context(
                     Some(asked), _, _, True ->
                       ask_for_site(turn.principal_id, msg, asked)
                     None, Some(site), _, True ->
-                      log_in(turn.principal_id, msg, site)
+                      log_in(turn.principal_id, msg, site, ambiente:)
                     // The person's screen, by a link in private (K-09).
                     None, None, Some(reason), True ->
                       call_person_to_screen(turn.principal_id, reason)
@@ -590,7 +618,13 @@ fn run_executor_for_context(
           }
         })
       let outcome =
-        executor.run_with_context(messages, llm_config, offered, recorded)
+        executor.run_with_context(
+          messages,
+          llm_config,
+          offered,
+          recorded,
+          ambiente:,
+        )
       let turn_rounds = drain_rounds(rounds, [])
       // Effects outside the machine are told from the gate's register
       // (PRD-K, K-I9).
@@ -606,9 +640,9 @@ fn run_executor_for_context(
       // An agenda turn is counted by whether its task asks for the computer
       // and whether a tool was called (`agenda/turno`).
       agenda_turno.contar(msg.id, msg.content, turn_rounds != [])
-      #(outcome, list.append(task_rounds(msg.id), turn_rounds))
+      #(outcome, list.append(task_rounds(msg.id, ambiente:), turn_rounds))
     }
-    _, _ -> #(ungoverned_run(messages, llm_config, tools), [])
+    _, _ -> #(ungoverned_run(messages, llm_config, tools, ambiente:), [])
   }
 }
 
@@ -672,8 +706,9 @@ fn log_in(
   principal: String,
   msg: port.ChannelMessage,
   site: String,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Result(String, String) {
-  case closed_group_global.get_config(), cofre.key(), aprovacao_servico.get() {
+  case ambiente.config(), cofre.key(), aprovacao_servico.get() {
     None, _, _ | _, Error(Nil), _ ->
       Error("o cofre de senhas não está ligado nesta instalação")
     _, _, None -> Error("aprovações não estão disponíveis agora")
@@ -853,8 +888,11 @@ fn ask_for_site(
 
 /// A task result arriving as a message is kept in the history as the tool
 /// call it was, like the calls of a turn (#59, PRD-F F-06).
-fn task_rounds(message_id: String) -> List(ToolRound) {
-  case closed_group_global.get_config() {
+fn task_rounds(
+  message_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> List(ToolRound) {
+  case ambiente.config() {
     None -> []
     Some(cfg) ->
       case tasks.result_for_message(cfg.data_dir, message_id) {
@@ -886,8 +924,9 @@ fn run_executor_for_context_with_purpose(
   tools: List(provider.ToolDefinition),
   context: Option(closed_group_types.PrincipalContext),
   purpose: String,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Result(provider.ChatResponse, executor.ExecutorError) {
-  case context, closed_group_global.get_runtime() {
+  case context, ambiente.runtime() {
     Some(turn), Some(runtime) -> {
       let filtered = closed_group_runtime.tools_for(runtime, turn.role, tools)
       executor.run_with_context(
@@ -895,12 +934,13 @@ fn run_executor_for_context_with_purpose(
         llm_config,
         filtered,
         executor.RunContext(
-          ..closed_group_runtime.run_context(runtime, turn),
+          ..closed_group_runtime.run_context(runtime, turn, ambiente:),
           purpose: purpose,
         ),
+        ambiente:,
       )
     }
-    _, _ -> ungoverned_run(messages, llm_config, tools)
+    _, _ -> ungoverned_run(messages, llm_config, tools, ambiente:)
   }
 }
 
@@ -909,9 +949,10 @@ fn ungoverned_run(
   messages: List(provider.ChatMessage),
   llm_config: provider.ProviderConfig,
   tools: List(provider.ToolDefinition),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Result(provider.ChatResponse, executor.ExecutorError) {
-  ungoverned_turn(closed_group_global.is_enforced(), fn() {
-    executor.run(messages, llm_config, tools)
+  ungoverned_turn(ambiente.enforced(), fn() {
+    executor.run(messages, llm_config, tools, ambiente:)
   })
 }
 
@@ -933,20 +974,22 @@ fn run_executor_for_name(
   llm_config: provider.ProviderConfig,
   context: closed_group_types.PrincipalContext,
   call_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Result(provider.ChatResponse, executor.ExecutorError) {
-  case closed_group_global.get_runtime() {
+  case ambiente.runtime() {
     Some(runtime) ->
       executor.run_with_context(
         messages,
         llm_config,
         [],
         executor.RunContext(
-          ..closed_group_runtime.run_context(runtime, context),
+          ..closed_group_runtime.run_context(runtime, context, ambiente:),
           purpose: "name",
           call_id_override: Some(call_id),
         ),
+        ambiente:,
       )
-    None -> ungoverned_run(messages, llm_config, [])
+    None -> ungoverned_run(messages, llm_config, [], ambiente:)
   }
 }
 
@@ -958,11 +1001,12 @@ fn handle_inbound_message_for_handler(
   resolve_session: ResolveSessionFromParticipant,
   supervisor: Option(session_supervisor.SessionSupervisor),
   stream_events: process.Subject(port.ChannelStreamEvent),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(
   InteractiveRouterState,
   Result(port.ChannelHandlerResult, port.ChannelError),
 ) {
-  case closed_group_gate(msg) {
+  case closed_group_gate(msg, ambiente:) {
     None ->
       handle_inbound_message_allowed_for_handler(
         expected_channel,
@@ -973,6 +1017,7 @@ fn handle_inbound_message_for_handler(
         supervisor,
         stream_events,
         None,
+        ambiente:,
       )
     Some(closed_group_types.Allowed(context)) ->
       handle_inbound_message_allowed_for_handler(
@@ -984,6 +1029,7 @@ fn handle_inbound_message_for_handler(
         supervisor,
         stream_events,
         Some(context),
+        ambiente:,
       )
     Some(closed_group_types.Reply(content)) -> #(
       state,
@@ -1005,6 +1051,7 @@ fn handle_inbound_message_allowed_for_handler(
   supervisor: Option(session_supervisor.SessionSupervisor),
   stream_events: process.Subject(port.ChannelStreamEvent),
   context: Option(closed_group_types.PrincipalContext),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(
   InteractiveRouterState,
   Result(port.ChannelHandlerResult, port.ChannelError),
@@ -1029,12 +1076,14 @@ fn handle_inbound_message_allowed_for_handler(
                   session_id,
                   msg.user_id,
                   rich_session,
+                  ambiente:,
                 )
               let #(state_with_profile, llm_config) =
                 agent_llm_config(
                   state_with_profile,
                   profile.agent_id,
                   default_llm_config,
+                  ambiente:,
                 )
 
               case
@@ -1044,6 +1093,7 @@ fn handle_inbound_message_allowed_for_handler(
                   profile,
                   supervisor,
                   rich_session,
+                  ambiente:,
                 )
               {
                 Some(#(next_state, content)) -> #(
@@ -1051,7 +1101,7 @@ fn handle_inbound_message_allowed_for_handler(
                   Ok(port.ImmediateReply(port.reply(to: msg, content: content))),
                 )
                 None ->
-                  case maybe_handle_birth(msg, llm_config, context) {
+                  case maybe_handle_birth(msg, llm_config, context, ambiente:) {
                     Some(reply) -> #(
                       state_with_profile,
                       Ok(port.ImmediateReply(reply)),
@@ -1060,7 +1110,10 @@ fn handle_inbound_message_allowed_for_handler(
                       case bootstrap_command(msg.content) {
                         Some(kind) ->
                           case
-                            closed_group_identity_frozen(profile.agent_id),
+                            closed_group_identity_frozen(
+                              profile.agent_id,
+                              ambiente:,
+                            ),
                             kind
                           {
                             True, StartCommand | True, ResetIdentityCommand -> #(
@@ -1094,6 +1147,7 @@ fn handle_inbound_message_allowed_for_handler(
                                     llm_config,
                                     state_with_profile,
                                     session_id,
+                                    ambiente:,
                                   )
                               }
 
@@ -1109,6 +1163,7 @@ fn handle_inbound_message_allowed_for_handler(
                               llm_config,
                               default_llm_config,
                               state_with_profile,
+                              ambiente:,
                             )
                           {
                             Some(#(next_state, reply)) -> #(
@@ -1123,6 +1178,7 @@ fn handle_inbound_message_allowed_for_handler(
                                   session_id,
                                   profile,
                                   rich_session,
+                                  ambiente:,
                                 )
                               {
                                 Some(#(next_state, result)) -> #(
@@ -1139,6 +1195,7 @@ fn handle_inbound_message_allowed_for_handler(
                                     stream_events,
                                     profile,
                                     context,
+                                    ambiente:,
                                   )),
                                 )
                               }
@@ -1161,8 +1218,9 @@ fn handle_inbound_message(
   state: InteractiveRouterState,
   resolve_session: ResolveSessionFromParticipant,
   supervisor: Option(session_supervisor.SessionSupervisor),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)) {
-  case closed_group_gate(msg) {
+  case closed_group_gate(msg, ambiente:) {
     None ->
       handle_inbound_message_allowed(
         expected_channel,
@@ -1172,6 +1230,7 @@ fn handle_inbound_message(
         resolve_session,
         supervisor,
         None,
+        ambiente:,
       )
     Some(closed_group_types.Allowed(context)) ->
       handle_inbound_message_allowed(
@@ -1182,6 +1241,7 @@ fn handle_inbound_message(
         resolve_session,
         supervisor,
         Some(context),
+        ambiente:,
       )
     Some(closed_group_types.Reply(content)) -> #(
       state,
@@ -1202,6 +1262,7 @@ fn handle_inbound_message_allowed(
   resolve_session: ResolveSessionFromParticipant,
   supervisor: Option(session_supervisor.SessionSupervisor),
   context: Option(closed_group_types.PrincipalContext),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)) {
   case msg.channel != expected_channel {
     True -> #(
@@ -1223,12 +1284,14 @@ fn handle_inbound_message_allowed(
                   session_id,
                   msg.user_id,
                   rich_session,
+                  ambiente:,
                 )
               let #(state_with_profile, llm_config) =
                 agent_llm_config(
                   state_with_profile,
                   profile.agent_id,
                   default_llm_config,
+                  ambiente:,
                 )
 
               case
@@ -1238,6 +1301,7 @@ fn handle_inbound_message_allowed(
                   profile,
                   supervisor,
                   rich_session,
+                  ambiente:,
                 )
               {
                 Some(#(next_state, content)) -> #(
@@ -1253,6 +1317,7 @@ fn handle_inbound_message_allowed(
                         llm_config,
                         state_with_profile,
                         session_id,
+                        ambiente:,
                       )
                     None ->
                       case
@@ -1263,6 +1328,7 @@ fn handle_inbound_message_allowed(
                           llm_config,
                           default_llm_config,
                           state_with_profile,
+                          ambiente:,
                         )
                       {
                         Some(#(next_state, reply)) -> #(next_state, Ok(reply))
@@ -1274,6 +1340,7 @@ fn handle_inbound_message_allowed(
                               session_id,
                               profile,
                               rich_session,
+                              ambiente:,
                             )
                           {
                             Some(result) -> result
@@ -1283,6 +1350,7 @@ fn handle_inbound_message_allowed(
                                   rich_session,
                                   msg.content,
                                   profile,
+                                  ambiente:,
                                 )
                               let #(turn_result, rounds) =
                                 run_executor_for_context(
@@ -1293,6 +1361,7 @@ fn handle_inbound_message_allowed(
                                   msg,
                                   profile.agent_id,
                                   None,
+                                  ambiente:,
                                 )
                               case turn_result {
                                 Ok(chat_response) -> {
@@ -1309,6 +1378,7 @@ fn handle_inbound_message_allowed(
                                     msg.content,
                                     chat_response.content,
                                     llm_config,
+                                    ambiente:,
                                   )
                                   #(
                                     state_with_profile,
@@ -1328,6 +1398,7 @@ fn handle_inbound_message_allowed(
                                     session_id,
                                     msg.content,
                                     error,
+                                    ambiente:,
                                   )
                                   Error(
                                     port.SendFailed(reason: error_ux.friendly(
@@ -1355,12 +1426,19 @@ fn handle_bootstrap_command(
   llm_config: provider.ProviderConfig,
   state: InteractiveRouterState,
   session_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)) {
   case command {
     StartCommand -> {
-      let next_state = set_session_bootstrapped(state, session_id, msg.user_id)
+      let next_state =
+        set_session_bootstrapped(state, session_id, msg.user_id, ambiente:)
       let profile =
-        session_profile_for_session(next_state, session_id, msg.user_id)
+        session_profile_for_session(
+          next_state,
+          session_id,
+          msg.user_id,
+          ambiente:,
+        )
       #(
         next_state,
         Ok(port.reply(
@@ -1373,10 +1451,11 @@ fn handle_bootstrap_command(
       )
     }
     StatusCommand -> {
-      let profile = session_profile_for_session(state, session_id, msg.user_id)
+      let profile =
+        session_profile_for_session(state, session_id, msg.user_id, ambiente:)
       // The closed group has no /start: its agents are born ready.
       let session_line = case
-        closed_self_dir_for_agent(profile.agent_id),
+        closed_self_dir_for_agent(profile.agent_id, ambiente:),
         profile.bootstrapped
       {
         Some(_), _ -> ""
@@ -1411,8 +1490,9 @@ fn handle_bootstrap_command(
       )),
     )
     ReasoningCommand -> {
-      let profile = session_profile_for_session(state, session_id, msg.user_id)
-      let enabled = toggle_reasoning_preference(profile, True)
+      let profile =
+        session_profile_for_session(state, session_id, msg.user_id, ambiente:)
+      let enabled = toggle_reasoning_preference(profile, True, ambiente:)
       let status = case enabled {
         True -> "on"
         False -> "off"
@@ -1427,7 +1507,8 @@ fn handle_bootstrap_command(
     }
     PingCommand -> #(state, Ok(port.reply(to: msg, content: "pong")))
     ResetIdentityCommand -> {
-      let current = session_profile_for_session(state, session_id, msg.user_id)
+      let current =
+        session_profile_for_session(state, session_id, msg.user_id, ambiente:)
       let next_profile =
         SessionProfile(
           ..current,
@@ -1457,8 +1538,10 @@ fn set_session_bootstrapped(
   state: InteractiveRouterState,
   session_id: String,
   user_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> InteractiveRouterState {
-  let current = session_profile_for_session(state, session_id, user_id)
+  let current =
+    session_profile_for_session(state, session_id, user_id, ambiente:)
   let next_profile =
     SessionProfile(
       ..current,
@@ -1473,6 +1556,7 @@ fn session_profile_for_session(
   state: InteractiveRouterState,
   session_id: String,
   _user_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> SessionProfile {
   let profile = case get_profile(state, session_id) {
     Ok(profile) -> profile
@@ -1487,21 +1571,30 @@ fn session_profile_for_session(
         turn_epoch: 0,
       )
   }
-  SessionProfile(..profile, turn_epoch: forget_epoch_for(profile.agent_id))
+  SessionProfile(
+    ..profile,
+    turn_epoch: forget_epoch_for(profile.agent_id, ambiente:),
+  )
 }
 
-fn forget_epoch_for(agent_id: String) -> Int {
-  case closed_self_dir_for_agent(agent_id), closed_group_global.get_config() {
+fn forget_epoch_for(
+  agent_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> Int {
+  case closed_self_dir_for_agent(agent_id, ambiente:), ambiente.config() {
     Some(_), Some(cfg) -> epoch.current(cfg.data_dir, agent_id)
     _, _ -> 0
   }
 }
 
 /// False when the owner forgot while this turn was running.
-fn turn_still_current(profile: SessionProfile) -> Bool {
+fn turn_still_current(
+  profile: SessionProfile,
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> Bool {
   case
-    closed_self_dir_for_agent(profile.agent_id),
-    closed_group_global.get_config()
+    closed_self_dir_for_agent(profile.agent_id, ambiente:),
+    ambiente.config()
   {
     Some(_), Some(cfg) ->
       epoch.unchanged(cfg.data_dir, profile.agent_id, profile.turn_epoch)
@@ -1538,8 +1631,11 @@ fn strip_trailing_slashes(path: String) -> String {
   }
 }
 
-fn workspace_path_for_agent(agent_id: String) -> String {
-  case closed_group_global.get_config() {
+fn workspace_path_for_agent(
+  agent_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> String {
+  case ambiente.config() {
     Some(cfg) ->
       case cfg.access.mode {
         config.Allowlist -> agent_identity.workspace_dir(cfg.data_dir, agent_id)
@@ -1549,14 +1645,19 @@ fn workspace_path_for_agent(agent_id: String) -> String {
   }
 }
 
-fn closed_self_dir_for_agent(agent_id: String) -> Option(String) {
-  closed_data_dir()
+fn closed_self_dir_for_agent(
+  agent_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> Option(String) {
+  closed_data_dir(ambiente:)
   |> option.map(agent_identity.self_dir(_, agent_id))
 }
 
 /// The data dir of the closed group, when it is in force.
-fn closed_data_dir() -> Option(String) {
-  case closed_group_global.get_config() {
+fn closed_data_dir(
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> Option(String) {
+  case ambiente.config() {
     Some(cfg) ->
       case cfg.access.mode {
         config.Allowlist -> Some(cfg.data_dir)
@@ -1566,22 +1667,34 @@ fn closed_data_dir() -> Option(String) {
   }
 }
 
-fn migrate_self_state_for_agent(agent_id: String, self_dir: String) -> Nil {
+fn migrate_self_state_for_agent(
+  agent_id: String,
+  self_dir: String,
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> Nil {
   let _ =
-    state_store.migrate_legacy(workspace_path_for_agent(agent_id), self_dir)
+    state_store.migrate_legacy(
+      workspace_path_for_agent(agent_id, ambiente:),
+      self_dir,
+    )
   Nil
 }
 
-fn load_self_state_for_agent(agent_id: String) -> self_state.SelfState {
-  case closed_data_dir() {
+fn load_self_state_for_agent(
+  agent_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> self_state.SelfState {
+  case closed_data_dir(ambiente:) {
     Some(data_dir) -> {
       migrate_self_state_for_agent(
         agent_id,
         agent_identity.self_dir(data_dir, agent_id),
+        ambiente:,
       )
       desk.read_self(data_dir, agent_id)
     }
-    None -> self_state.from_workspace(workspace_path_for_agent(agent_id))
+    None ->
+      self_state.from_workspace(workspace_path_for_agent(agent_id, ambiente:))
   }
 }
 
@@ -1590,18 +1703,20 @@ fn load_self_state_for_agent(agent_id: String) -> self_state.SelfState {
 fn modify_self_state_for_agent(
   agent_id: String,
   change: fn(self_state.SelfState) -> self_state.SelfState,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Nil {
-  case closed_data_dir() {
+  case closed_data_dir(ambiente:) {
     Some(data_dir) -> {
       migrate_self_state_for_agent(
         agent_id,
         agent_identity.self_dir(data_dir, agent_id),
+        ambiente:,
       )
       let _ = desk.modify_self(data_dir, agent_id, change)
       Nil
     }
     None -> {
-      let workspace_path = workspace_path_for_agent(agent_id)
+      let workspace_path = workspace_path_for_agent(agent_id, ambiente:)
       let _ =
         self_state.save(
           workspace_path,
@@ -1615,16 +1730,19 @@ fn modify_self_state_for_agent(
 fn load_relationship_for_agent(
   agent_id: String,
   user_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> relationship.RelationshipState {
-  case closed_data_dir() {
+  case closed_data_dir(ambiente:) {
     Some(data_dir) -> {
       migrate_self_state_for_agent(
         agent_id,
         agent_identity.self_dir(data_dir, agent_id),
+        ambiente:,
       )
       desk.read_relationship(data_dir, agent_id, user_id)
     }
-    None -> relationship.load(workspace_path_for_agent(agent_id), user_id)
+    None ->
+      relationship.load(workspace_path_for_agent(agent_id, ambiente:), user_id)
   }
 }
 
@@ -1633,17 +1751,19 @@ fn modify_relationship_for_agent(
   agent_id: String,
   user_id: String,
   change: fn(relationship.RelationshipState) -> relationship.RelationshipState,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(relationship.RelationshipState, relationship.RelationshipState) {
-  case closed_data_dir() {
+  case closed_data_dir(ambiente:) {
     Some(data_dir) -> {
       migrate_self_state_for_agent(
         agent_id,
         agent_identity.self_dir(data_dir, agent_id),
+        ambiente:,
       )
       desk.modify_relationship(data_dir, agent_id, user_id, change)
     }
     None -> {
-      let workspace_path = workspace_path_for_agent(agent_id)
+      let workspace_path = workspace_path_for_agent(agent_id, ambiente:)
       let previous = relationship.load(workspace_path, user_id)
       let updated = change(previous)
       let _ = relationship.save(workspace_path, updated)
@@ -1654,8 +1774,9 @@ fn modify_relationship_for_agent(
 
 fn sync_session_profile_from_workspace(
   profile: SessionProfile,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> SessionProfile {
-  let workspace_path = workspace_path_for_agent(profile.agent_id)
+  let workspace_path = workspace_path_for_agent(profile.agent_id, ambiente:)
   case persona_loader.load(workspace_path) {
     Ok(persona) ->
       SessionProfile(
@@ -1675,8 +1796,10 @@ fn ensure_profile_for_turn(
   session_id: String,
   user_id: String,
   rich_session: Option(rich_session.Session),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, SessionProfile) {
-  let profile = session_profile_for_session(state, session_id, user_id)
+  let profile =
+    session_profile_for_session(state, session_id, user_id, ambiente:)
   case rich_session {
     None -> #(state, profile)
     Some(_) ->
@@ -1684,11 +1807,11 @@ fn ensure_profile_for_turn(
       // a core): reading one on every message only held the router up.
       case
         profile.awaiting_bootstrap_answer,
-        closed_self_dir_for_agent(profile.agent_id)
+        closed_self_dir_for_agent(profile.agent_id, ambiente:)
       {
         True, _ | _, Some(_) -> #(state, profile)
         False, None -> {
-          let synced = sync_session_profile_from_workspace(profile)
+          let synced = sync_session_profile_from_workspace(profile, ambiente:)
           #(put_session_profile(state, session_id, synced), synced)
         }
       }
@@ -1751,8 +1874,11 @@ fn should_skip_bootstrap(content: String) -> Bool {
   string.starts_with(string.trim(content), "[")
 }
 
-fn closed_group_identity_frozen(agent_id: String) -> Bool {
-  case closed_group_global.get_config() {
+fn closed_group_identity_frozen(
+  agent_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> Bool {
+  case ambiente.config() {
     Some(cfg) -> self_core.named(cfg.data_dir, agent_id)
     None -> False
   }
@@ -1764,10 +1890,11 @@ fn maybe_handle_legacy_bootstrap(
   session_id: String,
   profile: SessionProfile,
   rich_session: Option(rich_session.Session),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(
   #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)),
 ) {
-  case closed_group_identity_frozen(profile.agent_id) {
+  case closed_group_identity_frozen(profile.agent_id, ambiente:) {
     True -> None
     False ->
       maybe_handle_identity_bootstrap(
@@ -1776,6 +1903,7 @@ fn maybe_handle_legacy_bootstrap(
         session_id,
         profile,
         rich_session,
+        ambiente:,
       )
   }
 }
@@ -1784,14 +1912,15 @@ fn maybe_handle_birth(
   msg: port.ChannelMessage,
   llm_config: provider.ProviderConfig,
   context: Option(closed_group_types.PrincipalContext),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(port.ChannelReply) {
-  case closed_group_global.get_config(), context {
+  case ambiente.config(), context {
     Some(cfg), Some(turn_context) ->
       case cfg.access.mode {
         config.Allowlist -> {
           let principal_id =
             agent_identity.principal_id(msg.channel, msg.user_id)
-          let now = closed_group_global.now()
+          let now = ambiente.now()
           let generate = fn(prompt: String) {
             case
               run_executor_for_context_with_purpose(
@@ -1800,6 +1929,7 @@ fn maybe_handle_birth(
                 [],
                 context,
                 "birth",
+                ambiente:,
               )
             {
               Ok(response) -> Ok(response.content)
@@ -1813,6 +1943,7 @@ fn maybe_handle_birth(
                 llm_config,
                 turn_context,
                 "name:" <> principal_id <> ":" <> int.to_string(now),
+                ambiente:,
               )
             {
               Ok(response) -> Ok(response.content)
@@ -1845,7 +1976,7 @@ fn maybe_handle_birth(
             birth.NameAccepted(name) ->
               Some(port.reply(to: msg, content: birth.accepted_message(name)))
             birth.Unavailable -> {
-              audit_birth_unavailable(principal_id)
+              audit_birth_unavailable(principal_id, ambiente:)
               Some(port.reply(
                 to: msg,
                 content: "A Supernova ainda não está pronta para receber agentes novas.",
@@ -1865,13 +1996,16 @@ fn maybe_handle_birth(
   }
 }
 
-fn audit_birth_unavailable(principal_id: String) -> Nil {
-  case closed_group_global.get_audit() {
+fn audit_birth_unavailable(
+  principal_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> Nil {
+  case ambiente.audit() {
     Some(audit) ->
       audit_actor.log_entry(
         audit,
         audit_types.AuditEntry(
-          timestamp: closed_group_global.now(),
+          timestamp: ambiente.now(),
           agent_id: principal_id,
           operation: "birth_unavailable",
           target: "constellation",
@@ -1889,6 +2023,7 @@ fn maybe_handle_identity_bootstrap(
   session_id: String,
   profile: SessionProfile,
   rich_session: Option(rich_session.Session),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(
   #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)),
 ) {
@@ -1990,7 +2125,7 @@ fn maybe_handle_identity_bootstrap(
                     None -> default_bootstrap_value(persona_types.AskingStyle)
                   }
                   let workspace_path =
-                    workspace_path_for_agent(profile.agent_id)
+                    workspace_path_for_agent(profile.agent_id, ambiente:)
                   case
                     persona_loader.write_bootstrap_files(
                       workspace_path,
@@ -2004,9 +2139,11 @@ fn maybe_handle_identity_bootstrap(
                     Ok(persona) -> {
                       let display_name =
                         persona_loader.extract_name(persona.identity)
-                      modify_self_state_for_agent(profile.agent_id, fn(_) {
-                        self_state.default()
-                      })
+                      modify_self_state_for_agent(
+                        profile.agent_id,
+                        fn(_) { self_state.default() },
+                        ambiente:,
+                      )
                       let next_profile =
                         SessionProfile(
                           ..profile,
@@ -2095,10 +2232,11 @@ fn bootstrap_command(content: String) -> Option(BootstrapCommand) {
 
 fn closed_group_gate_interaction(
   interaction: port.ChannelInteractionMessage,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(closed_group_types.GateResult) {
-  case closed_group_global.get_runtime() {
+  case ambiente.runtime() {
     None ->
-      case closed_group_global.is_enforced() {
+      case ambiente.enforced() {
         True ->
           Some(closed_group_types.Reply(closed_group_pure.fail_closed_reply))
         False -> None
@@ -2135,6 +2273,7 @@ fn handle_inbound_interaction(
   default_llm_config: provider.ProviderConfig,
   state: InteractiveRouterState,
   resolve_session: ResolveSessionFromParticipant,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)) {
   case interaction.channel != expected_channel {
     True -> #(
@@ -2148,7 +2287,7 @@ fn handle_inbound_interaction(
           // Callbacks change session provider/model and persist preferences,
           // so they pass the same access gate as messages. The content is
           // empty: no command is dispatched from a button click.
-          case closed_group_gate_interaction(interaction) {
+          case closed_group_gate_interaction(interaction, ambiente:) {
             Some(closed_group_types.Reply(content)) -> #(
               state,
               Ok(interaction_denial_reply(interaction, content)),
@@ -2164,6 +2303,7 @@ fn handle_inbound_interaction(
                 default_llm_config,
                 state,
                 resolve_session,
+                ambiente:,
               )
           }
       }
@@ -2177,10 +2317,16 @@ fn handle_allowed_interaction(
   default_llm_config: provider.ProviderConfig,
   state: InteractiveRouterState,
   resolve_session: ResolveSessionFromParticipant,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)) {
   let session_id = resolve_session(interaction.channel_id, interaction.user_id)
   let profile =
-    session_profile_for_session(state, session_id, interaction.user_id)
+    session_profile_for_session(
+      state,
+      session_id,
+      interaction.user_id,
+      ambiente:,
+    )
   case approval_button(interaction, profile) {
     Some(content) -> #(state, Ok(interaction_reply(interaction, content, None)))
     None ->
@@ -2190,6 +2336,7 @@ fn handle_allowed_interaction(
         default_llm_config,
         state,
         profile,
+        ambiente:,
       )
   }
 }
@@ -2217,10 +2364,11 @@ fn handle_picker_interaction(
   default_llm_config: provider.ProviderConfig,
   state: InteractiveRouterState,
   profile: SessionProfile,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)) {
   let cat = catalog.current(default_llm_config)
   let #(state, active) =
-    agent_llm_config(state, profile.agent_id, default_llm_config)
+    agent_llm_config(state, profile.agent_id, default_llm_config, ambiente:)
   let answer = fn(next_state, content, shown) {
     #(
       next_state,
@@ -2250,7 +2398,7 @@ fn handle_picker_interaction(
               answer(state, model_picker.unchanged_text(active), active)
             Some(chosen) ->
               answer(
-                choose_model(state, profile.agent_id, chosen),
+                choose_model(state, profile.agent_id, chosen, ambiente:),
                 model_picker.chosen_text(chosen),
                 chosen,
               )
@@ -2277,7 +2425,7 @@ fn handle_picker_interaction(
                   answer(state, model_picker.unchanged_text(active), active)
                 Some(chosen) ->
                   answer(
-                    choose_model(state, profile.agent_id, chosen),
+                    choose_model(state, profile.agent_id, chosen, ambiente:),
                     model_picker.chosen_text(chosen),
                     chosen,
                   )
@@ -2310,11 +2458,13 @@ fn agent_llm_config(
   state: InteractiveRouterState,
   agent_id: String,
   default_llm_config: provider.ProviderConfig,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, provider.ProviderConfig) {
   case get_choice(state, agent_id) {
     Ok(config) -> #(state, config)
     Error(_) -> {
-      let config = kept_choice(agent_id, catalog.current(default_llm_config))
+      let config =
+        kept_choice(agent_id, catalog.current(default_llm_config), ambiente:)
       #(put_choice(state, agent_id, config), config)
     }
   }
@@ -2323,8 +2473,9 @@ fn agent_llm_config(
 fn kept_choice(
   agent_id: String,
   cat: catalog.Catalog,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> provider.ProviderConfig {
-  let preferences = load_self_state_for_agent(agent_id).preferences
+  let preferences = load_self_state_for_agent(agent_id, ambiente:).preferences
   case preferences.model_override {
     Some(model) -> {
       // Files written before the provider was kept: the model belonged to
@@ -2345,10 +2496,15 @@ fn choose_model(
   state: InteractiveRouterState,
   agent_id: String,
   chosen: provider.ProviderConfig,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> InteractiveRouterState {
-  modify_self_state_for_agent(agent_id, fn(current) {
-    self_state.set_model_choice(current, chosen.name, chosen.default_model)
-  })
+  modify_self_state_for_agent(
+    agent_id,
+    fn(current) {
+      self_state.set_model_choice(current, chosen.name, chosen.default_model)
+    },
+    ambiente:,
+  )
   put_choice(state, agent_id, chosen)
 }
 
@@ -2360,6 +2516,7 @@ fn model_command_reply(
   active: provider.ProviderConfig,
   default_llm_config: provider.ProviderConfig,
   state: InteractiveRouterState,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(#(InteractiveRouterState, port.ChannelReply)) {
   let cat = catalog.current(default_llm_config)
   case model_picker.parse(msg.content) {
@@ -2390,7 +2547,7 @@ fn model_command_reply(
           ))
         Some(chosen) ->
           Some(#(
-            choose_model(state, profile.agent_id, chosen),
+            choose_model(state, profile.agent_id, chosen, ambiente:),
             port.reply(to: msg, content: model_picker.chosen_text(chosen)),
           ))
         None ->
@@ -2437,6 +2594,7 @@ fn start_streamed_message_reply(
   stream_events: process.Subject(port.ChannelStreamEvent),
   profile: SessionProfile,
   context: Option(closed_group_types.PrincipalContext),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> port.ChannelHandlerResult {
   // Every turn runs outside the router actor. Gated turns still complete
   // their budget, capability and ledger checks before any content is sent:
@@ -2452,7 +2610,7 @@ fn start_streamed_message_reply(
   // stops too, and its tool calls with it.
   let _ =
     process.spawn(fn() {
-      case closed_data_dir() {
+      case closed_data_dir(ambiente:) {
         Some(data_dir) ->
           desk.turn_started(data_dir, profile.agent_id, process.self())
         None -> Nil
@@ -2468,6 +2626,7 @@ fn start_streamed_message_reply(
             rich_session,
             profile,
             context,
+            ambiente:,
           )
         })
       {
@@ -2491,8 +2650,10 @@ fn run_streamed_message_reply(
   rich_session: Option(rich_session.Session),
   profile: SessionProfile,
   context: Option(closed_group_types.PrincipalContext),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Nil {
-  let messages = executor_messages_for_turn(rich_session, msg.content, profile)
+  let messages =
+    executor_messages_for_turn(rich_session, msg.content, profile, ambiente:)
   let tools = executor.builtin_tools()
   case context {
     Some(_) ->
@@ -2506,6 +2667,7 @@ fn run_streamed_message_reply(
         tools,
         profile,
         context,
+        ambiente:,
       )
     None -> {
       let source = start_executor_stream(messages, llm_config, tools)
@@ -2522,6 +2684,7 @@ fn run_streamed_message_reply(
         "",
         False,
         profile,
+        ambiente:,
       )
     }
   }
@@ -2550,6 +2713,7 @@ fn consume_executor_stream(
   accumulated: String,
   saw_chunk: Bool,
   profile: SessionProfile,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Nil {
   let timeout = case saw_chunk {
     True -> 60_000
@@ -2580,6 +2744,7 @@ fn consume_executor_stream(
         next,
         True,
         profile,
+        ambiente:,
       )
     }
     Ok(llm_stream.ToolCallChunk(_, _, _, _)) ->
@@ -2593,6 +2758,7 @@ fn consume_executor_stream(
         tools,
         profile,
         None,
+        ambiente:,
       )
     Ok(llm_stream.Done) -> {
       let final_content = default_response(msg.content, session_id, accumulated)
@@ -2603,6 +2769,7 @@ fn consume_executor_stream(
         msg.content,
         final_content,
         llm_config,
+        ambiente:,
       )
       process.send(
         events,
@@ -2620,6 +2787,7 @@ fn consume_executor_stream(
         tools,
         profile,
         None,
+        ambiente:,
       )
     Error(_) ->
       fallback_to_non_streaming_reply(
@@ -2632,6 +2800,7 @@ fn consume_executor_stream(
         tools,
         profile,
         None,
+        ambiente:,
       )
   }
 }
@@ -2646,6 +2815,7 @@ fn fallback_to_non_streaming_reply(
   tools: List(provider.ToolDefinition),
   profile: SessionProfile,
   context: Option(closed_group_types.PrincipalContext),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Nil {
   let #(turn_result, rounds) =
     run_executor_for_context(
@@ -2656,6 +2826,7 @@ fn fallback_to_non_streaming_reply(
       msg,
       profile.agent_id,
       Some(events),
+      ambiente:,
     )
   case turn_result {
     Ok(chat_response) -> {
@@ -2674,6 +2845,7 @@ fn fallback_to_non_streaming_reply(
         msg.content,
         final_content,
         llm_config,
+        ambiente:,
       )
       process.send(
         events,
@@ -2681,7 +2853,7 @@ fn fallback_to_non_streaming_reply(
       )
     }
     Error(error) -> {
-      apply_error_self_state(profile, session_id, msg.content, error)
+      apply_error_self_state(profile, session_id, msg.content, error, ambiente:)
       // Deliver the friendly text as the final message: a StreamFailure
       // would leave the channel placeholder hanging and the user would never
       // see why the turn was refused (budget, instance cap, fail closed).
@@ -2723,14 +2895,15 @@ fn maybe_handle_control(
   profile: SessionProfile,
   supervisor: Option(session_supervisor.SessionSupervisor),
   rich_session: Option(rich_session.Session),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(#(InteractiveRouterState, String)) {
   // A password goes to the vault and nowhere else, before anything else
   // reads the message (PRD-K, K-08, K-I3).
-  case maybe_handle_senha(msg, profile) {
+  case maybe_handle_senha(msg, profile, ambiente:) {
     Some(reply) -> Some(#(state, reply))
     None ->
       // So does the secret address of a Google Calendar (PRD-G, fase 1).
-      case maybe_handle_agenda_google(msg, profile) {
+      case maybe_handle_agenda_google(msg, profile, ambiente:) {
         Some(reply) -> Some(#(state, reply))
         None ->
           maybe_handle_control_rest(
@@ -2739,6 +2912,7 @@ fn maybe_handle_control(
             profile,
             supervisor,
             rich_session,
+            ambiente:,
           )
       }
   }
@@ -2750,6 +2924,7 @@ fn maybe_handle_control(
 fn maybe_handle_agenda_google(
   msg: port.ChannelMessage,
   profile: SessionProfile,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(String) {
   case agenda_google_comando.parse(msg.content) {
     None -> None
@@ -2772,7 +2947,7 @@ fn maybe_handle_agenda_google(
           Some(agenda_google_comando.so_no_privado)
         }
         _, _ ->
-          case command, cofre.key(), closed_group_global.get_config() {
+          case command, cofre.key(), ambiente.config() {
             agenda_google_comando.Explicar(errado: False), _, _ ->
               Some(agenda_google_comando.como_conectar)
             agenda_google_comando.Explicar(errado: True), _, _ ->
@@ -2825,10 +3000,11 @@ fn maybe_handle_control_rest(
   profile: SessionProfile,
   supervisor: Option(session_supervisor.SessionSupervisor),
   rich_session: Option(rich_session.Session),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(#(InteractiveRouterState, String)) {
   case
     maybe_forwarded_transcript(msg, rich_session),
-    maybe_handle_preferences(msg, profile)
+    maybe_handle_preferences(msg, profile, ambiente:)
   {
     Some(reply), _ -> Some(#(state, reply))
     None, Some(reply) -> Some(#(state, reply))
@@ -2838,7 +3014,8 @@ fn maybe_handle_control_rest(
         None ->
           case maybe_handle_agenda(msg, profile) {
             Some(reply) -> Some(#(state, reply))
-            None -> maybe_handle_forget(state, msg, profile, supervisor)
+            None ->
+              maybe_handle_forget(state, msg, profile, supervisor, ambiente:)
           }
       }
   }
@@ -2848,6 +3025,7 @@ fn maybe_handle_control_rest(
 fn maybe_handle_senha(
   msg: port.ChannelMessage,
   profile: SessionProfile,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(String) {
   case senha.spoken(msg.content), senha.parse(msg.content) {
     True, _ -> Some(senha.voice_refused)
@@ -2859,7 +3037,7 @@ fn maybe_handle_senha(
         apagar_mensagem.apagar(msg.channel, msg.channel_id, msg.id)
         |> result.is_ok
       }
-      case private, cofre.key(), closed_group_global.get_config() {
+      case private, cofre.key(), ambiente.config() {
         False, _, _ -> {
           let _ = delete()
           Some(senha.only_private)
@@ -2988,6 +3166,7 @@ fn maybe_forwarded_transcript(
 fn maybe_handle_preferences(
   msg: port.ChannelMessage,
   profile: SessionProfile,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(String) {
   let save = fn(cfg: config.Config, next, reply) {
     case preferences.save(cfg.data_dir, profile.agent_id, next) {
@@ -2995,7 +3174,7 @@ fn maybe_handle_preferences(
       Ok(Nil) -> Some(reply)
     }
   }
-  case string.trim(msg.content), closed_group_global.get_config() {
+  case string.trim(msg.content), ambiente.config() {
     "/curto", Some(cfg) ->
       save(
         cfg,
@@ -3119,13 +3298,14 @@ fn maybe_handle_forget(
   msg: port.ChannelMessage,
   profile: SessionProfile,
   supervisor: Option(session_supervisor.SessionSupervisor),
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(#(InteractiveRouterState, String)) {
-  case closed_self_dir_for_agent(profile.agent_id) {
+  case closed_self_dir_for_agent(profile.agent_id, ambiente:) {
     None -> None
     Some(_) -> {
       case closed_group_pure.forget_command(msg.content) {
         Some(closed_group_pure.ForgetStart) -> {
-          let count = case closed_group_global.get_config() {
+          let count = case ambiente.config() {
             Some(cfg) ->
               list.length(memory.experiences(cfg.data_dir, profile.agent_id))
             None -> 0
@@ -3138,11 +3318,7 @@ fn maybe_handle_forget(
             <> " fica. Para confirmar, envie"
             <> " /esquecer confirmo nos próximos 10 minutos."
           Some(#(
-            put_forget_pending(
-              state,
-              profile.agent_id,
-              closed_group_global.now(),
-            ),
+            put_forget_pending(state, profile.agent_id, ambiente.now()),
             reply,
           ))
         }
@@ -3150,7 +3326,7 @@ fn maybe_handle_forget(
           case get_forget_pending(state, profile.agent_id) {
             Error(_) -> Some(#(state, forgotten_without_pending_reply()))
             Ok(at) -> {
-              let now = closed_group_global.now()
+              let now = ambiente.now()
               case now - at <= 600_000 {
                 False ->
                   Some(#(
@@ -3158,7 +3334,7 @@ fn maybe_handle_forget(
                     forgotten_without_pending_reply(),
                   ))
                 True -> {
-                  let cfg = closed_group_global.get_config()
+                  let cfg = ambiente.config()
                   // After the person's turns in flight end (D2): their replies
                   // arrive, and what they said is erased too.
                   let result = case cfg {
@@ -3169,6 +3345,7 @@ fn maybe_handle_forget(
                           profile.agent_id,
                           supervisor,
                           mcp_computer.forget_from_env,
+                          ambiente:,
                         )
                       })
                     None -> Error("runtime unavailable")
@@ -3240,8 +3417,9 @@ fn executor_messages_for_turn(
   rich_session: Option(rich_session.Session),
   content: String,
   profile: SessionProfile,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> List(provider.ChatMessage) {
-  let messages = turn_messages(rich_session, content, profile)
+  let messages = turn_messages(rich_session, content, profile, ambiente:)
   case agenda_runtime.get() {
     None -> messages
     Some(context) -> {
@@ -3265,9 +3443,10 @@ fn executor_messages_for_turn(
 fn current_user_message(
   content: String,
   profile: SessionProfile,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> provider.ChatMessage {
   let #(text, ids) = inbound_media.split(content)
-  let images = case ids, closed_group_global.get_config() {
+  let images = case ids, ambiente.config() {
     [], _ | _, None -> []
     _, Some(cfg) ->
       list.filter_map(ids, fn(id) {
@@ -3279,7 +3458,7 @@ fn current_user_message(
     // Amélie's audio description rules go with the image, for when the
     // person asked nothing else (PRD-A, A-08); only in this turn.
     _ -> {
-      let detail = case closed_group_global.get_config() {
+      let detail = case ambiente.config() {
         Some(cfg) -> preferences.load(cfg.data_dir, profile.agent_id).detail
         None -> preferences.Normal
       }
@@ -3303,30 +3482,31 @@ fn turn_messages(
   rich_session: Option(rich_session.Session),
   content: String,
   profile: SessionProfile,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> List(provider.ChatMessage) {
   let base_messages = case rich_session {
     Some(session) ->
       list.append(
         rich_session.get_history(session)
           |> provider_messages_from_session_history,
-        [current_user_message(content, profile)],
+        [current_user_message(content, profile, ambiente:)],
       )
-    None -> [current_user_message(content, profile)]
+    None -> [current_user_message(content, profile, ambiente:)]
   }
 
-  let workspace_path = workspace_path_for_agent(profile.agent_id)
-  let state = load_self_state_for_agent(profile.agent_id)
+  let workspace_path = workspace_path_for_agent(profile.agent_id, ambiente:)
+  let state = load_self_state_for_agent(profile.agent_id, ambiente:)
   let state_block = self_state.prompt_block(state)
   // Lessons are no longer written or shown: the turn's own history and the
   // memories reflection writes carry what matters. Failures go to the
   // incidents the agent can explain (see self/incidents), shown in every
   // prompt branch through the old lessons slot.
-  let lessons = case incidents_block_for_agent(profile.agent_id) {
+  let lessons = case incidents_block_for_agent(profile.agent_id, ambiente:) {
     "" -> []
     block -> [block]
   }
 
-  case closed_group_global.get_config() {
+  case ambiente.config() {
     Some(cfg) ->
       case self_core.load(cfg.data_dir, profile.agent_id) {
         Some(core) ->
@@ -3354,7 +3534,7 @@ fn turn_messages(
                         "\n",
                       )
                   }
-                  let now = closed_group_global.now()
+                  let now = ambiente.now()
                   let last_user_at = case rich_session {
                     Some(session) -> rich_session.last_user_at(session)
                     None -> None
@@ -3398,6 +3578,7 @@ fn turn_messages(
                       state_block,
                       lessons,
                       profile,
+                      ambiente:,
                     ),
                   )
               }
@@ -3409,6 +3590,7 @@ fn turn_messages(
                   state_block,
                   lessons,
                   profile,
+                  ambiente:,
                 ),
               )
           }
@@ -3421,6 +3603,7 @@ fn turn_messages(
             load_relationship_for_agent(
               profile.agent_id,
               user_id_for_profile(profile),
+              ambiente:,
             )
           let context =
             prompt_assembly.build_companion_system_context(
@@ -3439,7 +3622,13 @@ fn turn_messages(
     None ->
       prompt_assembly.prepare(
         base_messages,
-        core_context_fallback(workspace_path, state_block, lessons, profile),
+        core_context_fallback(
+          workspace_path,
+          state_block,
+          lessons,
+          profile,
+          ambiente:,
+        ),
       )
   }
 }
@@ -3449,9 +3638,14 @@ fn core_context_fallback(
   state_block: String,
   lessons: List(String),
   profile: SessionProfile,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) {
   let relationship_state =
-    load_relationship_for_agent(profile.agent_id, user_id_for_profile(profile))
+    load_relationship_for_agent(
+      profile.agent_id,
+      user_id_for_profile(profile),
+      ambiente:,
+    )
   prompt_assembly.build_companion_system_context(
     workspace_path: workspace_path,
     persona: None,
@@ -3575,24 +3769,32 @@ fn kept_tool_call_decoder() -> decode.Decoder(#(String, String)) {
   decode.success(#(name, arguments))
 }
 
-fn toggle_reasoning_preference(profile: SessionProfile, enabled: Bool) -> Bool {
+fn toggle_reasoning_preference(
+  profile: SessionProfile,
+  enabled: Bool,
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> Bool {
   let toggled = fn(current: self_state.SelfState) {
     !current.preferences.reasoning_visible
   }
   // What was written, so the reply matches the state even with another
   // change in between.
-  let written = case closed_data_dir() {
+  let written = case closed_data_dir(ambiente:) {
     Some(data_dir) ->
       desk.modify_self(data_dir, profile.agent_id, fn(current) {
         self_state.set_reasoning_visible(current, toggled(current))
         |> self_state.set_thinking_enabled(enabled)
       })
     None -> {
-      modify_self_state_for_agent(profile.agent_id, fn(current) {
-        self_state.set_reasoning_visible(current, toggled(current))
-        |> self_state.set_thinking_enabled(enabled)
-      })
-      load_self_state_for_agent(profile.agent_id)
+      modify_self_state_for_agent(
+        profile.agent_id,
+        fn(current) {
+          self_state.set_reasoning_visible(current, toggled(current))
+          |> self_state.set_thinking_enabled(enabled)
+        },
+        ambiente:,
+      )
+      load_self_state_for_agent(profile.agent_id, ambiente:)
     }
   }
   written.preferences.reasoning_visible
@@ -3670,12 +3872,15 @@ fn cut_tool_result(result: String) -> String {
 }
 
 /// "O que aconteceu por aqui", or "" when nothing happened.
-fn incidents_block_for_agent(agent_id: String) -> String {
-  case closed_group_global.get_config() {
+fn incidents_block_for_agent(
+  agent_id: String,
+  ambiente ambiente: closed_group_types.Ambiente,
+) -> String {
+  case ambiente.config() {
     None -> ""
     Some(cfg) ->
       incidents.prompt_block(
-        incidents.recent(cfg.data_dir, agent_id, closed_group_global.now(), 5),
+        incidents.recent(cfg.data_dir, agent_id, ambiente.now(), 5),
         result.unwrap(
           agenda_schedule.timezone_offset(cfg.instance_budget.timezone),
           0,
@@ -3690,8 +3895,9 @@ fn apply_success_self_state(
   user_content: String,
   content: String,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Nil {
-  case turn_still_current(profile) {
+  case turn_still_current(profile, ambiente:) {
     False -> Nil
     True ->
       apply_current_success_self_state(
@@ -3700,6 +3906,7 @@ fn apply_success_self_state(
         user_content,
         content,
         llm_config,
+        ambiente:,
       )
   }
 }
@@ -3710,23 +3917,29 @@ fn apply_current_success_self_state(
   user_content: String,
   content: String,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Nil {
   let suggestion = mood.parse_suggestion(content)
   let outcome = case string.length(content) > 280 {
     True -> mood.LongResponseGenerated
     False -> mood.ToolCallSuccess
   }
-  modify_self_state_for_agent(profile.agent_id, fn(current) {
-    self_state.apply_outcome(current, outcome, "turn_success", suggestion)
-  })
+  modify_self_state_for_agent(
+    profile.agent_id,
+    fn(current) {
+      self_state.apply_outcome(current, outcome, "turn_success", suggestion)
+    },
+    ambiente:,
+  )
   append_journal_turn(
     profile,
     session_id,
     inbound_media.for_history(user_content),
     content,
+    ambiente:,
   )
-  apply_relationship_event(profile, relationship.TurnSuccess)
-  reflection.schedule(profile.agent_id, llm_config)
+  apply_relationship_event(profile, relationship.TurnSuccess, ambiente:)
+  reflection.schedule(profile.agent_id, llm_config, ambiente:)
   Nil
 }
 
@@ -3735,11 +3948,12 @@ fn append_journal_turn(
   session_id: String,
   user_content: String,
   content: String,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Nil {
   case string.starts_with(string.trim(user_content), "/") {
     True -> Nil
     False ->
-      case closed_group_global.get_config() {
+      case ambiente.config() {
         None -> Nil
         Some(cfg) ->
           case cfg.access.mode {
@@ -3747,7 +3961,7 @@ fn append_journal_turn(
             config.Allowlist -> {
               let entry =
                 journal.Entry(
-                  at: closed_group_global.now(),
+                  at: ambiente.now(),
                   origin: profile.agent_id,
                   session: session_id,
                   user: user_content,
@@ -3768,6 +3982,7 @@ fn append_journal_turn(
                     "journal.jsonl",
                     audit_types.AuditSuccess,
                     self_audit.counts([#("trimmed", trimmed)]),
+                    ambiente:,
                   )
                   Nil
                 }
@@ -3784,17 +3999,19 @@ fn apply_error_self_state(
   _session_id: String,
   _user_content: String,
   error: executor.ExecutorError,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Nil {
   // Like the success path: a turn that outlived /esquecer writes nothing.
-  case turn_still_current(profile) {
+  case turn_still_current(profile, ambiente:) {
     False -> Nil
-    True -> apply_current_error_self_state(profile, error)
+    True -> apply_current_error_self_state(profile, error, ambiente:)
   }
 }
 
 fn apply_current_error_self_state(
   profile: SessionProfile,
   error: executor.ExecutorError,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Nil {
   let #(outcome, cause) = case error {
     executor.ToolError(_, _) -> #(mood.ToolCallError, "tool_error")
@@ -3804,11 +4021,13 @@ fn apply_current_error_self_state(
     executor.YieldPaused(_) -> #(mood.LLMFailure, "yield_paused")
     executor.PolicyDenied(_) -> #(mood.LLMFailure, "policy_denied")
   }
-  modify_self_state_for_agent(profile.agent_id, fn(current) {
-    self_state.apply_outcome(current, outcome, cause, None)
-  })
-  record_incident(profile, error)
-  apply_relationship_event(profile, relationship.UserFrustrated)
+  modify_self_state_for_agent(
+    profile.agent_id,
+    fn(current) { self_state.apply_outcome(current, outcome, cause, None) },
+    ambiente:,
+  )
+  record_incident(profile, error, ambiente:)
+  apply_relationship_event(profile, relationship.UserFrustrated, ambiente:)
   Nil
 }
 
@@ -3818,17 +4037,18 @@ fn apply_current_error_self_state(
 fn record_incident(
   profile: SessionProfile,
   error: executor.ExecutorError,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Nil {
-  case closed_group_global.get_config() {
+  case ambiente.config() {
     None -> Nil
     Some(cfg) -> {
       let _ =
         incidents.record_if(
           cfg.data_dir,
           profile.agent_id,
-          closed_group_global.now(),
+          ambiente.now(),
           incident_text(error),
-          fn() { turn_still_current(profile) },
+          fn() { turn_still_current(profile, ambiente:) },
         )
       Nil
     }
@@ -3893,16 +4113,20 @@ fn user_id_for_profile(profile: SessionProfile) -> String {
 fn apply_relationship_event(
   profile: SessionProfile,
   event: relationship.RelationshipEvent,
+  ambiente ambiente: closed_group_types.Ambiente,
 ) -> Nil {
   let user_id = user_id_for_profile(profile)
   let #(previous, updated) =
-    modify_relationship_for_agent(profile.agent_id, user_id, fn(previous) {
-      relationship.apply_event(previous, event)
-    })
+    modify_relationship_for_agent(
+      profile.agent_id,
+      user_id,
+      fn(previous) { relationship.apply_event(previous, event) },
+      ambiente:,
+    )
 
   case relationship.should_refresh_user_markdown(previous, updated) {
     True -> {
-      let workspace_path = workspace_path_for_agent(profile.agent_id)
+      let workspace_path = workspace_path_for_agent(profile.agent_id, ambiente:)
       let _ =
         process.spawn_unlinked(fn() {
           relationship.update_user_history(workspace_path, updated)

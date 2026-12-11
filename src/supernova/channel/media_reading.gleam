@@ -21,7 +21,7 @@ import supernova/channel/port
 import supernova/core/access/actor as access_actor
 import supernova/core/access/types as access_types
 import supernova/core/agent_identity
-import supernova/core/closed_group/global as closed_group_global
+import supernova/core/closed_group/types as cg_types
 import supernova/core/media_prompts
 import supernova/core/preferences
 
@@ -90,8 +90,11 @@ pub fn current() -> Option(Settings) {
 /// chat's lane, after the message is in the inbox). A paid reading only
 /// for a person with access: a stranger's video costs nothing, and the
 /// gate answers them as usual.
-pub fn prepare_inbound(inbound: port.ChannelInbound) -> port.ChannelInbound {
-  read_inbound(inbound).0
+pub fn prepare_inbound(
+  inbound: port.ChannelInbound,
+  ambiente ambiente: cg_types.Ambiente,
+) -> port.ChannelInbound {
+  read_inbound(inbound, ambiente:).0
 }
 
 /// Marks a message that only carried forwarded audio: the router answers
@@ -108,8 +111,9 @@ pub const forwarded_marker = "\u{2063}[transcrição encaminhada]\n"
 pub fn prepare_turn(
   inbound: port.ChannelInbound,
   send: fn(port.ChannelReply) -> Result(Nil, port.ChannelError),
+  ambiente ambiente: cg_types.Ambiente,
 ) -> port.ChannelInbound {
-  case inbound, read_inbound(inbound) {
+  case inbound, read_inbound(inbound, ambiente:) {
     port.InboundMessage(original), #(port.InboundMessage(read), readings) -> {
       let audio = list.filter(readings, fn(r) { r.kind == Audio })
       let forwarded = list.filter(audio, fn(r) { r.forwarded })
@@ -125,7 +129,7 @@ pub fn prepare_turn(
         _, _, _ -> {
           // The preferences are read only when there is audio to transcribe:
           // most turns are plain text.
-          case own != [] && wants_transcription(original) {
+          case own != [] && wants_transcription(original, ambiente:) {
             True -> {
               let _ =
                 send(port.reply(to: original, content: transcript_reply(own)))
@@ -168,8 +172,11 @@ fn only_media(content: String) -> Bool {
   == ""
 }
 
-fn wants_transcription(message: port.ChannelMessage) -> Bool {
-  case closed_group_global.get_config() {
+fn wants_transcription(
+  message: port.ChannelMessage,
+  ambiente ambiente: cg_types.Ambiente,
+) -> Bool {
+  case ambiente.config() {
     None -> False
     Some(cfg) ->
       preferences.load(
@@ -181,16 +188,17 @@ fn wants_transcription(message: port.ChannelMessage) -> Bool {
 
 fn read_inbound(
   inbound: port.ChannelInbound,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> #(port.ChannelInbound, List(Reading)) {
   case inbound {
     port.InboundInteraction(_) -> #(inbound, [])
     port.InboundMessage(message) ->
-      case non_image_refs(message.content), closed_group_global.get_config() {
+      case non_image_refs(message.content), ambiente.config() {
         False, _ | _, None -> #(inbound, [])
         True, Some(cfg) -> {
           let principal =
             agent_identity.principal_id(message.channel, message.user_id)
-          let settings = case current(), has_access(principal) {
+          let settings = case current(), has_access(principal, ambiente:) {
             Some(settings), True -> settings
             // No reader, or no access: notes only, nothing spent.
             _, _ ->
@@ -223,8 +231,8 @@ fn non_image_refs(content: String) -> Bool {
   |> list.any(fn(ref) { ref.0 != Image })
 }
 
-fn has_access(principal: String) -> Bool {
-  case closed_group_global.get_runtime() {
+fn has_access(principal: String, ambiente ambiente: cg_types.Ambiente) -> Bool {
+  case ambiente.runtime() {
     None -> False
     Some(runtime) ->
       case access_actor.try_check(runtime.access, principal) {

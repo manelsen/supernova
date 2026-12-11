@@ -9,7 +9,6 @@ import gleam/result
 import gleam/string
 import supernova/config
 import supernova/core/audit_log/types as audit_types
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/runtime as closed_runtime
 import supernova/core/closed_group/types as closed_types
 import supernova/core/executor
@@ -149,8 +148,9 @@ pub fn maybe_apply(
   principal: String,
   llm_config: provider.ProviderConfig,
   now: Int,
+  ambiente ambiente: closed_types.Ambiente,
 ) -> Result(Bool, String) {
-  let drift_config = case closed_group_global.get_config() {
+  let drift_config = case ambiente.config() {
     Some(cfg) -> cfg.drift
     None -> config.default_drift_config()
   }
@@ -189,6 +189,7 @@ pub fn maybe_apply(
                 pressures,
                 llm_config,
                 now,
+                ambiente:,
               )
           }
       }
@@ -205,6 +206,7 @@ fn apply_candidate(
   pressures: List(memory.Pressure),
   llm_config: provider.ProviderConfig,
   now: Int,
+  ambiente ambiente: closed_types.Ambiente,
 ) -> Result(Bool, String) {
   use template <- result.try(case read_file(prompt_path) {
     Ok(text) -> Ok(text)
@@ -215,6 +217,7 @@ fn apply_candidate(
         prompt_path,
         audit_types.AuditFailure,
         "missing prompt",
+        ambiente:,
       )
       Error("drift prompt unavailable")
     }
@@ -241,7 +244,7 @@ fn apply_candidate(
     provider.system_message(prompt),
     provider.user_message("Escreva o parágrafo agora."),
   ]
-  use runtime <- result.try(case closed_group_global.get_runtime() {
+  use runtime <- result.try(case ambiente.runtime() {
     None -> {
       audit.record(
         principal,
@@ -249,6 +252,7 @@ fn apply_candidate(
         "ledger",
         audit_types.AuditDenied,
         "runtime unavailable",
+        ambiente:,
       )
       Error("runtime unavailable")
     }
@@ -258,6 +262,7 @@ fn apply_candidate(
     closed_runtime.run_context(
       runtime,
       closed_types.PrincipalContext(principal_id: principal, role: "member"),
+      ambiente:,
     )
   let run_context =
     executor.RunContext(
@@ -265,7 +270,9 @@ fn apply_candidate(
       purpose: "drift",
       call_id_override: Some("drift:" <> principal <> ":" <> int.to_string(now)),
     )
-  case executor.run_with_context(messages, llm_config, [], run_context) {
+  case
+    executor.run_with_context(messages, llm_config, [], run_context, ambiente:)
+  {
     Error(executor.PolicyDenied(reason)) -> {
       audit.record(
         principal,
@@ -273,6 +280,7 @@ fn apply_candidate(
         "ledger",
         audit_types.AuditDenied,
         reason,
+        ambiente:,
       )
       Error(reason)
     }
@@ -283,6 +291,7 @@ fn apply_candidate(
         "llm",
         audit_types.AuditFailure,
         "llm error",
+        ambiente:,
       )
       Error("llm error")
     }
@@ -296,6 +305,7 @@ fn apply_candidate(
             principal,
             audit_types.AuditDenied,
             reason,
+            ambiente:,
           )
           Ok(False)
         }
@@ -317,6 +327,7 @@ fn apply_candidate(
             principal,
             audit_types.AuditSuccess,
             candidate.from <> "->" <> candidate.to,
+            ambiente:,
           )
           Ok(True)
         }

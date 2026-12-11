@@ -20,6 +20,7 @@ import gleeunit
 import gleeunit/should
 import supernova/adapters/sim_router
 import supernova/agenda/runtime as agenda_runtime
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/config
 import supernova/core/session/history_store.{HistoryStore, StoredMessage}
@@ -162,7 +163,8 @@ fn with_turn(body: fn(sim_router.SimRouter, String) -> a) -> a {
     )
   use <- exception.defer(fn() { envoy.unset("SUPERNOVA_CONSTELLATION_PATH") })
   use <- exception.defer(runtime.clear)
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(cfg(), fn(root) {
     agenda_runtime.configure(
       agenda_runtime.Context(data_dir: root, offset_minutes: -180, clock: fn() {

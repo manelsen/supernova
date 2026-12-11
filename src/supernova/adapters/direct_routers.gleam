@@ -18,6 +18,7 @@ import supernova/adapters/telegram_router
 import supernova/adapters/whatsapp_router
 import supernova/channel/catalog as channel_catalog
 import supernova/channel/port
+import supernova/core/closed_group/types as cg_types
 import supernova/core/session/supervisor
 import supernova/llm/provider
 
@@ -30,11 +31,12 @@ pub type DirectHandler =
 pub fn handlers(
   session_supervisor: supervisor.SessionSupervisor,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> dict.Dict(String, DirectHandler) {
   channel_catalog.all()
   |> list.filter(fn(channel) { channel.routes_inbound })
   |> list.fold(dict.new(), fn(table, channel) {
-    case handler_for(channel.name, session_supervisor, llm_config) {
+    case handler_for(channel.name, session_supervisor, llm_config, ambiente:) {
       Some(handler) -> dict.insert(table, channel.name, handler)
       None -> table
     }
@@ -45,18 +47,41 @@ fn handler_for(
   name: String,
   session_supervisor: supervisor.SessionSupervisor,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Option(DirectHandler) {
   case name {
     "discord" ->
-      Some(discord_router.direct_handler(session_supervisor, llm_config))
+      Some(discord_router.direct_handler(
+        session_supervisor,
+        llm_config,
+        ambiente:,
+      ))
     "telegram" ->
-      Some(telegram_router.direct_handler(session_supervisor, llm_config))
-    "slack" -> Some(slack_router.direct_handler(session_supervisor, llm_config))
+      Some(telegram_router.direct_handler(
+        session_supervisor,
+        llm_config,
+        ambiente:,
+      ))
+    "slack" ->
+      Some(slack_router.direct_handler(
+        session_supervisor,
+        llm_config,
+        ambiente:,
+      ))
     "matrix" ->
-      Some(matrix_router.direct_handler(session_supervisor, llm_config))
-    "sim" -> Some(sim_router.direct_handler(session_supervisor, llm_config))
+      Some(matrix_router.direct_handler(
+        session_supervisor,
+        llm_config,
+        ambiente:,
+      ))
+    "sim" ->
+      Some(sim_router.direct_handler(session_supervisor, llm_config, ambiente:))
     "whatsapp" ->
-      Some(whatsapp_router.direct_handler(session_supervisor, llm_config))
+      Some(whatsapp_router.direct_handler(
+        session_supervisor,
+        llm_config,
+        ambiente:,
+      ))
     _ -> None
   }
 }

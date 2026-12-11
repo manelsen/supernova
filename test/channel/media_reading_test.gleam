@@ -10,6 +10,7 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
+import supernova/casca/closed_group_global
 import supernova/channel/inbound_media.{Audio, Document, Image, Video}
 import supernova/channel/media_boot
 import supernova/channel/media_reading
@@ -177,14 +178,16 @@ pub fn the_estimate_follows_the_documented_rates_test() {
 
 pub fn the_reader_is_published_only_with_a_key_test() {
   let base = config.default_config()
-  media_boot.publish(base) |> should.be_false()
+  media_boot.publish(base, ambiente: closed_group_global.ambiente())
+  |> should.be_false()
   media_reading.current() |> should.equal(None)
   let keyed =
     config.Config(
       ..base,
       media: config.MediaConfig(..base.media, api_key: Some("chave")),
     )
-  media_boot.publish(keyed) |> should.be_true()
+  media_boot.publish(keyed, ambiente: closed_group_global.ambiente())
+  |> should.be_true()
   let assert Some(settings) = media_reading.current()
   settings.audio |> should.be_true()
   // Without a ledger there is no paid reading.
@@ -297,7 +300,8 @@ pub fn the_boot_wires_frames_to_gemini_test() {
       media: config.MediaConfig(..base.media, api_key: Some("chave")),
     )
   let gemini = gemini_fake.start(process.new_subject())
-  let assert Some(settings) = media_boot.settings(keyed, gemini)
+  let assert Some(settings) =
+    media_boot.settings(keyed, gemini, ambiente: closed_group_global.ambiente())
   let assert Ok(_) = write(dir <> "/q0.png", <<1, 2, 3>>)
   let assert Ok(read) =
     settings.frames_reader([dir <> "/q0.png"], "Descreva o sticker animado.")
@@ -319,7 +323,13 @@ pub fn the_boot_wires_frames_to_gemini_test() {
 /// (the price doubles on 1/1/2027).
 pub fn the_boot_wires_the_voice_test() {
   let base = config.default_config()
-  media_boot.voice_settings(base, "http://x", fn() { 0 }) |> should.equal(None)
+  media_boot.voice_settings(
+    base,
+    "http://x",
+    fn() { 0 },
+    ambiente: closed_group_global.ambiente(),
+  )
+  |> should.equal(None)
   let keyed =
     config.Config(
       ..base,
@@ -327,7 +337,12 @@ pub fn the_boot_wires_the_voice_test() {
     )
   let gemini = gemini_fake.start(process.new_subject())
   let assert Some(speaking) =
-    media_boot.voice_settings(keyed, gemini, fn() { 0 })
+    media_boot.voice_settings(
+      keyed,
+      gemini,
+      fn() { 0 },
+      ambiente: closed_group_global.ambiente(),
+    )
   let assert Ok(#(wav, 61, 430)) = speaking.speak("Olá!")
   let assert <<"RIFF":utf8, _:bits>> = wav
   // Without a ledger, no paid speech.

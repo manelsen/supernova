@@ -4,7 +4,7 @@
 
 import gleam/option.{type Option, None, Some}
 import supernova/config
-import supernova/core/closed_group/global as closed_group_global
+import supernova/core/closed_group/types as cg_types
 import supernova/memory/decision
 import supernova/memory/ledger
 import supernova/memory/runtime
@@ -15,6 +15,7 @@ pub fn settings(
   cfg: config.Config,
   transport: decision.Transport,
   _now: fn() -> Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Option(runtime.Settings) {
   let recall = cfg.conversation.recall
   case recall.enabled, recall.api_key {
@@ -41,7 +42,7 @@ pub fn settings(
         recall_timeout_ms: recall.recall_timeout_ms,
         // Fail closed: without a ledger to admit the call, no paid call.
         admit: fn(principal, estimate) {
-          case closed_group_global.get_ledger() {
+          case ambiente.ledger() {
             None -> Error(Nil)
             Some(book) ->
               ledger.admit(
@@ -60,8 +61,11 @@ pub fn settings(
 }
 
 /// Publish the settings, or turn the memory off. True when on.
-pub fn publish(cfg: config.Config) -> Bool {
-  case settings(cfg, decision.hackney_transport(), now_ms) {
+pub fn publish(
+  cfg: config.Config,
+  ambiente ambiente: cg_types.Ambiente,
+) -> Bool {
+  case settings(cfg, decision.hackney_transport(), now_ms, ambiente:) {
     Some(s) -> {
       runtime.configure(s)
       True

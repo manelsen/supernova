@@ -7,6 +7,7 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova
+import supernova/casca/closed_group_global
 import supernova/channel/pairing
 import supernova/config
 import supernova/core/access/actor as access_actor
@@ -17,7 +18,6 @@ import supernova/core/alerts/group_actor as alerts_actor
 import supernova/core/audit_log/actor as audit_actor
 import supernova/core/budget_policy/actor as budget_actor
 import supernova/core/budget_policy/types as budget_types
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/pure
 import supernova/core/closed_group/runtime as cg_runtime
 import supernova/core/closed_group/types as cg_types
@@ -929,6 +929,7 @@ fn send_usage(
     cg_runtime.run_context(
       runtime,
       cg_types.PrincipalContext(principal_id: principal_id, role: role),
+      ambiente: closed_group_global.ambiente(),
     )
   case context.on_llm_usage {
     Some(record) ->
@@ -1181,6 +1182,7 @@ pub fn admission_uses_routed_model_price_test() {
       cg_runtime.run_context(
         runtime,
         cg_types.PrincipalContext(principal_id: "telegram:123", role: "member"),
+        ambiente: closed_group_global.ambiente(),
       )
     let assert Some(admit) = context.admit_llm
     admit("call-cheap", "mock", "cheap-model", 100)
@@ -1233,6 +1235,7 @@ pub fn admission_reserves_routed_model_estimate_test() {
       cg_runtime.run_context(
         runtime,
         cg_types.PrincipalContext(principal_id: "telegram:123", role: "member"),
+        ambiente: closed_group_global.ambiente(),
       )
     let assert Some(admit) = context.admit_llm
     admit("call-expensive", "mock", "expensive-model", 100)
@@ -1264,6 +1267,7 @@ pub fn network_failure_once_is_unconfirmed_and_retried_test() {
             principal_id: "telegram:123",
             role: "member",
           ),
+          ambiente: closed_group_global.ambiente(),
         )
       let config =
         provider.ProviderConfig(
@@ -1279,6 +1283,7 @@ pub fn network_failure_once_is_unconfirmed_and_retried_test() {
           config,
           [],
           context,
+          ambiente: closed_group_global.ambiente(),
         )
 
       let usage = ledger_actor.get_all_usage(runtime.ledger)
@@ -1319,6 +1324,7 @@ pub fn retry_429_releases_every_reservation_test() {
             principal_id: "telegram:123",
             role: "member",
           ),
+          ambiente: closed_group_global.ambiente(),
         )
       let config =
         provider.ProviderConfig(
@@ -1334,6 +1340,7 @@ pub fn retry_429_releases_every_reservation_test() {
           config,
           [],
           context,
+          ambiente: closed_group_global.ambiente(),
         )
       {
         Error(executor.LLMError(reason: provider.APIError(status: 429, ..))) ->
@@ -1377,6 +1384,7 @@ pub fn retry_second_attempt_can_be_denied_by_cap_test() {
       cg_runtime.run_context(
         runtime,
         cg_types.PrincipalContext(principal_id: "telegram:123", role: "member"),
+        ambiente: closed_group_global.ambiente(),
       )
     let config =
       provider.ProviderConfig(
@@ -1392,6 +1400,7 @@ pub fn retry_second_attempt_can_be_denied_by_cap_test() {
         config,
         [],
         context,
+        ambiente: closed_group_global.ambiente(),
       )
     {
       Error(executor.PolicyDenied(_)) -> Nil

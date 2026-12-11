@@ -10,6 +10,7 @@ import supernova/adapters/sim_router
 import supernova/agenda/runtime as agenda_runtime
 import supernova/agenda/store
 import supernova/agenda/sweeper
+import supernova/casca/closed_group_global
 import supernova/channel/catalog
 import supernova/channel/port
 import supernova/config
@@ -97,7 +98,8 @@ fn with_agenda(body: fn(sim_router.SimRouter, String) -> a) -> a {
       "test/fixtures/constellation_small.json",
     )
   use <- exception.defer(fn() { envoy.unset("SUPERNOVA_CONSTELLATION_PATH") })
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(cfg(), fn(root) {
     agenda_runtime.configure(
       agenda_runtime.Context(data_dir: root, offset_minutes: -180, clock: fn() {
@@ -174,7 +176,11 @@ pub fn the_agent_knows_when_the_person_last_wrote_test() {
   let store = history_store.HistoryStore(data_dir: root, limit: 40)
   let assert Ok(sessions) = session_supervisor.start_with_history(store)
   let assert Ok(router) =
-    sim_router.start_with_session_supervisor(sessions, mock_provider())
+    sim_router.start_with_session_supervisor(
+      sessions,
+      mock_provider(),
+      ambiente: closed_group_global.ambiente(),
+    )
   // Birth: a greeting, the name, the confirmation.
   let _ = say(router, "alice", "oi")
   let _ = say(router, "alice", "Selene")

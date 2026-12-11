@@ -64,7 +64,6 @@ R2 supernova/adapters/matrix_channel -> supernova/config                 # confi
 R2 supernova/adapters/sim_adapter -> supernova/config                    # config junta tipos e carga; separar os tipos pede PRD própria
 R2 supernova/adapters/slack_channel -> supernova/config                  # config junta tipos e carga; separar os tipos pede PRD própria
 R2 supernova/adapters/telegram_channel -> supernova/config               # config junta tipos e carga; separar os tipos pede PRD própria
-R2 supernova/core/closed_group/global -> supernova/config                # config junta tipos e carga; separar os tipos pede PRD própria
 R2 supernova/core/closed_group/pure -> supernova/config                  # config junta tipos e carga; separar os tipos pede PRD própria
 R2 supernova/core/closed_group/runtime -> supernova/config               # config junta tipos e carga; separar os tipos pede PRD própria
 R2 supernova/core/closed_group/types -> supernova/config                 # config junta tipos e carga; separar os tipos pede PRD própria

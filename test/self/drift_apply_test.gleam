@@ -7,9 +7,9 @@ import gleam/option.{None, Some}
 import gleam/result
 import gleam/string
 import gleeunit/should
+import supernova/casca/closed_group_global
 import supernova/config
 import supernova/core/audit_log/actor as audit_actor
-import supernova/core/closed_group/global as closed_group_global
 import supernova/llm/provider
 import supernova/self/core as self_core
 import supernova/self/drift
@@ -102,7 +102,13 @@ pub fn drift_changes_traits_but_not_core_prose_test() {
     let assert Ok(_) =
       memory.append_pressures(root, "sim:alice", over_days(item, 20))
     let assert Ok(True) =
-      drift.maybe_apply(root, "sim:alice", mock_provider(), now)
+      drift.maybe_apply(
+        root,
+        "sim:alice",
+        mock_provider(),
+        now,
+        ambiente: closed_group_global.ambiente(),
+      )
     let assert Some(core) = self_core.load(root, "sim:alice")
     core.traits |> should.equal(["temp_0", "voz_0"])
     self_core.read_prose(root, "sim:alice")
@@ -146,7 +152,13 @@ pub fn under_90_days_does_not_change_test() {
     let assert Ok(_) =
       memory.append_pressures(root, "sim:alice", over_days(item, 20))
     let assert Ok(False) =
-      drift.maybe_apply(root, "sim:alice", mock_provider(), now)
+      drift.maybe_apply(
+        root,
+        "sim:alice",
+        mock_provider(),
+        now,
+        ambiente: closed_group_global.ambiente(),
+      )
     let assert Some(core) = self_core.load(root, "sim:alice")
     core.traits |> should.equal(["temp_1", "voz_0"])
     memory.pressures(root, "sim:alice") |> list.length |> should.equal(20)
@@ -187,7 +199,13 @@ pub fn incoherent_change_does_not_happen_test() {
     let assert Ok(_) =
       memory.append_pressures(root, "sim:alice", over_days(item, 20))
     let assert Ok(False) =
-      drift.maybe_apply(root, "sim:alice", mock_provider(), now)
+      drift.maybe_apply(
+        root,
+        "sim:alice",
+        mock_provider(),
+        now,
+        ambiente: closed_group_global.ambiente(),
+      )
     let assert Some(core) = self_core.load(root, "sim:alice")
     core.traits |> should.equal(["contemplativa", "voz_economica"])
     memory.pressures(root, "sim:alice") |> list.length |> should.equal(20)
@@ -225,7 +243,15 @@ pub fn fifty_runs_without_clock_change_produce_one_drift_test() {
           )
         let assert Ok(_) =
           memory.append_pressures(root, "sim:alice", over_days(item, 20))
-        case drift.maybe_apply(root, "sim:alice", mock_provider(), now) {
+        case
+          drift.maybe_apply(
+            root,
+            "sim:alice",
+            mock_provider(),
+            now,
+            ambiente: closed_group_global.ambiente(),
+          )
+        {
           Ok(True) -> count + 1
           _ -> count
         }
@@ -269,7 +295,13 @@ pub fn missing_runtime_does_not_change_test() {
   let assert Ok(_) =
     memory.append_pressures(root, "sim:alice", over_days(item, 20))
   let assert Error("runtime unavailable") =
-    drift.maybe_apply(root, "sim:alice", mock_provider(), now)
+    drift.maybe_apply(
+      root,
+      "sim:alice",
+      mock_provider(),
+      now,
+      ambiente: closed_group_global.ambiente(),
+    )
   let assert Some(core) = self_core.load(root, "sim:alice")
   core.traits |> should.equal(["temp_1", "voz_0"])
   memory.pressures(root, "sim:alice") |> list.length |> should.equal(20)
@@ -305,7 +337,13 @@ pub fn stale_source_pressure_does_not_drift_test() {
     let assert Ok(_) =
       memory.append_pressures(root, "sim:alice", over_days(first, 20))
     let assert Ok(True) =
-      drift.maybe_apply(root, "sim:alice", mock_provider(), now)
+      drift.maybe_apply(
+        root,
+        "sim:alice",
+        mock_provider(),
+        now,
+        ambiente: closed_group_global.ambiente(),
+      )
     let later = now + 90 * day
     let stale =
       memory.Pressure(
@@ -319,7 +357,13 @@ pub fn stale_source_pressure_does_not_drift_test() {
     let assert Ok(_) =
       memory.append_pressures(root, "sim:alice", over_days(stale, 20))
     let assert Ok(False) =
-      drift.maybe_apply(root, "sim:alice", mock_provider(), later)
+      drift.maybe_apply(
+        root,
+        "sim:alice",
+        mock_provider(),
+        later,
+        ambiente: closed_group_global.ambiente(),
+      )
     let assert Some(core) = self_core.load(root, "sim:alice")
     core.traits |> should.equal(["temp_0", "voz_0"])
     memory.pressures(root, "sim:alice") |> list.length |> should.equal(20)
@@ -453,7 +497,13 @@ pub fn short_addendum_is_rejected_and_retried_test() {
     let now = 1_700_000_000_000
     seed_drift_root(root, now, "PROSA. [mock-drift-20]")
     let assert Ok(False) =
-      drift.maybe_apply(root, "sim:alice", mock_provider(), now)
+      drift.maybe_apply(
+        root,
+        "sim:alice",
+        mock_provider(),
+        now,
+        ambiente: closed_group_global.ambiente(),
+      )
     let assert Some(core) = self_core.load(root, "sim:alice")
     core.traits |> should.equal(["temp_1", "voz_0"])
     memory.pressures(root, "sim:alice") |> list.length |> should.equal(20)
@@ -466,7 +516,13 @@ pub fn short_addendum_is_rejected_and_retried_test() {
     let assert Ok(_) =
       write_file(self_core.prose_path(root, "sim:alice"), "PROSA.")
     let assert Ok(True) =
-      drift.maybe_apply(root, "sim:alice", mock_provider(), now)
+      drift.maybe_apply(
+        root,
+        "sim:alice",
+        mock_provider(),
+        now,
+        ambiente: closed_group_global.ambiente(),
+      )
     assert_recovered(root, now, mock_addendum())
   })
 }
@@ -482,7 +538,13 @@ pub fn long_addendum_is_rejected_test() {
     let now = 1_700_000_000_000
     seed_drift_root(root, now, "PROSA. [mock-drift-200]")
     let assert Ok(False) =
-      drift.maybe_apply(root, "sim:alice", mock_provider(), now)
+      drift.maybe_apply(
+        root,
+        "sim:alice",
+        mock_provider(),
+        now,
+        ambiente: closed_group_global.ambiente(),
+      )
     let assert Some(core) = self_core.load(root, "sim:alice")
     core.traits |> should.equal(["temp_1", "voz_0"])
     memory.pressures(root, "sim:alice") |> list.length |> should.equal(20)

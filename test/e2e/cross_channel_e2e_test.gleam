@@ -11,6 +11,7 @@ import gleam/string
 import gleeunit/should
 import supernova/adapters/channel_router
 import supernova/agenda/runtime as agenda_runtime
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/config
 import supernova/core/identity/aliases
@@ -93,9 +94,19 @@ pub fn what_was_said_on_one_channel_is_found_on_the_other_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sessions) = session_supervisor.start_with_history(store)
     let assert Ok(on_sim) =
-      channel_router.start_with_session_supervisor("sim", sessions, llm)
+      channel_router.start_with_session_supervisor(
+        "sim",
+        sessions,
+        llm,
+        ambiente: closed_group_global.ambiente(),
+      )
     let assert Ok(on_discord) =
-      channel_router.start_with_session_supervisor("discord", sessions, llm)
+      channel_router.start_with_session_supervisor(
+        "discord",
+        sessions,
+        llm,
+        ambiente: closed_group_global.ambiente(),
+      )
 
     // Carol meets her agent on the sim channel.
     let _ = say(on_sim, "sim", "carol", "carol", "oi")

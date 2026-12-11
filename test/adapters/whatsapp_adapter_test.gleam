@@ -1,6 +1,7 @@
 import gleam/option
 import gleeunit/should
 import supernova/adapters/whatsapp_adapter
+import supernova/casca/closed_group_global
 import supernova/channel/channel_kit
 import supernova/channel/port
 
@@ -471,6 +472,7 @@ pub fn start_adapter_send_invalid_bridge_url_returns_error_test() {
         bursts: option.None,
       ),
       fn(_) { Nil },
+      ambiente: closed_group_global.ambiente(),
     )
 
   let reply =

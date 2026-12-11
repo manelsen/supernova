@@ -16,6 +16,7 @@ import gleam/string
 import supernova/adapters/mcp/computer
 import supernova/aprovacao/pedido
 import supernova/aprovacao/servico as aprovacao_servico
+import supernova/core/closed_group/types as cg_types
 import supernova/core/executor
 import supernova/core/principal
 import supernova/llm/provider
@@ -54,6 +55,7 @@ pub fn execute(
   origin: tasks.Origin,
   args_json: String,
   env: Env,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(String, String) {
   let decoder = {
     use kind <- decode.field("tipo", decode.string)
@@ -100,6 +102,7 @@ pub fn execute(
                     reason,
                     env,
                     cost,
+                    ambiente:,
                   )
               }
           }
@@ -215,6 +218,7 @@ fn start(
   reason: String,
   env: Env,
   cost: Float,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(String, String) {
   let limits = condutor.Limits(..condutor.default_limits(kind), cost_usd: cost)
   let label = condutor.kind_name(kind)
@@ -237,6 +241,7 @@ fn start(
             env.base,
             env.llm_config,
             env.costing,
+            ambiente:,
           )
       }
     }

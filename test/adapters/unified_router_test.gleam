@@ -1,6 +1,7 @@
 import gleam/option
 import gleeunit/should
 import supernova/adapters/unified_router
+import supernova/casca/closed_group_global
 import supernova/channel/session
 import supernova/llm/provider
 
@@ -15,7 +16,13 @@ pub fn start_without_manager_test() {
       default_model: "gpt-4",
     )
 
-  let result = unified_router.start("matrix", config, resolver)
+  let result =
+    unified_router.start(
+      "matrix",
+      config,
+      resolver,
+      ambiente: closed_group_global.ambiente(),
+    )
 
   result
   |> should.be_ok()
@@ -32,7 +39,13 @@ pub fn start_with_empty_channel_test() {
       default_model: "gpt-4",
     )
 
-  let result = unified_router.start("", config, resolver)
+  let result =
+    unified_router.start(
+      "",
+      config,
+      resolver,
+      ambiente: closed_group_global.ambiente(),
+    )
 
   result
   |> should.be_ok()
@@ -52,7 +65,13 @@ pub fn session_resolver_integration_test() {
       default_model: "gpt-4",
     )
 
-  let result = unified_router.start("test", config, resolver)
+  let result =
+    unified_router.start(
+      "test",
+      config,
+      resolver,
+      ambiente: closed_group_global.ambiente(),
+    )
 
   result
   |> should.be_ok()

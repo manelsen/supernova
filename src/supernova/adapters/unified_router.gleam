@@ -20,6 +20,7 @@ import gleam/otp/actor
 import supernova/adapters/channel_common_router
 import supernova/channel/port
 import supernova/channel/session.{type SessionResolver}
+import supernova/core/closed_group/types as cg_types
 import supernova/llm/provider
 
 /// Router result type.
@@ -52,6 +53,7 @@ pub type UnifiedRouter =
 fn handle_message(
   state: RouterState,
   message: RouterMessage,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> actor.Next(RouterState, RouterMessage) {
   case message {
     HandleInbound(reply_to, inbound) -> {
@@ -62,6 +64,7 @@ fn handle_message(
           state.llm_config,
           state.interactive_state,
           make_resolve_session(state.session_resolver),
+          ambiente:,
         )
       actor.send(reply_to, result)
       actor.continue(RouterState(..state, interactive_state: next_state))
@@ -76,6 +79,7 @@ fn handle_inbound(
   default_llm_config: provider.ProviderConfig,
   state: channel_common_router.InteractiveRouterState,
   resolve_session: channel_common_router.ResolveSessionFromParticipant,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> #(channel_common_router.InteractiveRouterState, RouteResult) {
   channel_common_router.handle_inbound(
     expected_channel,
@@ -83,6 +87,7 @@ fn handle_inbound(
     default_llm_config,
     state,
     resolve_session,
+    ambiente:,
   )
 }
 
@@ -105,6 +110,7 @@ pub fn start(
   expected_channel: String,
   llm_config: provider.ProviderConfig,
   session_resolver: SessionResolver,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(UnifiedRouter, actor.StartError) {
   let initial_state =
     RouterState(
@@ -116,7 +122,9 @@ pub fn start(
 
   case
     actor.new(initial_state)
-    |> actor.on_message(handle_message)
+    |> actor.on_message(fn(state, message) {
+      handle_message(state, message, ambiente:)
+    })
     |> actor.start
   {
     Ok(started) -> Ok(started.data)
