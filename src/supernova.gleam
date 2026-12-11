@@ -29,6 +29,7 @@ import supernova/agenda/schedule as agenda_schedule
 import supernova/agenda/sweeper as agenda_sweeper
 import supernova/aprovacao/servico as aprovacao_servico
 import supernova/casca/fenix
+import supernova/casca/fenix_recado
 import supernova/casca/registry
 import supernova/channel/apagar_mensagem
 import supernova/channel/catalog as channel_catalog
@@ -133,7 +134,16 @@ pub fn main() -> Nil {
               io.println("Press Ctrl+C to shutdown")
 
               // Block until SIGTERM / shutdown signal
-              let _parada = wait_for_shutdown()
+              let parada = wait_for_shutdown()
+
+              // A fall leaves its note before the VM ends (PRD Fênix,
+              // E2-02); the next boot tells the admins.
+              fenix_recado.ao_parar(
+                cfg.data_dir,
+                parada,
+                current_timestamp(),
+                fenix.quedas(),
+              )
 
               // Graceful shutdown
               shutdown(services)
@@ -391,27 +401,20 @@ fn start_services(
   replay_inbox(channel_reg, channel_handler, left_waiting)
 
   closed_group_global.set_alert_sender(fn(principal_id, text) {
-    case principal.parse(principal_id) {
-      Ok(speaker) -> {
-        let target =
-          channel_catalog.get(speaker.channel).private_chat_for(speaker.user_id)
-        let reply =
-          port.ChannelReply(
-            channel_id: target,
-            content: text,
-            reply_to_id: None,
-            thread_id: None,
-            typing: False,
-            edit_message_id: None,
-            interactive: None,
-            media: [],
-          )
-        let _ = registry.send(channel_reg, speaker.channel, reply)
-        Nil
-      }
-      Error(_) -> Nil
-    }
+    let _ = send_private(channel_reg, principal_id, text)
+    Nil
   })
+
+  // The note of the Fênix (PRD Fênix, E2-02): a boot that finds the reason
+  // of the last fall tells each admin, once.
+  let _ =
+    fenix_recado.avisar(
+      cfg.data_dir,
+      cfg.access.admins,
+      agenda_schedule.timezone_offset(cfg.instance_budget.timezone)
+        |> result.unwrap(0),
+      fn(principal_id, text) { send_private(channel_reg, principal_id, text) },
+    )
 
   // The agenda: entries come due as messages in the person's private chat,
   // run through the same handler and per-chat lane as any message. It stays
@@ -550,6 +553,34 @@ fn start_services(
     sweep_agenda: sweep_agenda,
     fenix: arvore,
   ))
+}
+
+/// Send a text to a person's private chat, on the person's channel.
+fn send_private(
+  channel_reg: registry.ChannelRegistry,
+  principal_id: String,
+  text: String,
+) -> Result(Nil, String) {
+  case principal.parse(principal_id) {
+    Ok(speaker) -> {
+      let target =
+        channel_catalog.get(speaker.channel).private_chat_for(speaker.user_id)
+      let reply =
+        port.ChannelReply(
+          channel_id: target,
+          content: text,
+          reply_to_id: None,
+          thread_id: None,
+          typing: False,
+          edit_message_id: None,
+          interactive: None,
+          media: [],
+        )
+      registry.send(channel_reg, speaker.channel, reply)
+      |> result.map_error(string.inspect)
+    }
+    Error(_) -> Error("not a principal: " <> principal_id)
+  }
 }
 
 fn health_port(cfg: config.Config) -> Int {
