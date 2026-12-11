@@ -9,12 +9,12 @@ import gleam/string
 import gleeunit/should
 import supernova/adapters/telegram
 import supernova/agenda/runtime as agenda_runtime
+import supernova/casca/closed_group_global
 import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/port
 import supernova/config
 import supernova/core/access/actor as access_actor
-import supernova/core/closed_group/global as closed_group_global
 import telegram_fake
 
 fn cfg(fake: telegram_fake.Fake) -> config.Config {

@@ -12,6 +12,7 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/adapters/mcp/computer
+import supernova/casca/closed_group_global
 import supernova/core/executor
 import supernova/core/tool_slots
 import supernova/llm/provider
@@ -123,7 +124,12 @@ pub fn the_tool_checks_its_arguments_test() {
       timeout_ms: 100,
     ))
   let run = fn(args, may_code) {
-    sonda.execute(origin(), args, env(some_pc, may_code))
+    sonda.execute(
+      origin(),
+      args,
+      env(some_pc, may_code),
+      ambiente: closed_group_global.ambiente(),
+    )
   }
   run("{}", False) |> should.be_error
   let assert Error(reason) =
@@ -141,6 +147,7 @@ pub fn the_tool_checks_its_arguments_test() {
     origin(),
     "{\"tipo\":\"web\",\"instrucoes\":\"x\"}",
     env(None, False),
+    ambiente: closed_group_global.ambiente(),
   )
   |> should.be_error
   // A valid probe is accepted at once; it fails later, with no computer.
@@ -153,6 +160,7 @@ pub fn the_tool_checks_its_arguments_test() {
     origin(),
     "{\"tipo\":\"web\",\"instrucoes\":\"x\"}",
     env(some_pc, False),
+    ambiente: closed_group_global.ambiente(),
   )
   |> should.equal(Error("sondas indisponíveis agora"))
   test_workspace.remove_dir_recursive(dir)
@@ -334,7 +342,13 @@ pub fn esquecer_deletes_the_person_s_computer_test() {
   let dir = test_workspace.create_temp_dir("sonda-forget")
   use <- exception.defer(fn() { test_workspace.remove_dir_recursive(dir) })
   let assert Ok(_) =
-    forget.forget(dir, "sim:ana", None, computer.forget_from_env)
+    forget.forget(
+      dir,
+      "sim:ana",
+      None,
+      computer.forget_from_env,
+      ambiente: closed_group_global.ambiente(),
+    )
   // The dispatcher deletes the computer, its volume and its network.
   requests(fake)
   |> list.any(fn(raw) {

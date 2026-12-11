@@ -21,6 +21,7 @@ import supernova/core/budget_policy/actor as budget_actor
 import supernova/core/budget_policy/types as budget_types
 import supernova/core/checkpoint/actor as checkpoint_actor
 import supernova/core/checkpoint/types as checkpoint_types
+import supernova/core/closed_group/types as cg_types
 import supernova/core/complexity_router
 import supernova/core/prompt_log
 import supernova/core/tool_dispatch
@@ -269,8 +270,9 @@ pub fn run(
   messages: List(provider.ChatMessage),
   config: provider.ProviderConfig,
   tools: List(provider.ToolDefinition),
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(provider.ChatResponse, ExecutorError) {
-  run_loop(messages, config, tools, 0, empty_run_context())
+  run_loop(messages, config, tools, 0, empty_run_context(), ambiente:)
 }
 
 /// Run the executor loop with kernel policy callbacks.
@@ -279,8 +281,9 @@ pub fn run_with_context(
   config: provider.ProviderConfig,
   tools: List(provider.ToolDefinition),
   context: RunContext,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(provider.ChatResponse, ExecutorError) {
-  run_loop(messages, config, tools, 0, context)
+  run_loop(messages, config, tools, 0, context, ambiente:)
 }
 
 /// Built-in tool definitions wired by the executor.
@@ -298,6 +301,7 @@ pub fn run_with_checkpoint(
   config: provider.ProviderConfig,
   tools: List(provider.ToolDefinition),
   yield_config: YieldConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(provider.ChatResponse, ExecutorError) {
   run_loop_with_checkpoint(
     messages,
@@ -306,6 +310,7 @@ pub fn run_with_checkpoint(
     0,
     yield_config,
     empty_run_context(),
+    ambiente:,
   )
 }
 
@@ -316,8 +321,17 @@ pub fn run_with_checkpoint_and_context(
   tools: List(provider.ToolDefinition),
   yield_config: YieldConfig,
   context: RunContext,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(provider.ChatResponse, ExecutorError) {
-  run_loop_with_checkpoint(messages, config, tools, 0, yield_config, context)
+  run_loop_with_checkpoint(
+    messages,
+    config,
+    tools,
+    0,
+    yield_config,
+    context,
+    ambiente:,
+  )
 }
 
 /// Request a cooperative manual pause for the current session.
@@ -340,6 +354,7 @@ fn run_loop(
   tools: List(provider.ToolDefinition),
   depth: Int,
   context: RunContext,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(provider.ChatResponse, ExecutorError) {
   // Check recursion depth
   case depth > context.max_rounds {
@@ -366,6 +381,7 @@ fn run_loop(
               tools,
               depth,
               start,
+              ambiente:,
             )
           {
             Ok(response) -> {
@@ -394,6 +410,7 @@ fn run_loop(
                     tools,
                     depth + 1,
                     context,
+                    ambiente:,
                   )
                 }
                 turn_outcome.Empty -> Ok(response)
@@ -419,6 +436,7 @@ fn run_loop_inner_with_checkpoint(
   depth: Int,
   yield_config: YieldConfig,
   context: RunContext,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(provider.ChatResponse, ExecutorError) {
   let decision =
     complexity_router.route(config, messages, list.length(tools), depth)
@@ -440,6 +458,7 @@ fn run_loop_inner_with_checkpoint(
           tools,
           depth,
           start,
+          ambiente:,
         )
       {
         Ok(response) -> {
@@ -470,6 +489,7 @@ fn run_loop_inner_with_checkpoint(
                     depth + 1,
                     yield_config,
                     context,
+                    ambiente:,
                   )
                 }
                 Error(error) -> Error(error)
@@ -730,6 +750,7 @@ fn run_provider_call(
   tools: List(provider.ToolDefinition),
   depth: Int,
   start: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(provider.ChatResponse, ExecutorError) {
   let prompt_tokens = prompt_token_estimate(messages, tools)
   let base_call_id = case context.call_id_override {
@@ -746,6 +767,7 @@ fn run_provider_call(
     prompt_tokens,
     base_call_id,
     1,
+    ambiente:,
   )
 }
 
@@ -759,6 +781,7 @@ fn run_provider_attempt(
   prompt_tokens: Int,
   base_call_id: String,
   attempt: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(provider.ChatResponse, ExecutorError) {
   let call_id = case context.call_id_override {
     Some(_) ->
@@ -781,7 +804,12 @@ fn run_provider_attempt(
     Ok(Nil) ->
       case
         with_llm_span(config.name, config.default_model, depth, fn() {
-          prompt_log.record(context.principal_id, context.purpose, messages)
+          prompt_log.record(
+            context.principal_id,
+            context.purpose,
+            messages,
+            ambiente:,
+          )
           client.chat(messages, config, tools)
         })
       {
@@ -813,6 +841,7 @@ fn run_provider_attempt(
                     prompt_tokens,
                     base_call_id,
                     attempt + 1,
+                    ambiente:,
                   )
                 }
                 retry.DoNotRetry(_) -> Error(LLMError(reason: err))
@@ -1082,6 +1111,7 @@ fn run_loop_with_checkpoint(
   depth: Int,
   yield_config: YieldConfig,
   context: RunContext,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(provider.ChatResponse, ExecutorError) {
   // Check recursion depth
   case depth > max_recursion_depth {
@@ -1096,6 +1126,7 @@ fn run_loop_with_checkpoint(
             depth,
             yield_config,
             context,
+            ambiente:,
           )
         Error(error) -> Error(error)
       }

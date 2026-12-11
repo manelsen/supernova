@@ -12,6 +12,7 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/adapters/mcp/computer
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/core/tool_dispatch
 import supernova/self/epoch
@@ -174,7 +175,13 @@ pub fn esquecer_stops_the_tasks_test() {
   let _ = start(env, "trava", 0, "parada")
   let assert Ok(call) = process.receive(started, 2000)
   let assert Ok(_) =
-    forget.forget(env.dir, agent, None, computer.forget_from_env)
+    forget.forget(
+      env.dir,
+      agent,
+      None,
+      computer.forget_from_env,
+      ambiente: closed_group_global.ambiente(),
+    )
   wait_dead(call, 1000) |> should.be_true
   file_exists(tasks.path(env.dir, agent)) |> should.equal(Ok(False))
   process.receive(env.inbox, 300) |> should.be_error

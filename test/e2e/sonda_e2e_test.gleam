@@ -19,10 +19,10 @@ import gleam/string
 import gleeunit/should
 import supernova/adapters/sim_router
 import supernova/aprovacao/servico as aprovacao_servico
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/config
 import supernova/core/access/types as access_types
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/pure as cg_pure
 import supernova/core/session/supervisor as session_supervisor
 import supernova/core/syscall/actor as syscall_actor
@@ -181,6 +181,7 @@ pub fn a_member_sends_a_web_probe_test() {
           base_url: None,
           default_model: "mock-model",
         ),
+        ambiente: closed_group_global.ambiente(),
       )
     let _ = route(router, message("m1", "oi"))
     let _ = route(router, message("m2", "Lua"))
@@ -290,6 +291,7 @@ pub fn a_costly_probe_asks_first_test() {
           base_url: None,
           default_model: "mock-model",
         ),
+        ambiente: closed_group_global.ambiente(),
       )
     let _ = route(router, message("m1", "oi"))
     let _ = route(router, message("m2", "Lua"))

@@ -13,6 +13,7 @@ import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
+import supernova/core/closed_group/types as cg_types
 import supernova/core/executor
 import supernova/llm/provider
 import supernova/metrics/record
@@ -119,6 +120,7 @@ pub fn run(
   base: executor.RunContext,
   llm_config: provider.ProviderConfig,
   costing: Costing,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(#(Ending, String), String) {
   ffi_spent_reset()
   // What the tools returned, kept in case the probe stops at its ceiling:
@@ -167,7 +169,13 @@ pub fn run(
     provider.user_message(instructions),
   ]
   let outcome =
-    executor.run_with_context(messages, llm_config, hands.tools, context)
+    executor.run_with_context(
+      messages,
+      llm_config,
+      hands.tools,
+      context,
+      ambiente:,
+    )
   let spent = ffi_spent()
   record.count_by(
     "sondas_custo_microusd_total",

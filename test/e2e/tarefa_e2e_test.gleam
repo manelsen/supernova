@@ -13,10 +13,10 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/adapters/sim_router
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/config
 import supernova/core/access/types as access_types
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/pure as cg_pure
 import supernova/core/session/history_store
 import supernova/core/session/supervisor as session_supervisor
@@ -129,6 +129,7 @@ pub fn a_task_answers_now_and_its_result_comes_later_test() {
           base_url: None,
           default_model: "mock-model",
         ),
+        ambiente: closed_group_global.ambiente(),
       )
     // Born and named first.
     let _ = route(router, message("m1", "oi"))

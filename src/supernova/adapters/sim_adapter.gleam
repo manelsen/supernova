@@ -20,8 +20,8 @@ import supernova/channel/chunking
 import supernova/channel/port
 import supernova/channel/session
 import supernova/config
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/pure as closed_group_pure
+import supernova/core/closed_group/types as cg_types
 
 @external(erlang, "supernova_syscall_ffi", "unique_id")
 fn unique_id() -> Int
@@ -64,6 +64,7 @@ pub fn start(
   cfg: config.SimConfig,
   handler: port.ChannelHandler,
   registry_id: String,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(#(port.ChannelAdapter, SimChannel), String) {
   case cfg.enabled {
     False -> Error("sim channel is disabled")
@@ -78,7 +79,7 @@ pub fn start(
           let store = store.data
 
           let serve = fn(req: request.Request(Connection)) {
-            handle_http(req, token, store, handler, registry_id)
+            handle_http(req, token, store, handler, registry_id, ambiente:)
           }
           case
             serve
@@ -226,6 +227,7 @@ fn handle_http(
   store: Subject(StoreMessage),
   handler: port.ChannelHandler,
   registry_id: String,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> response.Response(ResponseData) {
   case authorized(req, token) {
     False ->
@@ -239,7 +241,8 @@ fn handle_http(
           case req.method, path {
             _, ["sim", "messages"] ->
               case bit_array.to_string(req_with_body.body) {
-                Ok(raw) -> handle_post(req, raw, store, handler, registry_id)
+                Ok(raw) ->
+                  handle_post(req, raw, store, handler, registry_id, ambiente:)
                 Error(_) ->
                   json_response(
                     400,
@@ -269,6 +272,7 @@ fn handle_post(
   store: Subject(StoreMessage),
   handler: port.ChannelHandler,
   registry_id: String,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> response.Response(ResponseData) {
   case decode_message(raw) {
     Error(_) ->
@@ -288,7 +292,7 @@ fn handle_post(
           is_bot: False,
           reply_to_id: None,
         )
-      let outcome = run_turn(store, handler, registry_id, message)
+      let outcome = run_turn(store, handler, registry_id, message, ambiente:)
       // The turn is over when the reply is sent: the outcome rides along, so
       // a caller does not have to poll the events to know it.
       json_response(
@@ -311,6 +315,7 @@ fn run_turn(
   handler: port.ChannelHandler,
   registry_id: String,
   message: port.ChannelMessage,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> String {
   let turn_session = session.sim_session_id(message.channel_id, message.user_id)
   // The path of every real channel: the durable inbox and the chat's lane,
@@ -327,11 +332,11 @@ fn run_turn(
   }
   let send_fn = fn(reply: port.ChannelReply) {
     append_parts(store, reply)
-    process.send(waiter, reply_outcome(reply.content))
+    process.send(waiter, reply_outcome(reply.content, ambiente:))
     Ok(Nil)
   }
   let stream_send_fn = fn(base: port.ChannelReply, events) {
-    let outcome = collect_stream(events, store, base)
+    let outcome = collect_stream(events, store, base, ambiente:)
     process.send(waiter, outcome)
     case outcome {
       "error" -> Error(port.SendFailed("sim stream failed"))
@@ -346,6 +351,7 @@ fn run_turn(
       port.InboundMessage(message),
       registry_id,
       channel_kit.turn_hard_timeout_ms,
+      ambiente:,
     )
   {
     channel_kit.Queued ->
@@ -373,12 +379,13 @@ pub fn injector(
   sim: SimChannel,
   handler: port.ChannelHandler,
   registry_id: String,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> fn(port.ChannelInbound) -> Nil {
   fn(inbound) {
     case inbound {
       port.InboundMessage(message) -> {
         process.spawn_unlinked(fn() {
-          run_turn(sim.store, handler, registry_id, message)
+          run_turn(sim.store, handler, registry_id, message, ambiente:)
         })
         Nil
       }
@@ -390,7 +397,7 @@ pub fn injector(
             Ok(Nil)
           },
           fn(base, events) {
-            case collect_stream(events, sim.store, base) {
+            case collect_stream(events, sim.store, base, ambiente:) {
               "error" -> Error(port.SendFailed("sim stream failed"))
               _ -> Ok(Nil)
             }
@@ -398,6 +405,7 @@ pub fn injector(
           inbound,
           registry_id,
           channel_kit.turn_hard_timeout_ms,
+          ambiente:,
         )
     }
   }
@@ -406,8 +414,11 @@ pub fn injector(
 const stream_idle_timeout_ms = 60_000
 
 /// A kernel refusal delivered as a normal reply is still a denied turn.
-fn reply_outcome(content: String) -> String {
-  let denied_reply = case closed_group_global.get_config() {
+fn reply_outcome(
+  content: String,
+  ambiente ambiente: cg_types.Ambiente,
+) -> String {
+  let denied_reply = case ambiente.config() {
     Some(cfg) -> cfg.access.denied_reply
     None -> ""
   }
@@ -421,16 +432,18 @@ fn collect_stream(
   events: Subject(port.ChannelStreamEvent),
   store: Subject(StoreMessage),
   base: port.ChannelReply,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> String {
   case process.receive(events, within: stream_idle_timeout_ms) {
-    Ok(port.StreamToolRound(_)) -> collect_stream(events, store, base)
+    Ok(port.StreamToolRound(_)) ->
+      collect_stream(events, store, base, ambiente:)
     Ok(port.StreamUpdate(reply)) -> {
       append(store, reply)
-      collect_stream(events, store, base)
+      collect_stream(events, store, base, ambiente:)
     }
     Ok(port.StreamComplete(reply)) -> {
       append_parts(store, reply)
-      reply_outcome(reply.content)
+      reply_outcome(reply.content, ambiente:)
     }
     Ok(port.StreamFailure(_reason)) -> {
       append(store, port.ChannelReply(..base, content: "stream failed"))

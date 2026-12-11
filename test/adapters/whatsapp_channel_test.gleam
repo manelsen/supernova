@@ -10,6 +10,7 @@ import gleam/string
 import gleeunit/should
 import gowa_fake
 import supernova/adapters/whatsapp_adapter
+import supernova/casca/closed_group_global
 import supernova/channel/channel_kit
 import supernova/channel/inbound_media
 import supernova/channel/port
@@ -74,6 +75,7 @@ pub fn whatsapp_end_to_end_test() {
       handler,
       channel_kit.StartHooks(..channel_kit.no_start_hooks(), bursts: None),
       fn(reason) { process.send(downs, reason) },
+      ambiente: closed_group_global.ambiente(),
     )
   let assert Ok(server) = webhook_server.start("127.0.0.1", webhook_port)
 
@@ -255,6 +257,7 @@ pub fn with_voice_the_answer_is_a_voice_note_test() {
       handler,
       channel_kit.StartHooks(..channel_kit.no_start_hooks(), bursts: None),
       fn(_) { Nil },
+      ambiente: closed_group_global.ambiente(),
     )
   let assert Ok(server) = webhook_server.start("127.0.0.1", webhook_port + 1)
   let body =

@@ -10,11 +10,13 @@ import supernova/channel/catalog
 import supernova/channel/channel_kit
 import supernova/channel/port
 import supernova/config
+import supernova/core/closed_group/types as cg_types
 
 pub fn start_matrix_channel(
   matrix_cfg: config.MatrixConfig,
   handler: port.ChannelHandler,
   hooks: start_hooks.StartHooks,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(#(port.ChannelAdapter, channel_kit.StreamSendFn), String) {
   case matrix_cfg.homeserver_url, matrix_cfg.token {
     Some(homeserver_url), Some(token) -> {
@@ -30,6 +32,7 @@ pub fn start_matrix_channel(
           inbound,
           hooks.registry_id,
           hooks.turn_hard_timeout_ms,
+          ambiente:,
         )
       })
 

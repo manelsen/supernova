@@ -18,7 +18,6 @@ import supernova/channel/chat_lanes
 import supernova/config
 import supernova/core/agent_identity
 import supernova/core/audit_log/types as audit_types
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/runtime as closed_runtime
 import supernova/core/closed_group/types as closed_types
 import supernova/core/executor
@@ -148,13 +147,17 @@ fn record_attempt(
 }
 
 /// Apply the trigger to every known agent. Called by the hourly sweeper.
-pub fn sweep(data_dir: String, llm_config: provider.ProviderConfig) -> Nil {
-  let now = now_or(closed_group_global.now())
+pub fn sweep(
+  data_dir: String,
+  llm_config: provider.ProviderConfig,
+  ambiente ambiente: closed_types.Ambiente,
+) -> Nil {
+  let now = now_or(ambiente.now())
   list_agent_dirs(data_dir <> "/agents")
   |> list.each(fn(encoded) {
     let principal = agent_identity.decode_principal(encoded)
     guarded(fn() {
-      let _ = reflect(data_dir, principal, llm_config, now)
+      let _ = reflect(data_dir, principal, llm_config, now, ambiente:)
       Nil
     })
   })
@@ -165,15 +168,21 @@ pub fn sweep(data_dir: String, llm_config: provider.ProviderConfig) -> Nil {
 pub fn start_sweeper(
   data_dir: String,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: closed_types.Ambiente,
 ) -> Nil {
-  let _ = process.spawn_unlinked(fn() { sweep_loop(data_dir, llm_config) })
+  let _ =
+    process.spawn_unlinked(fn() { sweep_loop(data_dir, llm_config, ambiente:) })
   Nil
 }
 
-fn sweep_loop(data_dir: String, llm_config: provider.ProviderConfig) -> Nil {
+fn sweep_loop(
+  data_dir: String,
+  llm_config: provider.ProviderConfig,
+  ambiente ambiente: closed_types.Ambiente,
+) -> Nil {
   process.sleep(3_600_000)
-  guarded(fn() { sweep(data_dir, llm_config) })
-  sweep_loop(data_dir, llm_config)
+  guarded(fn() { sweep(data_dir, llm_config, ambiente:) })
+  sweep_loop(data_dir, llm_config, ambiente:)
 }
 
 /// Run `body`, logging and swallowing any crash, so the hourly sweeper keeps
@@ -191,11 +200,15 @@ pub fn guarded(body: fn() -> Nil) -> Nil {
 }
 
 /// Schedule an asynchronous reflection when the trigger fires.
-pub fn schedule(principal: String, llm_config: provider.ProviderConfig) -> Nil {
-  case closed_group_global.get_config() {
+pub fn schedule(
+  principal: String,
+  llm_config: provider.ProviderConfig,
+  ambiente ambiente: closed_types.Ambiente,
+) -> Nil {
+  case ambiente.config() {
     None -> Nil
     Some(cfg) -> {
-      let now = now_or(closed_group_global.now())
+      let now = now_or(ambiente.now())
       case should_reflect(cfg.data_dir, principal, cfg.reflection, now) {
         False -> Nil
         True ->
@@ -205,14 +218,22 @@ pub fn schedule(principal: String, llm_config: provider.ProviderConfig) -> Nil {
             // never outlive the runtime and the turn_end that follows marks
             // its end. Production keeps reflection off the router.
             "harness" -> {
-              let _ = reflect(cfg.data_dir, principal, llm_config, now)
+              let _ =
+                reflect(cfg.data_dir, principal, llm_config, now, ambiente:)
               Nil
             }
             _ -> {
               let _ =
                 chat_lanes.submit("reflection:" <> principal, fn() {
-                  let started = now_or(closed_group_global.now())
-                  let _ = reflect(cfg.data_dir, principal, llm_config, started)
+                  let started = now_or(ambiente.now())
+                  let _ =
+                    reflect(
+                      cfg.data_dir,
+                      principal,
+                      llm_config,
+                      started,
+                      ambiente:,
+                    )
                   Nil
                 })
               Nil
@@ -229,6 +250,7 @@ pub fn reflect(
   principal: String,
   llm_config: provider.ProviderConfig,
   now: Int,
+  ambiente ambiente: closed_types.Ambiente,
 ) -> Result(Outcome, String) {
   reflect_from_epoch(
     data_dir,
@@ -236,6 +258,7 @@ pub fn reflect(
     llm_config,
     now,
     epoch.current(data_dir, principal),
+    ambiente:,
   )
 }
 
@@ -247,9 +270,10 @@ pub fn reflect_from_epoch(
   llm_config: provider.ProviderConfig,
   now: Int,
   started: Int,
+  ambiente ambiente: closed_types.Ambiente,
 ) -> Result(Outcome, String) {
   let now = now_or(now)
-  let cfg = case closed_group_global.get_config() {
+  let cfg = case ambiente.config() {
     Some(cfg) -> cfg.reflection
     None -> config.default_reflection_config()
   }
@@ -260,7 +284,15 @@ pub fn reflect_from_epoch(
         False -> Ok(Skipped)
         True -> {
           let result =
-            reflect_locked(data_dir, principal, llm_config, now, cfg, started)
+            reflect_locked(
+              data_dir,
+              principal,
+              llm_config,
+              now,
+              cfg,
+              started,
+              ambiente:,
+            )
           case result {
             Error("forgotten during reflection") -> Nil
             Error(_) -> record_attempt(data_dir, principal, now, False)
@@ -281,6 +313,7 @@ fn reflect_locked(
   now: Int,
   cfg: config.ReflectionConfig,
   started: Int,
+  ambiente ambiente: closed_types.Ambiente,
 ) -> Result(Outcome, String) {
   let entries = journal.load(data_dir, principal) |> list.take(max_batch)
   case entries {
@@ -295,6 +328,7 @@ fn reflect_locked(
             "core",
             audit_types.AuditFailure,
             "missing core",
+            ambiente:,
           )
           Error("missing core")
         }
@@ -308,6 +342,7 @@ fn reflect_locked(
             "core.md",
             audit_types.AuditFailure,
             "missing core prose",
+            ambiente:,
           )
           Error("missing core prose")
         }
@@ -321,6 +356,7 @@ fn reflect_locked(
             prompt_path,
             audit_types.AuditFailure,
             "missing prompt",
+            ambiente:,
           )
           Error("reflection prompt unavailable")
         }
@@ -335,6 +371,7 @@ fn reflect_locked(
               "constellation",
               audit_types.AuditFailure,
               reason,
+              ambiente:,
             )
             Error(reason)
           }
@@ -359,7 +396,7 @@ fn reflect_locked(
         provider.system_message(prompt),
         provider.user_message("Reflita agora e responda só o JSON."),
       ]
-      use run_context <- result.try(case closed_group_global.get_runtime() {
+      use run_context <- result.try(case ambiente.runtime() {
         None -> {
           audit.record(
             principal,
@@ -367,6 +404,7 @@ fn reflect_locked(
             "ledger",
             audit_types.AuditDenied,
             "runtime unavailable",
+            ambiente:,
           )
           Error("runtime unavailable")
         }
@@ -378,6 +416,7 @@ fn reflect_locked(
                 principal_id: principal,
                 role: "member",
               ),
+              ambiente:,
             )
           Ok(
             executor.RunContext(
@@ -390,7 +429,15 @@ fn reflect_locked(
           )
         }
       })
-      case executor.run_with_context(messages, model_config, [], run_context) {
+      case
+        executor.run_with_context(
+          messages,
+          model_config,
+          [],
+          run_context,
+          ambiente:,
+        )
+      {
         Error(executor.PolicyDenied(reason)) -> {
           audit.record(
             principal,
@@ -398,6 +445,7 @@ fn reflect_locked(
             "ledger",
             audit_types.AuditDenied,
             reason,
+            ambiente:,
           )
           Error(reason)
         }
@@ -408,6 +456,7 @@ fn reflect_locked(
             "llm",
             audit_types.AuditFailure,
             error_text(error),
+            ambiente:,
           )
           Error(error_text(error))
         }
@@ -423,6 +472,7 @@ fn reflect_locked(
                 principal,
                 audit_types.AuditFailure,
                 "forgotten during reflection",
+                ambiente:,
               )
               Error("forgotten during reflection")
             }
@@ -433,6 +483,7 @@ fn reflect_locked(
                 "llm",
                 audit_types.AuditFailure,
                 reason,
+                ambiente:,
               )
               Error(reason)
             }
@@ -490,8 +541,16 @@ fn reflect_locked(
                   #("experiences", list.length(experience_items)),
                   #("pressures", list.length(pressure_items)),
                 ]),
+                ambiente:,
               )
-              let _ = drift.maybe_apply(data_dir, principal, llm_config, now)
+              let _ =
+                drift.maybe_apply(
+                  data_dir,
+                  principal,
+                  llm_config,
+                  now,
+                  ambiente:,
+                )
               Ok(Reflected(
                 experiences: list.length(experience_items),
                 pressures: list.length(pressure_items),

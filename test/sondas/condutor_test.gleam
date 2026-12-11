@@ -7,6 +7,7 @@ import gleam/list
 import gleam/option.{None}
 import gleam/string
 import gleeunit/should
+import supernova/casca/closed_group_global
 import supernova/core/executor
 import supernova/llm/provider
 import supernova/sondas/condutor
@@ -66,6 +67,7 @@ pub fn a_probe_runs_its_tools_and_reports_test() {
       executor.empty_run_context(),
       mock(),
       free(),
+      ambiente: closed_group_global.ambiente(),
     )
   string.starts_with(report, "concluída: Mock response") |> should.be_true
   string.contains(
@@ -91,6 +93,7 @@ pub fn the_conductor_sees_only_what_the_agent_passed_test() {
       executor.empty_run_context(),
       mock(),
       free(),
+      ambiente: closed_group_global.ambiente(),
     )
   let assert [last, first] = prompts()
   first
@@ -117,6 +120,7 @@ pub fn the_cost_cap_stops_the_probe_test() {
       executor.empty_run_context(),
       mock(),
       costing,
+      ambiente: closed_group_global.ambiente(),
     )
   string.starts_with(report, "custo esgotado:") |> should.be_true
   string.contains(report, "O que a sonda juntou até parar") |> should.be_true
@@ -136,6 +140,7 @@ pub fn the_round_limit_ends_the_probe_test() {
       executor.empty_run_context(),
       mock(),
       free(),
+      ambiente: closed_group_global.ambiente(),
     )
   reason |> should.equal("passou de 0 rodadas sem terminar")
   drain(seen, []) |> list.contains(Closed) |> should.be_true
@@ -194,6 +199,7 @@ pub fn stopping_is_a_result_test() {
       executor.empty_run_context(),
       mock(),
       free(),
+      ambiente: closed_group_global.ambiente(),
     )
   string.starts_with(report, "concluída:") |> should.be_true
   list.length(prompts()) |> should.equal(1)

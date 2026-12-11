@@ -13,8 +13,8 @@ import supernova/agenda/store as agenda_store
 import supernova/core/access/actor as access_actor
 import supernova/core/access/types as access_types
 import supernova/core/closed_group/commands
-import supernova/core/closed_group/global
 import supernova/core/closed_group/lookup
+import supernova/core/closed_group/types as cg_types
 import supernova/llm/catalog
 
 /// Suggestions as `#(label, value)` for `command` (without the slash) while
@@ -25,8 +25,9 @@ pub fn for_sender(
   user_id: String,
   command: String,
   typed: String,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> List(#(String, String)) {
-  case lookup.role(channel, chat_id, user_id), global.get_runtime() {
+  case lookup.role(channel, chat_id, user_id, ambiente:), ambiente.runtime() {
     Some(#(principal, role)), Some(runtime) -> {
       let is_admin = role == access_types.Admin
       commands.suggest(

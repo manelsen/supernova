@@ -11,6 +11,7 @@ import supernova/adapters/mattermost_router
 import supernova/adapters/slack_router
 import supernova/adapters/wechat_work_router
 import supernova/adapters/whatsapp_router
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/llm/provider
 import test_workspace
@@ -27,7 +28,11 @@ fn mock_provider_config() -> provider.ProviderConfig {
 
 pub fn matrix_router_smoke_test() {
   use _ <- test_workspace.with_isolated_workspace("new-router")
-  let assert Ok(router) = matrix_router.start(mock_provider_config())
+  let assert Ok(router) =
+    matrix_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     port.ChannelMessage(
       id: "matrix-1",
@@ -45,7 +50,11 @@ pub fn matrix_router_smoke_test() {
 
 pub fn lark_router_smoke_test() {
   use _ <- test_workspace.with_isolated_workspace("new-router")
-  let assert Ok(router) = lark_router.start(mock_provider_config())
+  let assert Ok(router) =
+    lark_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     port.ChannelMessage(
       id: "lark-1",
@@ -63,7 +72,11 @@ pub fn lark_router_smoke_test() {
 
 pub fn google_chat_router_smoke_test() {
   use _ <- test_workspace.with_isolated_workspace("new-router")
-  let assert Ok(router) = google_chat_router.start(mock_provider_config())
+  let assert Ok(router) =
+    google_chat_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     port.ChannelMessage(
       id: "gc-1",
@@ -81,7 +94,11 @@ pub fn google_chat_router_smoke_test() {
 
 pub fn slack_router_smoke_test() {
   use _ <- test_workspace.with_isolated_workspace("new-router")
-  let assert Ok(router) = slack_router.start(mock_provider_config())
+  let assert Ok(router) =
+    slack_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     port.ChannelMessage(
       id: "slack-1",
@@ -99,7 +116,11 @@ pub fn slack_router_smoke_test() {
 
 pub fn mattermost_router_smoke_test() {
   use _ <- test_workspace.with_isolated_workspace("new-router")
-  let assert Ok(router) = mattermost_router.start(mock_provider_config())
+  let assert Ok(router) =
+    mattermost_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     port.ChannelMessage(
       id: "mm-1",
@@ -117,7 +138,11 @@ pub fn mattermost_router_smoke_test() {
 
 pub fn wechat_work_router_smoke_test() {
   use _ <- test_workspace.with_isolated_workspace("new-router")
-  let assert Ok(router) = wechat_work_router.start(mock_provider_config())
+  let assert Ok(router) =
+    wechat_work_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     port.ChannelMessage(
       id: "wcw-1",
@@ -135,7 +160,11 @@ pub fn wechat_work_router_smoke_test() {
 
 pub fn whatsapp_router_smoke_test() {
   use _ <- test_workspace.with_isolated_workspace("new-router")
-  let assert Ok(router) = whatsapp_router.start(mock_provider_config())
+  let assert Ok(router) =
+    whatsapp_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     port.ChannelMessage(
       id: "wa-1",
@@ -153,7 +182,11 @@ pub fn whatsapp_router_smoke_test() {
 
 pub fn generic_router_channel_mismatch_test() {
   use _ <- test_workspace.with_isolated_workspace("new-router")
-  let assert Ok(router) = matrix_router.start(mock_provider_config())
+  let assert Ok(router) =
+    matrix_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     port.ChannelMessage(
       id: "matrix-2",
@@ -179,7 +212,11 @@ pub fn matrix_router_model_command_falls_back_to_text_test() {
     mock_provider_config(),
     "mock-alt-model",
   )
-  let assert Ok(router) = matrix_router.start(mock_provider_config())
+  let assert Ok(router) =
+    matrix_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     port.ChannelMessage(
       id: "matrix-model-1",
@@ -209,7 +246,11 @@ pub fn matrix_router_model_command_falls_back_to_text_test() {
 
 pub fn matrix_router_rejects_interactive_callbacks_test() {
   use _ <- test_workspace.with_isolated_workspace("new-router")
-  let assert Ok(router) = matrix_router.start(mock_provider_config())
+  let assert Ok(router) =
+    matrix_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let interaction =
     port.ChannelInteractionMessage(
       channel: "matrix",
@@ -237,7 +278,11 @@ pub fn matrix_router_rejects_interactive_callbacks_test() {
 
 pub fn slack_router_model_command_returns_interactive_test() {
   use _ <- test_workspace.with_isolated_workspace("new-router")
-  let assert Ok(router) = slack_router.start(mock_provider_config())
+  let assert Ok(router) =
+    slack_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     port.ChannelMessage(
       id: "slack-model-1",

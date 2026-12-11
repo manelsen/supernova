@@ -3,8 +3,8 @@
 
 import gleam/option.{None, Some}
 import gleeunit/should
+import supernova/casca/closed_group_global
 import supernova/config
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/resource_ledger/actor as ledger_actor
 import supernova/memory/boot
 import supernova/memory/decision
@@ -48,7 +48,13 @@ pub fn gemini_and_overridden_cutoffs_test() {
         ),
       ),
     )
-  let assert Some(settings) = boot.settings(with_gemini, transport, fn() { 0 })
+  let assert Some(settings) =
+    boot.settings(
+      with_gemini,
+      transport,
+      fn() { 0 },
+      ambiente: closed_group_global.ambiente(),
+    )
   settings.endpoint.provider |> should.equal(decision.Gemini)
   settings.thresholds.gate |> should.equal(0.1)
   settings.thresholds.unlikely_below |> should.equal(0.3)
@@ -58,15 +64,32 @@ pub fn gemini_and_overridden_cutoffs_test() {
 pub fn no_ledger_means_no_memory_calls_test() {
   closed_group_global.clear_runtime()
   let assert Some(settings) =
-    boot.settings(cfg(True, Some("k")), transport, fn() { 0 })
+    boot.settings(
+      cfg(True, Some("k")),
+      transport,
+      fn() { 0 },
+      ambiente: closed_group_global.ambiente(),
+    )
   settings.admit("telegram:42", 100) |> should.be_error()
 }
 
 pub fn off_without_recall_or_key_test() {
-  boot.settings(cfg(False, Some("k")), transport, fn() { 0 })
+  boot.settings(
+    cfg(False, Some("k")),
+    transport,
+    fn() { 0 },
+    ambiente: closed_group_global.ambiente(),
+  )
   |> should.equal(None)
-  boot.settings(cfg(True, None), transport, fn() { 0 }) |> should.equal(None)
-  boot.publish(cfg(False, None)) |> should.be_false()
+  boot.settings(
+    cfg(True, None),
+    transport,
+    fn() { 0 },
+    ambiente: closed_group_global.ambiente(),
+  )
+  |> should.equal(None)
+  boot.publish(cfg(False, None), ambiente: closed_group_global.ambiente())
+  |> should.be_false()
   runtime.get() |> should.equal(None)
 }
 
@@ -75,7 +98,12 @@ pub fn on_charges_the_published_ledger_test() {
   closed_group_global.set_ledger(book)
   let now = current_timestamp()
   let assert Some(settings) =
-    boot.settings(cfg(True, Some("k")), transport, fn() { now })
+    boot.settings(
+      cfg(True, Some("k")),
+      transport,
+      fn() { now },
+      ambiente: closed_group_global.ambiente(),
+    )
   // Perplexity by default, with the cutoffs measured for it.
   settings.endpoint
   |> should.equal(decision.endpoint(decision.Perplexity, "k"))
@@ -92,7 +120,8 @@ pub fn on_charges_the_published_ledger_test() {
   // Admitted and nothing spent: the reservation is released.
   closed_group_global.set_ledger(book)
   closed_group_global.clear_runtime()
-  boot.publish(cfg(True, Some("k"))) |> should.be_true()
+  boot.publish(cfg(True, Some("k")), ambiente: closed_group_global.ambiente())
+  |> should.be_true()
   runtime.get() |> should.not_equal(None)
   runtime.clear()
 }

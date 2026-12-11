@@ -11,6 +11,7 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova
+import supernova/casca/closed_group_global
 import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/chat_lanes
@@ -198,6 +199,7 @@ pub fn a_stuck_inbox_does_not_stop_the_channel_test() {
     port.InboundMessage(msg("stuck", "oi")),
     "registry:inbox-stuck",
     1000,
+    ambiente: closed_group_global.ambiente(),
   )
   let assert Ok(_) = process.receive(calls, 2000)
 }
@@ -240,6 +242,7 @@ pub fn dispatch_answers_a_duplicate_once_and_clears_the_inbox_test() {
       message,
       "registry:inbox-test",
       1000,
+      ambiente: closed_group_global.ambiente(),
     )
   }
   dispatch()
@@ -455,6 +458,7 @@ pub fn a_message_refused_by_a_draining_lane_stays_pending_test() {
     port.InboundMessage(msg("late", "chegou no desligamento")),
     "registry:inbox-drain",
     1000,
+    ambiente: closed_group_global.ambiente(),
   )
   inbox.count(box).0 |> should.equal(1)
 }

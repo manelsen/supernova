@@ -10,10 +10,10 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/adapters/mcp/computer
+import supernova/casca/closed_group_global
 import supernova/config
 import supernova/core/agent_identity
 import supernova/core/audit_log/types as audit_types
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/pure as closed_pure
 import supernova/core/resource_ledger/actor as ledger_actor
 import supernova/core/resource_ledger/types.{LLMUsage}
@@ -124,7 +124,13 @@ pub fn fenced_reflection_json_is_accepted_test() {
     born(root, "sim:alice", at)
     turn(root, "sim:alice", at - 10, "[mock-fenced-reflection]")
     let assert Ok(reflection.Reflected(experiences: 1, ..)) =
-      reflection.reflect(root, "sim:alice", mock_provider(), at)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at,
+        ambiente: closed_group_global.ambiente(),
+      )
   })
 }
 
@@ -135,16 +141,34 @@ pub fn failed_reflection_backs_off_test() {
     born(root, "sim:alice", at)
     turn(root, "sim:alice", at - 10, "[mock-invalid-reflection]")
     let assert Error(_) =
-      reflection.reflect(root, "sim:alice", mock_provider(), at)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at,
+        ambiente: closed_group_global.ambiente(),
+      )
     let charged = usage_count("sim:alice")
     // A minute later, with a new turn, nothing is attempted or charged.
     turn(root, "sim:alice", at + 60_000, "mais uma")
     let assert Ok(reflection.Skipped) =
-      reflection.reflect(root, "sim:alice", mock_provider(), at + 60_000)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at + 60_000,
+        ambiente: closed_group_global.ambiente(),
+      )
     usage_count("sim:alice") |> should.equal(charged)
     // After the first backoff window (1 h) it tries again.
     let assert Error(_) =
-      reflection.reflect(root, "sim:alice", mock_provider(), at + 3_600_001)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at + 3_600_001,
+        ambiente: closed_group_global.ambiente(),
+      )
     // The second failure doubles the wait.
     let assert Ok(reflection.Skipped) =
       reflection.reflect(
@@ -152,6 +176,7 @@ pub fn failed_reflection_backs_off_test() {
         "sim:alice",
         mock_provider(),
         at + 3_600_001 + 3_600_001,
+        ambiente: closed_group_global.ambiente(),
       )
   })
 }
@@ -165,7 +190,13 @@ pub fn reflection_reads_a_bounded_batch_test() {
       turn(root, "sim:alice", at - 1000 + i, "turno " <> int.to_string(i))
     })
     let assert Ok(reflection.Reflected(..)) =
-      reflection.reflect(root, "sim:alice", mock_provider(), at)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at,
+        ambiente: closed_group_global.ambiente(),
+      )
     let remaining = journal.load(root, "sim:alice")
     list.length(remaining) |> should.equal(100 - reflection.max_batch)
     let assert [first, ..] = remaining
@@ -188,11 +219,23 @@ pub fn reflection_lock_dies_with_its_holder_test() {
       })
     let assert Ok(True) = process.receive(held, 1000)
     let assert Ok(reflection.Skipped) =
-      reflection.reflect(root, "sim:alice", mock_provider(), at)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at,
+        ambiente: closed_group_global.ambiente(),
+      )
     process.kill(holder)
     wait_until_dead(holder, 50)
     let assert Ok(reflection.Reflected(..)) =
-      reflection.reflect(root, "sim:alice", mock_provider(), at)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at,
+        ambiente: closed_group_global.ambiente(),
+      )
   })
 }
 
@@ -215,7 +258,13 @@ pub fn reflection_started_before_forget_is_discarded_test() {
     turn(root, "sim:alice", at - 10, "segredo")
     let started = epoch.current(root, "sim:alice")
     let assert Ok(_) =
-      forget.forget(root, "sim:alice", None, computer.forget_from_env)
+      forget.forget(
+        root,
+        "sim:alice",
+        None,
+        computer.forget_from_env,
+        ambiente: closed_group_global.ambiente(),
+      )
     // The owner talks again after forgetting; that turn must survive.
     turn(root, "sim:alice", at, "depois")
     let assert Error("forgotten during reflection") =
@@ -225,6 +274,7 @@ pub fn reflection_started_before_forget_is_discarded_test() {
         mock_provider(),
         at,
         started,
+        ambiente: closed_group_global.ambiente(),
       )
     memory.experiences(root, "sim:alice") |> should.equal([])
     journal.load(root, "sim:alice")
@@ -247,7 +297,13 @@ pub fn forget_clears_the_owner_workspace_test() {
     let assert Ok(_) = write_file(bob_ws <> "/notas.md", "do bob")
     let before = epoch.current(root, "sim:alice")
     let assert Ok(counts) =
-      forget.forget(root, "sim:alice", None, computer.forget_from_env)
+      forget.forget(
+        root,
+        "sim:alice",
+        None,
+        computer.forget_from_env,
+        ambiente: closed_group_global.ambiente(),
+      )
     counts.workspace_files |> should.equal(2)
     file_exists(alice_ws <> "/notas.md") |> should.equal(Ok(False))
     file_exists(alice_ws <> "/pasta") |> should.equal(Ok(False))
@@ -309,7 +365,13 @@ pub fn real_reflection_prompt_is_filled_test() {
     turn(root, "sim:alice", at - 10, "oi")
     clear_prompts()
     let assert Ok(reflection.Reflected(experiences: 1, pressures: 1)) =
-      reflection.reflect(root, "sim:alice", mock_provider(), at)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at,
+        ambiente: closed_group_global.ambiente(),
+      )
     let assert Ok(prompt) =
       prompts()
       |> list.find(fn(p) { string.contains(p, "Use só os pares desta lista") })
@@ -347,7 +409,13 @@ pub fn drift_prompt_describes_traits_test() {
       memory.append_pressures(root, "sim:alice", over_days(item, 20))
     clear_prompts()
     let assert Ok(True) =
-      drift.maybe_apply(root, "sim:alice", mock_provider(), at)
+      drift.maybe_apply(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at,
+        ambiente: closed_group_global.ambiente(),
+      )
     let assert Ok(prompt) =
       prompts()
       |> list.find(fn(p) { string.contains(p, "antes: ") })

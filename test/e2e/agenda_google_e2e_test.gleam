@@ -11,6 +11,7 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/adapters/channel_router
+import supernova/casca/closed_group_global
 import supernova/channel/inbox
 import supernova/channel/port
 import supernova/config
@@ -108,7 +109,12 @@ pub fn the_calendar_address_never_reaches_the_model_or_the_disk_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sessions) = session_supervisor.start_with_history(store)
     let assert Ok(router) =
-      channel_router.start_with_session_supervisor("sim", sessions, llm)
+      channel_router.start_with_session_supervisor(
+        "sim",
+        sessions,
+        llm,
+        ambiente: closed_group_global.ambiente(),
+      )
     let _ = say(router, "dm-carol", "oi")
     let _ = say(router, "dm-carol", "Lua")
     let _ = say(router, "dm-carol", "sim")

@@ -11,6 +11,7 @@ import gleam/string
 import gleeunit/should
 import supernova/adapters/channel_router
 import supernova/aprovacao/servico
+import supernova/casca/closed_group_global
 import supernova/channel/inbox
 import supernova/channel/port
 import supernova/config
@@ -155,7 +156,12 @@ pub fn an_approval_is_answered_by_the_code_in_private_only_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sessions) = session_supervisor.start_with_history(store)
     let assert Ok(router) =
-      channel_router.start_with_session_supervisor("sim", sessions, llm)
+      channel_router.start_with_session_supervisor(
+        "sim",
+        sessions,
+        llm,
+        ambiente: closed_group_global.ambiente(),
+      )
 
     // Carol meets her agent in private.
     let _ = say(router, "dm-carol", "oi")
@@ -266,7 +272,12 @@ pub fn a_site_for_the_shell_is_asked_and_approved_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sessions) = session_supervisor.start_with_history(store)
     let assert Ok(router) =
-      channel_router.start_with_session_supervisor("sim", sessions, llm)
+      channel_router.start_with_session_supervisor(
+        "sim",
+        sessions,
+        llm,
+        ambiente: closed_group_global.ambiente(),
+      )
     let _ = say(router, "dm-carol", "oi")
     let _ = say(router, "dm-carol", "Lua")
     let _ = say(router, "dm-carol", "sim")
@@ -361,7 +372,12 @@ pub fn a_send_the_gate_refused_is_asked_and_spent_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sessions) = session_supervisor.start_with_history(store)
     let assert Ok(router) =
-      channel_router.start_with_session_supervisor("sim", sessions, llm)
+      channel_router.start_with_session_supervisor(
+        "sim",
+        sessions,
+        llm,
+        ambiente: closed_group_global.ambiente(),
+      )
     let _ = say(router, "dm-carol", "oi")
     let _ = say(router, "dm-carol", "Lua")
     let _ = say(router, "dm-carol", "sim")
@@ -465,7 +481,12 @@ pub fn overwriting_a_file_asks_and_the_yes_is_spent_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sessions) = session_supervisor.start_with_history(store)
     let assert Ok(router) =
-      channel_router.start_with_session_supervisor("sim", sessions, llm)
+      channel_router.start_with_session_supervisor(
+        "sim",
+        sessions,
+        llm,
+        ambiente: closed_group_global.ambiente(),
+      )
     let _ = say(router, "dm-carol", "oi")
     let _ = say(router, "dm-carol", "Lua")
     let _ = say(router, "dm-carol", "sim")
@@ -588,7 +609,12 @@ pub fn a_password_never_reaches_the_model_or_the_disk_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sessions) = session_supervisor.start_with_history(store)
     let assert Ok(router) =
-      channel_router.start_with_session_supervisor("sim", sessions, llm)
+      channel_router.start_with_session_supervisor(
+        "sim",
+        sessions,
+        llm,
+        ambiente: closed_group_global.ambiente(),
+      )
     let _ = say(router, "dm-carol", "oi")
     let _ = say(router, "dm-carol", "Lua")
     let _ = say(router, "dm-carol", "sim")
@@ -718,7 +744,12 @@ pub fn the_screen_link_goes_to_the_person_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sessions) = session_supervisor.start_with_history(store)
     let assert Ok(router) =
-      channel_router.start_with_session_supervisor("sim", sessions, llm)
+      channel_router.start_with_session_supervisor(
+        "sim",
+        sessions,
+        llm,
+        ambiente: closed_group_global.ambiente(),
+      )
     let _ = say(router, "dm-carol", "oi")
     let _ = say(router, "dm-carol", "Lua")
     let _ = say(router, "dm-carol", "sim")
@@ -762,7 +793,12 @@ pub fn a_send_the_register_does_not_have_is_corrected_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sessions) = session_supervisor.start_with_history(store)
     let assert Ok(router) =
-      channel_router.start_with_session_supervisor("sim", sessions, llm)
+      channel_router.start_with_session_supervisor(
+        "sim",
+        sessions,
+        llm,
+        ambiente: closed_group_global.ambiente(),
+      )
     let _ = say(router, "dm-carol", "oi")
     let _ = say(router, "dm-carol", "Lua")
     let _ = say(router, "dm-carol", "sim")

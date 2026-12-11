@@ -21,6 +21,7 @@ import supernova/adapters/start_hooks
 import supernova/adapters/telegram_channel
 import supernova/adapters/wechat_work_adapter
 import supernova/adapters/whatsapp_adapter
+import supernova/casca/closed_group_global
 import supernova/channel/base_url
 import supernova/channel/channel_kit
 import supernova/channel/chat_lanes
@@ -188,10 +189,16 @@ fn starters(
         handler,
         hooks,
         health,
+        ambiente: closed_group_global.ambiente(),
       ))
     }),
     Starter("matrix", False, fn() {
-      streaming(matrix_channel.start_matrix_channel(cfg.matrix, handler, hooks))
+      streaming(matrix_channel.start_matrix_channel(
+        cfg.matrix,
+        handler,
+        hooks,
+        ambiente: closed_group_global.ambiente(),
+      ))
     }),
     Starter("mattermost", False, fn() {
       plain(start_mattermost_channel(cfg.mattermost, handler))
@@ -200,12 +207,22 @@ fn starters(
       plain(start_whatsapp_channel(cfg, handler, hooks, health))
     }),
     Starter("sim", False, fn() {
-      sim_adapter.start(cfg.sim, handler, hooks.registry_id)
+      sim_adapter.start(
+        cfg.sim,
+        handler,
+        hooks.registry_id,
+        ambiente: closed_group_global.ambiente(),
+      )
       |> result.map(fn(pair) {
         Started(
           pair.0,
           None,
-          Some(sim_adapter.injector(pair.1, handler, hooks.registry_id)),
+          Some(sim_adapter.injector(
+            pair.1,
+            handler,
+            hooks.registry_id,
+            ambiente: closed_group_global.ambiente(),
+          )),
         )
       })
     }),
@@ -216,6 +233,7 @@ fn starters(
           handler,
           hooks,
           health,
+          ambiente: closed_group_global.ambiente(),
         )
       // Tests drive Telegram without polling; they do not publish a menu.
       case started, hooks.disable_telegram_polling {
@@ -225,7 +243,12 @@ fn starters(
       streaming(started)
     }),
     Starter("slack", False, fn() {
-      streaming(slack_channel.start_slack_channel(cfg.slack, handler, hooks))
+      streaming(slack_channel.start_slack_channel(
+        cfg.slack,
+        handler,
+        hooks,
+        ambiente: closed_group_global.ambiente(),
+      ))
     }),
     Starter("lark", False, fn() { plain(start_lark_channel(cfg.lark, handler)) }),
     Starter("google_chat", False, fn() {
@@ -389,6 +412,7 @@ fn start_whatsapp_channel(
         handler,
         hooks,
         fn(reason) { channel_health.failed(health, "whatsapp", reason) },
+        ambiente: closed_group_global.ambiente(),
       )
     }
     None, _, _ -> Error("enabled but no bridge_url configured")
@@ -457,6 +481,7 @@ pub fn replay(
         message,
         registry.id,
         channel_kit.turn_hard_timeout_ms,
+        ambiente: closed_group_global.ambiente(),
       )
       Ok(Nil)
     }
@@ -511,6 +536,7 @@ fn inject_in_lane(
     inbound,
     registry.id,
     channel_kit.turn_hard_timeout_ms,
+    ambiente: closed_group_global.ambiente(),
   )
   Ok(Nil)
 }

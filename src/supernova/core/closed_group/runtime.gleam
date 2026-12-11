@@ -26,7 +26,6 @@ import supernova/core/audit_log/actor as audit_actor
 import supernova/core/audit_log/types as audit_types
 import supernova/core/budget_policy/actor as budget_actor
 import supernova/core/budget_policy/types as budget_types
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/pure
 import supernova/core/closed_group/types
 import supernova/core/executor
@@ -684,6 +683,7 @@ fn handle_audit(runtime: types.Runtime, query: pure.AuditQuery) -> String {
 pub fn run_context(
   runtime: types.Runtime,
   context: types.PrincipalContext,
+  ambiente ambiente: types.Ambiente,
 ) -> executor.RunContext {
   executor.RunContext(
     principal_id: context.principal_id,
@@ -714,6 +714,7 @@ pub fn run_context(
           prompt,
           cached,
           completion,
+          ambiente:,
         )
       },
     ),
@@ -725,10 +726,11 @@ pub fn run_context(
         provider_name,
         model,
         prompt_tokens,
+        ambiente:,
       )
     }),
     on_llm_failure: Some(fn(call_id) {
-      ledger_actor.release_reservation(live_ledger(runtime), call_id)
+      ledger_actor.release_reservation(live_ledger(runtime, ambiente:), call_id)
     }),
     invoke_tool: Some(fn(name, args) {
       syscall_actor.invoke_tool(
@@ -843,6 +845,7 @@ fn record_llm_usage(
   prompt_tokens: Int,
   cached_tokens: Int,
   completion_tokens: Int,
+  ambiente ambiente: types.Ambiente,
 ) -> Nil {
   let price = model_price(runtime, model)
   let cost =
@@ -870,7 +873,7 @@ fn record_llm_usage(
   )
   case
     ledger_actor.try_record_llm_call(
-      live_ledger(runtime),
+      live_ledger(runtime, ambiente:),
       principal_id,
       provider_name,
       model,
@@ -894,6 +897,7 @@ fn record_llm_usage(
         completion_tokens,
         cost,
         0,
+        ambiente:,
       )
   }
 
@@ -915,6 +919,7 @@ fn record_unconfirmed_llm_usage(
   provider_name: String,
   model: String,
   prompt_tokens: Int,
+  ambiente ambiente: types.Ambiente,
 ) -> Nil {
   let completion_tokens = runtime.config.instance_budget.reserve_output_tokens
   let price = model_price(runtime, model)
@@ -922,10 +927,10 @@ fn record_unconfirmed_llm_usage(
   let unconfirmed_id = call_id <> ":unconfirmed"
   // The reservation belongs to the failed attempt id; release it before
   // recording the estimated cost under the unconfirmed id.
-  ledger_actor.release_reservation(live_ledger(runtime), call_id)
+  ledger_actor.release_reservation(live_ledger(runtime, ambiente:), call_id)
   let result =
     ledger_actor.try_record_llm_usage_with_call_id(
-      live_ledger(runtime),
+      live_ledger(runtime, ambiente:),
       principal_id,
       provider_name,
       model,
@@ -964,6 +969,7 @@ fn record_unconfirmed_llm_usage(
         completion_tokens,
         cost,
         0,
+        ambiente:,
       )
     }
   }
@@ -982,10 +988,11 @@ fn retry_llm_usage(
   completion_tokens: Int,
   cost: Float,
   attempt: Int,
+  ambiente ambiente: types.Ambiente,
 ) -> Nil {
   case list.drop(usage_retry_delays, attempt) {
     [] -> {
-      ledger_actor.release_reservation(live_ledger(runtime), call_id)
+      ledger_actor.release_reservation(live_ledger(runtime, ambiente:), call_id)
       audit_action(
         runtime,
         principal_id,
@@ -1002,7 +1009,7 @@ fn retry_llm_usage(
           process.sleep(delay)
           case
             ledger_actor.try_record_llm_call(
-              live_ledger(runtime),
+              live_ledger(runtime, ambiente:),
               principal_id,
               provider_name,
               model,
@@ -1026,6 +1033,7 @@ fn retry_llm_usage(
                 completion_tokens,
                 cost,
                 attempt + 1,
+                ambiente:,
               )
           }
         })
@@ -1034,8 +1042,11 @@ fn retry_llm_usage(
   }
 }
 
-fn live_ledger(runtime: types.Runtime) -> ledger_actor.ResourceLedger {
-  case closed_group_global.get_ledger() {
+fn live_ledger(
+  runtime: types.Runtime,
+  ambiente ambiente: types.Ambiente,
+) -> ledger_actor.ResourceLedger {
+  case ambiente.ledger() {
     Some(ledger) -> ledger
     None -> runtime.ledger
   }

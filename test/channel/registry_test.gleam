@@ -13,6 +13,7 @@ import supernova/adapters/slack_router
 import supernova/adapters/start_hooks
 import supernova/adapters/telegram
 import supernova/adapters/telegram_router
+import supernova/casca/closed_group_global
 import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/health as channel_health
@@ -58,13 +59,29 @@ fn runtime_handler_with_supervisor() -> #(
   let assert Ok(session_sup) = supervisor.start()
   let llm_config = mock_provider_config()
   let assert Ok(discord_channel_router) =
-    discord_router.start_with_session_supervisor(session_sup, llm_config)
+    discord_router.start_with_session_supervisor(
+      session_sup,
+      llm_config,
+      ambiente: closed_group_global.ambiente(),
+    )
   let assert Ok(telegram_channel_router) =
-    telegram_router.start_with_session_supervisor(session_sup, llm_config)
+    telegram_router.start_with_session_supervisor(
+      session_sup,
+      llm_config,
+      ambiente: closed_group_global.ambiente(),
+    )
   let assert Ok(slack_channel_router) =
-    slack_router.start_with_session_supervisor(session_sup, llm_config)
+    slack_router.start_with_session_supervisor(
+      session_sup,
+      llm_config,
+      ambiente: closed_group_global.ambiente(),
+    )
   let assert Ok(matrix_channel_router) =
-    matrix_router.start_with_session_supervisor(session_sup, llm_config)
+    matrix_router.start_with_session_supervisor(
+      session_sup,
+      llm_config,
+      ambiente: closed_group_global.ambiente(),
+    )
 
   #(
     fn(inbound, stream_events) {

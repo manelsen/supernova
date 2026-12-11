@@ -5,6 +5,7 @@ import gleam/erlang/process
 import gleam/option.{None, Some}
 import gleeunit
 import gleeunit/should
+import supernova/casca/closed_group_global
 import supernova/core/budget_policy/actor as budget_actor
 import supernova/core/budget_policy/types as budget_types
 import supernova/core/checkpoint/actor as checkpoint_actor
@@ -54,7 +55,13 @@ pub fn run_with_checkpoint_no_yield_test() {
 
   // No yield forced — should complete normally
   let result =
-    executor.run_with_checkpoint(messages, mock_config(), [], yield_config)
+    executor.run_with_checkpoint(
+      messages,
+      mock_config(),
+      [],
+      yield_config,
+      ambiente: closed_group_global.ambiente(),
+    )
   result
   |> should.be_ok()
 
@@ -71,7 +78,13 @@ pub fn run_with_checkpoint_abort_test() {
   let yield_config = base_yield_config(store, "session_abort")
 
   let result =
-    executor.run_with_checkpoint(messages, mock_config(), [], yield_config)
+    executor.run_with_checkpoint(
+      messages,
+      mock_config(),
+      [],
+      yield_config,
+      ambiente: closed_group_global.ambiente(),
+    )
 
   case result {
     Error(executor.YieldAborted(reason)) -> reason |> should.equal("test abort")
@@ -91,7 +104,13 @@ pub fn run_with_checkpoint_manual_pause_saves_checkpoint_test() {
   executor.request_manual_pause(yield_config, "manual test")
 
   let result =
-    executor.run_with_checkpoint(messages, mock_config(), [], yield_config)
+    executor.run_with_checkpoint(
+      messages,
+      mock_config(),
+      [],
+      yield_config,
+      ambiente: closed_group_global.ambiente(),
+    )
 
   case result {
     Error(executor.YieldPaused(checkpoint_id)) -> {
@@ -122,7 +141,13 @@ pub fn run_with_checkpoint_timeout_saves_checkpoint_test() {
     )
 
   let result =
-    executor.run_with_checkpoint(messages, mock_config(), [], yield_config)
+    executor.run_with_checkpoint(
+      messages,
+      mock_config(),
+      [],
+      yield_config,
+      ambiente: closed_group_global.ambiente(),
+    )
 
   case result {
     Error(executor.YieldPaused(checkpoint_id)) -> {
@@ -170,6 +195,7 @@ pub fn run_with_checkpoint_budget_exhaustion_saves_pending_tool_test() {
       mock_config(),
       [safe_shell.tool()],
       yield_config,
+      ambiente: closed_group_global.ambiente(),
     )
 
   case result {

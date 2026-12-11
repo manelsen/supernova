@@ -6,6 +6,7 @@ import gleam/erlang/process
 import gleam/int
 import gleam/option.{None, Some}
 import gleeunit/should
+import supernova/casca/closed_group_global
 import supernova/channel/channel_kit
 import supernova/channel/chat_lanes
 import supernova/channel/coalescer/pure
@@ -73,6 +74,7 @@ fn dispatcher(
       port.InboundMessage(message),
       registry,
       1000,
+      ambiente: closed_group_global.ambiente(),
     )
   }
 }
@@ -177,6 +179,7 @@ pub fn without_bursts_each_message_is_a_turn_test() {
       port.InboundMessage(message),
       registry,
       1000,
+      ambiente: closed_group_global.ambiente(),
     )
   }
   send(msg("1", "7", "um"))

@@ -7,6 +7,7 @@ import gleam/erlang/process.{type Subject}
 import gleam/otp/actor
 import supernova/adapters/channel_common_router
 import supernova/channel/port
+import supernova/core/closed_group/types as cg_types
 import supernova/llm/provider
 
 pub type RouteResult =
@@ -30,6 +31,7 @@ pub type GenericChannelRouter =
 fn handle_message(
   state: RouterState,
   message: RouterMessage,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> actor.Next(RouterState, RouterMessage) {
   case message {
     HandleInbound(reply_to, inbound) -> {
@@ -40,6 +42,7 @@ fn handle_message(
           state.llm_config,
           state.interactive_state,
           resolve_session(state.expected_channel),
+          ambiente:,
         )
       actor.send(reply_to, result)
       actor.continue(
@@ -53,6 +56,7 @@ fn handle_message(
 pub fn start(
   expected_channel: String,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(GenericChannelRouter, actor.StartError) {
   let initial_state =
     RouterState(
@@ -63,7 +67,9 @@ pub fn start(
 
   case
     actor.new(initial_state)
-    |> actor.on_message(handle_message)
+    |> actor.on_message(fn(state, message) {
+      handle_message(state, message, ambiente:)
+    })
     |> actor.start
   {
     Ok(started) -> Ok(started.data)

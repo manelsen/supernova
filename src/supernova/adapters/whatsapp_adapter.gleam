@@ -32,8 +32,8 @@ import supernova/channel/session.{type SessionResolver, without_manager}
 import supernova/channel/traits/whatsapp as whatsapp_traits
 import supernova/channel/voice
 import supernova/channel/webhook_server
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/runtime as closed_group_runtime
+import supernova/core/closed_group/types as cg_types
 import supernova/core/identity/aliases
 import supernova/metrics/record
 import supernova/tools/web
@@ -88,6 +88,7 @@ pub fn start(
   handler: port.ChannelHandler,
   hooks: start_hooks.StartHooks,
   on_down: fn(String) -> Nil,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(port.ChannelAdapter, String) {
   let send_fn = fn(reply: port.ChannelReply) -> Result(Nil, port.ChannelError) {
     do_send(settings, reply)
@@ -124,6 +125,7 @@ pub fn start(
               settings,
               send_fn,
               on_down,
+              ambiente:,
             )
         }
       },
@@ -136,6 +138,7 @@ pub fn start(
           inbound,
           hooks.registry_id,
           hooks.turn_hard_timeout_ms,
+          ambiente:,
         )
       },
     ),
@@ -207,6 +210,7 @@ pub fn act(
   settings: Settings,
   send_fn: fn(port.ChannelReply) -> Result(Nil, port.ChannelError),
   on_down: fn(String) -> Nil,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> webhook_server.Outcome {
   case decision {
     whatsapp_inbound.Answer(message, learned, attachments, forwarded) -> {
@@ -267,7 +271,7 @@ pub fn act(
               <> "). Mande /parear aqui para tentar de novo."
           }
       }
-      case closed_group_global.get_runtime() {
+      case ambiente.runtime() {
         Some(runtime) ->
           closed_group_runtime.channel_down_alert(
             runtime,
