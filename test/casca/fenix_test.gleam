@@ -4,6 +4,8 @@
 //// counted.
 
 import exception
+import gleam/dict
+import gleam/erlang/atom
 import gleam/erlang/process.{type Pid, type Subject}
 import gleam/list
 import gleam/otp/actor
@@ -243,6 +245,32 @@ pub fn a_reason_is_kept_without_credentials_test() {
   string.contains(motivo, "abc123") |> should.be_false
   string.contains(motivo, "sk-live-123456") |> should.be_false
   string.contains(motivo, "api.telegram.org") |> should.be_true
+}
+
+pub fn a_credential_printed_as_an_erlang_binary_is_taken_out_test() {
+  let motivo =
+    fenix.motivo(#(
+      #(atom.create("token"), "abc123secret"),
+      dict.from_list([#(atom.create("api_key"), "sk-live-123456")]),
+      #("password", "hunter2hunter2"),
+    ))
+
+  string.contains(motivo, "abc123secret") |> should.be_false
+  string.contains(motivo, "sk-live-123456") |> should.be_false
+  string.contains(motivo, "hunter2hunter2") |> should.be_false
+}
+
+pub fn a_credential_at_the_cut_does_not_leave_a_piece_test() {
+  // The token starts a few characters before the 300th: cutting first
+  // would leave a piece too short to be recognized.
+  let motivo =
+    fenix.motivo(
+      string.repeat("x", 270)
+      <> " 123456789:AAHfiqksKZ8WmR2zSjiQ7_v4TMAKdiHm9T0 fim",
+    )
+
+  string.contains(motivo, "AAHfiq") |> should.be_false
+  string.contains(motivo, "123456789:") |> should.be_false
 }
 
 pub fn a_long_reason_is_cut_short_test() {

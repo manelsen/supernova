@@ -16,6 +16,8 @@
 -define(AO_CAIR, {?MODULE, ao_cair}).
 -define(GUARDADAS, 20).
 -define(MOTIVO_MAX, 300).
+%% How much of a reason is formatted before the credentials are taken out.
+-define(MOTIVO_LIDO, 4000).
 
 %% Install the handler. `AoCair` is called with each fall of a child of the
 %% tree, in the process of the supervisor that reports it: it must be quick
@@ -60,12 +62,23 @@ limpar() ->
     ets:delete_all_objects(?NOMES),
     nil.
 
-%% An exit reason as text that may be kept and sent: one line, cut short,
-%% with anything that looks like a credential taken out.
+%% An exit reason as text that may be kept and sent: one line, with anything
+%% that looks like a credential taken out, then cut short.
 motivo(Reason) ->
+    %% Credentials leave before the cut: a token cut in the middle is too
+    %% short to be recognized, and its piece would stay.
     Texto = unicode:characters_to_binary(
-              io_lib:format("~0tp", [Reason], [{chars_limit, ?MOTIVO_MAX}])),
-    sem_segredos(Texto).
+              io_lib:format("~0tp", [Reason], [{chars_limit, ?MOTIVO_LIDO}])),
+    cortar(sem_segredos(Texto)).
+
+cortar(Texto) ->
+    case string:length(Texto) > ?MOTIVO_MAX of
+        true ->
+            Inicio = unicode:characters_to_binary(
+                       string:slice(Texto, 0, ?MOTIVO_MAX)),
+            <<Inicio/binary, "...">>;
+        false -> Texto
+    end.
 
 %% Stop a tree in order (SIGTERM, RFC section 4a). The caller is unlinked
 %% first: it asked for the stop and must not receive the exit.
@@ -139,8 +152,10 @@ sem_segredos(Texto) ->
         %% Telegram bot token, in a URL or alone.
         {<<"[0-9]{6,}:[A-Za-z0-9_-]{20,}">>, <<"[omitido]">>},
         %% name=value and name: value pairs with a telling name.
+        %% The separators include what Erlang prints around a binary and in
+        %% a map: `{token,<<"abc">>}`, `#{api_key => <<"sk-...">>}`.
         {<<"(token|secret|password|senha|api[_-]?key|authorization|bearer)"
-           "([\"'=:\\s>,]+)[^\\s\"',}\\]>]+">>, <<"\\1\\2[omitido]">>},
+           "([\"'=:\\s<>,]+)[^\\s\"',}\\]<>]+">>, <<"\\1\\2[omitido]">>},
         %% The query string of any URL.
         {<<"(https?://[^\\s\"'?]+)\\?[^\\s\"',}\\]>]+">>, <<"\\1?[omitido]">>}
     ],
