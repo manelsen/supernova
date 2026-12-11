@@ -28,6 +28,7 @@ import supernova/agenda/runtime as agenda_runtime
 import supernova/agenda/schedule as agenda_schedule
 import supernova/agenda/sweeper as agenda_sweeper
 import supernova/aprovacao/servico as aprovacao_servico
+import supernova/casca/fenix
 import supernova/casca/registry
 import supernova/channel/apagar_mensagem
 import supernova/channel/catalog as channel_catalog
@@ -120,6 +121,9 @@ pub fn main() -> Nil {
         }
         True -> {
           io.println(config_check.format_issues(issues))
+          // The Fênix (PRD Fênix, E2-01): `main` traps exits from before
+          // the tree starts, so a fall during the boot is also heard.
+          process.trap_exits(True)
           // Start core services
           case boot(cfg, current_timestamp) {
             Ok(services) -> {
@@ -129,7 +133,7 @@ pub fn main() -> Nil {
               io.println("Press Ctrl+C to shutdown")
 
               // Block until SIGTERM / shutdown signal
-              wait_for_shutdown()
+              let _parada = wait_for_shutdown()
 
               // Graceful shutdown
               shutdown(services)
@@ -224,6 +228,9 @@ pub type Runtime {
     /// Run the agenda entries due now and return how many ran. Started on a
     /// half-minute clock in production; the harness calls it explicitly.
     sweep_agenda: fn() -> Int,
+    /// The tree of the processes that live while Supernova lives (PRD
+    /// Fênix). Linked to whoever booted: when it dies, that process leaves.
+    fenix: fenix.Fenix,
   )
 }
 
@@ -518,6 +525,12 @@ fn start_services(
       }
   }
 
+  // The Fênix tree (PRD Fênix, E2-01). The channels' groups and the clocks
+  // enter it in E3 and E4; until then it stands empty.
+  fenix.preparar(fn(_) { Nil })
+  use arvore <- result.try(fenix.iniciar(fenix.arvore([], [])))
+  io.println("✓ Fênix tree started")
+
   // Start health server with real channel state callback
   let get_channels = fn() {
     channel_health.snapshot(channel_reg.health, channel_health.now_ms())
@@ -535,6 +548,7 @@ fn start_services(
     health_server: health_srv,
     metrics: metrics,
     sweep_agenda: sweep_agenda,
+    fenix: arvore,
   ))
 }
 
@@ -1061,15 +1075,21 @@ fn warn_unpriced_models(cfg: config.Config, cat: catalog.Catalog) -> Nil {
   }
 }
 
-/// Block until SIGTERM or shutdown signal is received.
-/// Uses Erlang's trap_exit to catch exit signals.
-@external(erlang, "supernova_signal_ffi", "wait_for_shutdown")
-pub fn wait_for_shutdown() -> Nil
+/// Block until SIGTERM arrives or a process linked to the caller leaves,
+/// and say which (PRD Fênix, E2-01). A linked process that ends normally
+/// is not a reason to stop.
+@external(erlang, "supernova_signal_ffi", "esperar_parada")
+pub fn wait_for_shutdown() -> fenix.Parada
 
 /// Graceful shutdown of all services
 pub fn shutdown(services: Runtime) -> Nil {
   io.println("")
   io.println("🛑 Shutting down...")
+
+  // 0. The Fênix tree first, in order (RFC Fênix, 4a): it holds what
+  // brings messages in. After a fall that took the tree, it is already
+  // dead and this does nothing.
+  fenix.parar(services.fenix)
 
   // 1. Stop channels first (no new messages, releases the sim port)
   webhook_server.stop_global()
