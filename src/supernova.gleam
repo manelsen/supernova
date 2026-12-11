@@ -530,8 +530,11 @@ fn start_services(
 
   // The Fênix tree (PRD Fênix, E2-01). The channels' groups and the clocks
   // enter it in E3 and E4; until then it stands empty.
-  fenix.preparar(fn(_) { Nil })
-  use arvore <- result.try(fenix.iniciar(fenix.arvore([], [])))
+  // Each restart is counted and said (E2-03).
+  fenix.preparar(fenix.registrar_reinicio)
+  let raiz = fenix.arvore([], [])
+  fenix.declarar_metricas(raiz)
+  use arvore <- result.try(fenix.iniciar(raiz))
   io.println("✓ Fênix tree started")
 
   // Start health server with real channel state callback

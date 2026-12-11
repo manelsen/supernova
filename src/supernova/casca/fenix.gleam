@@ -21,6 +21,8 @@ import gleam/list
 import gleam/otp/static_supervisor.{type Strategy}
 import gleam/otp/supervision.{type ChildSpecification}
 import gleam/string
+import supernova/infra/safe_io
+import supernova/metrics/record
 
 /// How many falls a group forgives in how many seconds. One more and the
 /// group dies.
@@ -135,6 +137,44 @@ pub fn parar(fenix: Fenix) -> Nil {
     True -> ffi_parar(fenix.pid)
     False -> Nil
   }
+}
+
+/// Publish `supervisor_restarts_total{filho}` at zero for every child of
+/// the tree, so the first restart of each is counted.
+pub fn declarar_metricas(raiz: No) -> Nil {
+  case raiz {
+    Folha(nome, _) -> declarar(nome)
+    Grupo(_, _, _, filhos) -> list.each(filhos, declarar_no)
+  }
+}
+
+fn declarar_no(no: No) -> Nil {
+  declarar(no.nome)
+  case no {
+    Folha(_, _) -> Nil
+    Grupo(_, _, _, filhos) -> list.each(filhos, declarar_no)
+  }
+}
+
+fn declarar(nome: String) -> Nil {
+  record.declare("supervisor_restarts_total", [#("filho", nome)])
+}
+
+/// What the boot hands to `preparar`: each fall of a running child is
+/// counted in `supervisor_restarts_total{filho}` and said in one log line.
+pub fn registrar_reinicio(queda: Queda) -> Nil {
+  record.count("supervisor_restarts_total", [#("filho", queda.filho)])
+  safe_io.println(linha_de_reinicio(queda))
+}
+
+/// The log line of a restart.
+pub fn linha_de_reinicio(queda: Queda) -> String {
+  "fenix: restart filho="
+  <> queda.filho
+  <> " supervisor="
+  <> queda.supervisor
+  <> " motivo="
+  <> queda.motivo
 }
 
 fn construtor(

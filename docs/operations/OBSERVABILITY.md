@@ -67,6 +67,7 @@ docker compose logs supernova | grep '\[TRACE\]'
 | `complexity_selected_tier_total` | counter | `tier`, `model_used` |
 | `agents_spawned_total`, `agents_stopped_total` | counter | `status` on stops |
 | `agents_active` | gauge | |
+| `supervisor_restarts_total` | counter | `filho`: the child of the Fênix tree that fell and was restarted |
 | `channel_messages_total` | counter | `channel`, `kind` (`message`, `interaction`) |
 | `turn_duration_seconds` | histogram | `channel`, `outcome` (`replied`, `streamed`, `stream_timeout`, `send_error`, `ignored`, `handler_error`) |
 | `channel_send_errors_total` | counter | `channel`, `error` (`send_failed`, `rate_limited`, `not_connected`, `other`) |
