@@ -12,6 +12,7 @@ import supernova
 import supernova/agenda/store
 import supernova/agenda/sweeper
 import supernova/agenda/turno
+import supernova/casca/closed_group_global
 import supernova/casca/registry
 import supernova/channel/catalog as channel_catalog
 import supernova/channel/channel_kit
@@ -106,7 +107,12 @@ pub fn a_member_turn_is_measured_end_to_end_test() {
 pub fn a_successful_provider_call_is_measured_once_test() {
   use metrics <- with_metrics
   let assert Ok(_) =
-    executor.run([provider.user_message("oi")], support.mock_config(), [])
+    executor.run(
+      [provider.user_message("oi")],
+      support.mock_config(),
+      [],
+      ambiente: closed_group_global.ambiente(),
+    )
   let body = metrics_actor.get_metrics(metrics)
   has(
     body,

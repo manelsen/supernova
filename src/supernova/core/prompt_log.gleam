@@ -12,7 +12,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/string
 import supernova/config
-import supernova/core/closed_group/global as closed_group_global
+import supernova/core/closed_group/types as cg_types
 import supernova/llm/provider
 
 pub const marker_file = ".harness"
@@ -59,11 +59,12 @@ pub fn record(
   principal: String,
   purpose: String,
   messages: List(provider.ChatMessage),
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
-  case principal == "", enabled() {
+  case principal == "", enabled(ambiente:) {
     True, _ | _, False -> Nil
     False, True ->
-      case closed_group_global.get_config() {
+      case ambiente.config() {
         None -> Nil
         Some(cfg) -> {
           let content =
@@ -79,7 +80,7 @@ pub fn record(
                 #("content", json.string(content)),
                 // When the call happened (runtime clock), so checks can tell
                 // prompts before a mark from prompts after it.
-                #("at", json.int(closed_group_global.now())),
+                #("at", json.int(ambiente.now())),
               ]),
             )
           let path = prompts_path(cfg.data_dir)
@@ -93,8 +94,8 @@ pub fn record(
   }
 }
 
-fn enabled() -> Bool {
-  case closed_group_global.get_config() {
+fn enabled(ambiente ambiente: cg_types.Ambiente) -> Bool {
+  case ambiente.config() {
     Some(cfg) -> cfg.sim.record_prompts
     None -> False
   }

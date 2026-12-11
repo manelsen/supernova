@@ -5,13 +5,13 @@ import gleam/option.{None, Some}
 import gleam/result
 import gleam/string
 import gleeunit/should
+import supernova/casca/closed_group_global
 import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/config
 import supernova/core/access/actor as access_actor
 import supernova/core/access/types as access_types
 import supernova/core/audit_log/actor as audit_actor
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/pure as cg_pure
 import supernova/core/executor
 import supernova/llm/provider

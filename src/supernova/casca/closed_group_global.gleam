@@ -210,6 +210,20 @@ pub fn chat_authorized_result(chat_key: String) -> Result(Bool, Nil) {
   }
 }
 
+/// The readings of this registry, to hand down to whoever may not import
+/// the shell (PRD Hexagonal, E4-01).
+pub fn ambiente() -> types.Ambiente {
+  types.Ambiente(
+    config: get_config,
+    runtime: get_runtime,
+    ledger: get_ledger,
+    audit: get_audit,
+    enforced: is_enforced,
+    now: now,
+    chat_authorized_result: chat_authorized_result,
+  )
+}
+
 /// Remove all published handles (tests and shutdown).
 pub fn clear_runtime() -> Nil {
   [

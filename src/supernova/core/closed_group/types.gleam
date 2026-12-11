@@ -3,6 +3,7 @@
 //// The closed-group runtime owns every handle needed to gate an inbound
 //// message before the LLM sees it.
 
+import gleam/option.{type Option}
 import supernova/config
 import supernova/core/access/actor as access_actor
 import supernova/core/alerts/group_actor as alerts_actor
@@ -27,6 +28,29 @@ pub type Runtime {
     alerts: alerts_actor.GroupAlerts,
     clock: fn() -> Int,
     send_alert: fn(String, String) -> Nil,
+  )
+}
+
+/// The published state of the closed group, as whoever needs it reads it:
+/// one function per reading, so each reading still happens when it is
+/// needed (PRD Hexagonal, E4-01; RFC, principle 3). The shell builds it
+/// (`casca/closed_group_global.ambiente`) and hands it down; the core, the
+/// channels and the adapters receive it and never read the registry.
+pub type Ambiente {
+  Ambiente(
+    /// The configuration published at boot, if any.
+    config: fn() -> Option(config.Config),
+    /// The runtime, when every handle is published.
+    runtime: fn() -> Option(Runtime),
+    ledger: fn() -> Option(ledger_actor.ResourceLedger),
+    audit: fn() -> Option(audit_actor.AuditLog),
+    /// Whether the runtime is production-enforced: missing handles deny.
+    enforced: fn() -> Bool,
+    /// Current clock in milliseconds; zero when no clock is published.
+    now: fn() -> Int,
+    /// Whether a group chat/server is authorized; `Error` when the access
+    /// actor cannot answer.
+    chat_authorized_result: fn(String) -> Result(Bool, Nil),
   )
 }
 

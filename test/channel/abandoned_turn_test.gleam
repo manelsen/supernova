@@ -11,11 +11,11 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleeunit/should
 import supernova/adapters/discord_router
+import supernova/casca/closed_group_global
 import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/config
 import supernova/core/access/types as access_types
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/pure as cg_pure
 import supernova/core/session/supervisor as session_supervisor
 import supernova/core/syscall/actor as syscall_actor
@@ -67,7 +67,11 @@ pub fn an_abandoned_turn_stops_its_tool_calls_test() {
         support.channel_config(),
         // As in production (`routing.parallel`, the default): the handler
         // runs in the lane's own process, here the shell of the turn.
-        discord_router.direct_handler(session_sup, support.mock_config()),
+        discord_router.direct_handler(
+          session_sup,
+          support.mock_config(),
+          ambiente: closed_group_global.ambiente(),
+        ),
         channel_kit.StartHooks(
           ..channel_kit.no_start_hooks(),
           bursts: None,

@@ -178,6 +178,15 @@ uma vez por turno e entrega o valor por parâmetro. O módulo `global` vira
 casca (D5). Onde a leitura no meio do caminho é inevitável, ela entra por
 parâmetro (princípio 3).
 
+**Como ficou o `closed_group/global` (E4-01).** O módulo foi para
+`casca/closed_group_global`. Quem não é casca recebe um `Ambiente`
+(`core/closed_group/types`): um registro com uma função por leitura. A
+casca não entrega valores lidos uma vez por turno, e sim as leituras:
+várias funções leem o relógio no meio do turno, e um valor lido no começo
+mudaria os horários gravados, contra a invariante 4 da PRD. É o princípio
+3 aplicado ao registro inteiro. O parâmetro é sempre o último, com rótulo
+(`ambiente ambiente: Ambiente`), e a chamada passa `ambiente:`.
+
 ## 6. O vigia
 
 - **Duas formas (PRD, E6):** `make vigia`, à mão, sobre todo o `core/`; e um

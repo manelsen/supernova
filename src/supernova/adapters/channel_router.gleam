@@ -11,6 +11,7 @@ import gleam/otp/actor
 import supernova/adapters/channel_common_router
 import supernova/channel/catalog
 import supernova/channel/port
+import supernova/core/closed_group/types as cg_types
 import supernova/core/session/supervisor
 import supernova/llm/provider
 
@@ -49,8 +50,9 @@ pub opaque type ChannelRouter {
 pub fn start(
   channel: String,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(ChannelRouter, actor.StartError) {
-  start_with_optional_session_supervisor(channel, None, llm_config)
+  start_with_optional_session_supervisor(channel, None, llm_config, ambiente:)
 }
 
 /// A router backed by the shared session supervisor (production).
@@ -58,11 +60,13 @@ pub fn start_with_session_supervisor(
   channel: String,
   session_supervisor: supervisor.SessionSupervisor,
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(ChannelRouter, actor.StartError) {
   start_with_optional_session_supervisor(
     channel,
     Some(session_supervisor),
     llm_config,
+    ambiente:,
   )
 }
 
@@ -70,6 +74,7 @@ fn start_with_optional_session_supervisor(
   channel: String,
   session_supervisor: Option(supervisor.SessionSupervisor),
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(ChannelRouter, actor.StartError) {
   let initial =
     State(
@@ -78,7 +83,13 @@ fn start_with_optional_session_supervisor(
       llm_config: llm_config,
       interactive_state: channel_common_router.new_interactive_state(),
     )
-  case actor.new(initial) |> actor.on_message(handle_message) |> actor.start {
+  case
+    actor.new(initial)
+    |> actor.on_message(fn(state, message) {
+      handle_message(state, message, ambiente:)
+    })
+    |> actor.start
+  {
     Ok(started) ->
       Ok(ChannelRouter(
         channel: channel,
@@ -133,6 +144,7 @@ pub fn session_resolver(
 fn handle_message(
   state: State,
   message: Message,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> actor.Next(State, Message) {
   let resolve = session_resolver(state.channel)
   case message {
@@ -146,6 +158,7 @@ fn handle_message(
             state.interactive_state,
             resolve,
             session_supervisor,
+            ambiente:,
           )
         None ->
           channel_common_router.handle_inbound(
@@ -154,6 +167,7 @@ fn handle_message(
             state.llm_config,
             state.interactive_state,
             resolve,
+            ambiente:,
           )
       }
       actor.send(reply_to, result)
@@ -170,6 +184,7 @@ fn handle_message(
             resolve,
             session_supervisor,
             stream_events,
+            ambiente:,
           )
         None ->
           channel_common_router.handle_inbound_for_handler(
@@ -179,6 +194,7 @@ fn handle_message(
             state.interactive_state,
             resolve,
             stream_events,
+            ambiente:,
           )
       }
       actor.send(reply_to, result)

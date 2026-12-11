@@ -6,6 +6,7 @@ import gleam/otp/actor
 import supernova/adapters/generic_channel_router as generic
 import supernova/adapters/lark_adapter
 import supernova/channel/port
+import supernova/core/closed_group/types as cg_types
 import supernova/llm/provider
 
 pub type LarkRouteResult =
@@ -16,8 +17,9 @@ pub type LarkRouter =
 
 pub fn start(
   llm_config: provider.ProviderConfig,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(LarkRouter, actor.StartError) {
-  generic.start("lark", llm_config)
+  generic.start("lark", llm_config, ambiente:)
 }
 
 pub fn route(router: LarkRouter, msg: port.ChannelMessage) -> LarkRouteResult {

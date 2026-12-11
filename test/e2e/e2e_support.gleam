@@ -9,6 +9,7 @@ import supernova/adapters/discord_gateway
 import supernova/adapters/discord_router
 import supernova/adapters/telegram
 import supernova/adapters/telegram_router
+import supernova/casca/closed_group_global
 import supernova/casca/registry
 import supernova/channel/channel_kit
 import supernova/channel/port
@@ -18,7 +19,6 @@ import supernova/core/access/types as access_types
 import supernova/core/alerts/group_actor as alerts_actor
 import supernova/core/audit_log/actor as audit_actor
 import supernova/core/budget_policy/actor as budget_actor
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/pure as cg_pure
 import supernova/core/instance_budget/actor as instance_budget
 import supernova/core/rate_limit/actor as rate_limiter
@@ -151,7 +151,8 @@ pub fn with_runtime_root(cfg: config.Config, body: fn(String) -> a) -> a {
 pub fn telegram_handler(
   llm_config: provider.ProviderConfig,
 ) -> port.ChannelHandler {
-  let assert Ok(router) = telegram_router.start(llm_config)
+  let assert Ok(router) =
+    telegram_router.start(llm_config, ambiente: closed_group_global.ambiente())
   fn(inbound, events) {
     telegram_router.route_inbound_for_handler(router, inbound, events)
   }
@@ -160,7 +161,8 @@ pub fn telegram_handler(
 pub fn discord_handler(
   llm_config: provider.ProviderConfig,
 ) -> port.ChannelHandler {
-  let assert Ok(router) = discord_router.start(llm_config)
+  let assert Ok(router) =
+    discord_router.start(llm_config, ambiente: closed_group_global.ambiente())
   fn(inbound, events) {
     discord_router.route_inbound_for_handler(router, inbound, events)
   }

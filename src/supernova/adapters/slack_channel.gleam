@@ -10,11 +10,13 @@ import supernova/adapters/start_hooks
 import supernova/channel/channel_kit
 import supernova/channel/port
 import supernova/config
+import supernova/core/closed_group/types as cg_types
 
 pub fn start_slack_channel(
   slack_cfg: config.SlackConfig,
   handler: port.ChannelHandler,
   hooks: start_hooks.StartHooks,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(#(port.ChannelAdapter, channel_kit.StreamSendFn), String) {
   case slack_cfg.token {
     Some(token) -> {
@@ -30,6 +32,7 @@ pub fn start_slack_channel(
           inbound,
           hooks.registry_id,
           hooks.turn_hard_timeout_ms,
+          ambiente:,
         )
       })
 

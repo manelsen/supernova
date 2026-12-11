@@ -11,6 +11,7 @@ import gleam/option.{None}
 import gleam/string
 import gleeunit/should
 import supernova/adapters/sim_router
+import supernova/casca/closed_group_global
 import supernova/channel/inbound_media
 import supernova/channel/port
 import supernova/config
@@ -85,6 +86,7 @@ pub fn an_image_reaches_the_model_once_test() {
           base_url: None,
           default_model: "mock-model",
         ),
+        ambiente: closed_group_global.ambiente(),
       )
     // Born and named first.
     let _ = say(router, "oi")

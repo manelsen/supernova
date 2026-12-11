@@ -14,12 +14,12 @@ import gleam/string
 import gleeunit/should
 import supernova/adapters/mcp/computer
 import supernova/adapters/sim_router
+import supernova/casca/closed_group_global
 import supernova/channel/inbound_media.{Audio}
 import supernova/channel/media_boot
 import supernova/channel/media_reading
 import supernova/channel/port
 import supernova/config
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/preferences
 import supernova/core/resource_ledger/actor as ledger_actor
 import supernova/core/resource_ledger/types.{LLMUsage}
@@ -88,7 +88,11 @@ pub fn a_text_turn_does_not_read_media_preferences_test() {
   support.with_runtime(cfg(), fn() {
     let original = port.InboundMessage(message("oi", "dora"))
     count_preference_loads(fn() {
-      media_reading.prepare_turn(original, fn(_) { Ok(Nil) })
+      media_reading.prepare_turn(
+        original,
+        fn(_) { Ok(Nil) },
+        ambiente: closed_group_global.ambiente(),
+      )
       |> should.equal(original)
     })
     |> should.equal(0)
@@ -108,16 +112,20 @@ pub fn a_voice_note_is_read_before_the_turn_and_charged_test() {
   let gemini = gemini_fake.start(process.new_subject())
   support.with_runtime_root(cfg(), fn(root) {
     let cfg = config.Config(..cfg(), data_dir: root)
-    let assert Some(settings) = media_boot.settings(cfg, gemini)
+    let assert Some(settings) =
+      media_boot.settings(cfg, gemini, ambiente: closed_group_global.ambiente())
     media_reading.configure(settings)
     let assert Ok(router) =
-      sim_router.start(provider.ProviderConfig(
-        thinking_level: None,
-        name: "mock",
-        api_key: None,
-        base_url: None,
-        default_model: "mock-model",
-      ))
+      sim_router.start(
+        provider.ProviderConfig(
+          thinking_level: None,
+          name: "mock",
+          api_key: None,
+          base_url: None,
+          default_model: "mock-model",
+        ),
+        ambiente: closed_group_global.ambiente(),
+      )
     // Born and named first.
     let _ = say(router, message("oi", "dora"))
     let _ = say(router, message("Lua", "dora"))
@@ -139,6 +147,7 @@ pub fn a_voice_note_is_read_before_the_turn_and_charged_test() {
     let assert port.InboundMessage(read) =
       media_reading.prepare_inbound(
         port.InboundMessage(message(inbound_media.tag_for(voice), "dora")),
+        ambiente: closed_group_global.ambiente(),
       )
     string.starts_with(
       read.content,
@@ -182,7 +191,8 @@ pub fn a_stranger_s_media_costs_nothing_test() {
   let gemini = gemini_fake.start(requests)
   support.with_runtime_root(cfg(), fn(root) {
     let cfg = config.Config(..cfg(), data_dir: root)
-    let assert Some(settings) = media_boot.settings(cfg, gemini)
+    let assert Some(settings) =
+      media_boot.settings(cfg, gemini, ambiente: closed_group_global.ambiente())
     media_reading.configure(settings)
     let assert Ok(voice) =
       inbound_media.keep(
@@ -200,6 +210,7 @@ pub fn a_stranger_s_media_costs_nothing_test() {
     let assert port.InboundMessage(read) =
       media_reading.prepare_inbound(
         port.InboundMessage(message(inbound_media.tag_for(voice), "estranho")),
+        ambiente: closed_group_global.ambiente(),
       )
     read.content
     |> should.equal(
@@ -248,7 +259,8 @@ pub fn a_forwarded_audio_comes_back_transcribed_test() {
   let gemini = gemini_fake.start(process.new_subject())
   support.with_runtime_root(cfg(), fn(root) {
     let cfg = config.Config(..cfg(), data_dir: root)
-    let assert Some(settings) = media_boot.settings(cfg, gemini)
+    let assert Some(settings) =
+      media_boot.settings(cfg, gemini, ambiente: closed_group_global.ambiente())
     media_reading.configure(settings)
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sessions) = session_supervisor.start_with_history(store)
@@ -262,6 +274,7 @@ pub fn a_forwarded_audio_comes_back_transcribed_test() {
           base_url: None,
           default_model: "mock-model",
         ),
+        ambiente: closed_group_global.ambiente(),
       )
     born(router)
 
@@ -275,6 +288,7 @@ pub fn a_forwarded_audio_comes_back_transcribed_test() {
       media_reading.prepare_turn(
         port.InboundMessage(message(inbound_media.tag_for(voice), "dora")),
         send,
+        ambiente: closed_group_global.ambiente(),
       )
     clear_prompts()
     let answer = say(router, turn)
@@ -307,16 +321,20 @@ pub fn transcription_of_own_audio_is_a_preference_test() {
   let gemini = gemini_fake.start(process.new_subject())
   support.with_runtime_root(cfg(), fn(root) {
     let cfg = config.Config(..cfg(), data_dir: root)
-    let assert Some(settings) = media_boot.settings(cfg, gemini)
+    let assert Some(settings) =
+      media_boot.settings(cfg, gemini, ambiente: closed_group_global.ambiente())
     media_reading.configure(settings)
     let assert Ok(router) =
-      sim_router.start(provider.ProviderConfig(
-        thinking_level: None,
-        name: "mock",
-        api_key: None,
-        base_url: None,
-        default_model: "mock-model",
-      ))
+      sim_router.start(
+        provider.ProviderConfig(
+          thinking_level: None,
+          name: "mock",
+          api_key: None,
+          base_url: None,
+          default_model: "mock-model",
+        ),
+        ambiente: closed_group_global.ambiente(),
+      )
     born(router)
     let sent = process.new_subject()
     let send = fn(reply: port.ChannelReply) {
@@ -332,6 +350,7 @@ pub fn transcription_of_own_audio_is_a_preference_test() {
           "dora",
         )),
         send,
+        ambiente: closed_group_global.ambiente(),
       )
     process.receive(sent, 50) |> should.equal(Error(Nil))
 
@@ -346,6 +365,7 @@ pub fn transcription_of_own_audio_is_a_preference_test() {
           "dora",
         )),
         send,
+        ambiente: closed_group_global.ambiente(),
       )
     let assert Ok(ahead) = process.receive(sent, 100)
     string.starts_with(ahead, "Transcrição do áudio\nOlá") |> should.be_true()
@@ -364,7 +384,13 @@ pub fn transcription_of_own_audio_is_a_preference_test() {
         preferences.Preferences(True, True, preferences.Long),
       )
     let assert Ok(_) =
-      forget.forget(root, "sim:dora", None, computer.forget_from_env)
+      forget.forget(
+        root,
+        "sim:dora",
+        None,
+        computer.forget_from_env,
+        ambiente: closed_group_global.ambiente(),
+      )
     preferences.load(root, "sim:dora") |> should.equal(preferences.none)
   })
 }
@@ -380,13 +406,16 @@ pub fn detail_is_a_preference_test() {
   use <- exception.defer(fn() { envoy.unset("SUPERNOVA_CONSTELLATION_PATH") })
   support.with_runtime_root(cfg(), fn(root) {
     let assert Ok(router) =
-      sim_router.start(provider.ProviderConfig(
-        thinking_level: None,
-        name: "mock",
-        api_key: None,
-        base_url: None,
-        default_model: "mock-model",
-      ))
+      sim_router.start(
+        provider.ProviderConfig(
+          thinking_level: None,
+          name: "mock",
+          api_key: None,
+          base_url: None,
+          default_model: "mock-model",
+        ),
+        ambiente: closed_group_global.ambiente(),
+      )
     born(router)
     say(router, message("/curto", "dora"))
     |> should.equal("Pronto: descrições curtas e objetivas.")

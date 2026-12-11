@@ -5,6 +5,7 @@ import gleam/string
 import gleeunit
 import gleeunit/should
 import supernova/adapters/channel_common_router as router
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/core/executor
 import supernova/core/session/supervisor as session_supervisor
@@ -88,6 +89,7 @@ pub fn handle_inbound_start_and_status_commands_test() {
       cfg,
       state0,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
 
   case start_result {
@@ -104,6 +106,7 @@ pub fn handle_inbound_start_and_status_commands_test() {
       cfg,
       state1,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
 
   case status_result {
@@ -130,6 +133,7 @@ pub fn handle_inbound_model_command_supported_and_fallback_channels_test() {
       cfg,
       state,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
   case discord_result {
     Ok(reply) ->
@@ -147,6 +151,7 @@ pub fn handle_inbound_model_command_supported_and_fallback_channels_test() {
       cfg,
       state,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
   case matrix_result {
     Ok(reply) ->
@@ -176,6 +181,7 @@ pub fn handle_inbound_interaction_rejects_unsupported_channel_and_action_test() 
       cfg,
       state,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
   case unsupported_channel_result {
     Error(port.UnsupportedInteraction(reason)) ->
@@ -199,6 +205,7 @@ pub fn handle_inbound_interaction_rejects_unsupported_channel_and_action_test() 
       cfg,
       state,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
   case unsupported_action_result {
     Error(port.UnsupportedInteraction(reason)) ->
@@ -222,6 +229,7 @@ pub fn handle_inbound_for_handler_returns_immediate_and_stream_results_test() {
       state0,
       resolve_session_id,
       stream_events,
+      ambiente: closed_group_global.ambiente(),
     )
   case immediate_result {
     Ok(port.ImmediateReply(reply)) -> reply.content |> should.equal("pong")
@@ -236,6 +244,7 @@ pub fn handle_inbound_for_handler_returns_immediate_and_stream_results_test() {
       state0,
       resolve_session_id,
       stream_events,
+      ambiente: closed_group_global.ambiente(),
     )
   case stream_result {
     Ok(port.StreamReply(base_reply)) -> {
@@ -272,6 +281,7 @@ pub fn handle_inbound_with_session_supervisor_wrappers_test() {
       state0,
       resolve_session_id,
       supervisor,
+      ambiente: closed_group_global.ambiente(),
     )
   case reply_result {
     Ok(reply) ->
@@ -288,6 +298,7 @@ pub fn handle_inbound_with_session_supervisor_wrappers_test() {
       resolve_session_id,
       supervisor,
       stream_events,
+      ambiente: closed_group_global.ambiente(),
     )
   case handler_result {
     Ok(port.ImmediateReply(reply)) ->
@@ -311,6 +322,7 @@ pub fn handle_inbound_ignores_bot_and_empty_message_test() {
       cfg,
       state,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
   bot_result |> should.equal(Error(port.Ignored(reason: "bot message")))
 
@@ -321,6 +333,7 @@ pub fn handle_inbound_ignores_bot_and_empty_message_test() {
       cfg,
       state,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
   empty_result |> should.equal(Error(port.Ignored(reason: "empty content")))
 }
@@ -345,6 +358,7 @@ pub fn handle_inbound_interaction_mismatch_and_bot_filters_test() {
       cfg,
       state,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
   mismatch_result
   |> should.equal(Error(port.Ignored(reason: "channel mismatch: telegram")))
@@ -364,6 +378,7 @@ pub fn handle_inbound_interaction_mismatch_and_bot_filters_test() {
       cfg,
       state,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
   bot_result |> should.equal(Error(port.Ignored(reason: "bot message")))
 }
@@ -388,6 +403,7 @@ pub fn handle_inbound_bootstrap_progression_with_reset_identity_test() {
       state0,
       resolve_session_id,
       supervisor,
+      ambiente: closed_group_global.ambiente(),
     )
   case reset_result {
     Ok(reply) ->
@@ -410,6 +426,7 @@ pub fn handle_inbound_bootstrap_progression_with_reset_identity_test() {
       state1,
       resolve_session_id,
       supervisor,
+      ambiente: closed_group_global.ambiente(),
     )
   case soul_question_result {
     Ok(reply) ->
@@ -432,6 +449,7 @@ pub fn handle_inbound_bootstrap_progression_with_reset_identity_test() {
       state2,
       resolve_session_id,
       supervisor,
+      ambiente: closed_group_global.ambiente(),
     )
   case style_question_result {
     Ok(reply) ->
@@ -454,6 +472,7 @@ pub fn handle_inbound_bootstrap_progression_with_reset_identity_test() {
       state3,
       resolve_session_id,
       supervisor,
+      ambiente: closed_group_global.ambiente(),
     )
   case user_question_result {
     Ok(reply) ->
@@ -475,6 +494,7 @@ pub fn handle_inbound_bootstrap_progression_with_reset_identity_test() {
       state4,
       resolve_session_id,
       supervisor,
+      ambiente: closed_group_global.ambiente(),
     )
   case completed_result {
     Ok(reply) ->
@@ -496,6 +516,7 @@ pub fn handle_inbound_bootstrap_progression_with_reset_identity_test() {
       state5,
       resolve_session_id,
       supervisor,
+      ambiente: closed_group_global.ambiente(),
     )
   case status_result {
     Ok(reply) ->
@@ -527,6 +548,7 @@ pub fn handle_inbound_can_skip_bootstrap_with_bracket_prefix_test() {
       state0,
       resolve_session_id,
       supervisor,
+      ambiente: closed_group_global.ambiente(),
     )
 
   let #(_, result) =
@@ -543,6 +565,7 @@ pub fn handle_inbound_can_skip_bootstrap_with_bracket_prefix_test() {
       state1,
       resolve_session_id,
       supervisor,
+      ambiente: closed_group_global.ambiente(),
     )
 
   case result {
@@ -571,6 +594,7 @@ pub fn handle_inbound_commands_and_reasoning_shortcuts_toggle_test() {
       cfg,
       state0,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
 
   case commands_result {
@@ -593,6 +617,7 @@ pub fn handle_inbound_commands_and_reasoning_shortcuts_toggle_test() {
       cfg,
       state1,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
 
   case reasoning_on_result {
@@ -615,6 +640,7 @@ pub fn handle_inbound_commands_and_reasoning_shortcuts_toggle_test() {
       cfg,
       state2,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
 
   case reasoning_off_result {
@@ -637,6 +663,7 @@ pub fn handle_inbound_models_alias_returns_interactive_for_slack_test() {
       cfg,
       state,
       resolve_session_id,
+      ambiente: closed_group_global.ambiente(),
     )
 
   case result {

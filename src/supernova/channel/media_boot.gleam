@@ -9,7 +9,7 @@ import gleam/result
 import supernova/channel/media_reading
 import supernova/channel/voice
 import supernova/config
-import supernova/core/closed_group/global as closed_group_global
+import supernova/core/closed_group/types as cg_types
 import supernova/core/resource_ledger/actor as ledger_actor
 import supernova/llm/gemini_media
 
@@ -23,6 +23,7 @@ pub const output_usd_per_million = 2.5
 pub fn settings(
   cfg: config.Config,
   base: String,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Option(media_reading.Settings) {
   case cfg.media.api_key {
     None -> None
@@ -48,7 +49,7 @@ pub fn settings(
           })
         },
         admit: fn(principal, estimate_tokens) {
-          case closed_group_global.get_ledger() {
+          case ambiente.ledger() {
             // Fail closed: without a ledger to admit the call, no paid call.
             None -> Error(Nil)
             Some(ledger) ->
@@ -143,12 +144,15 @@ pub fn admit(
 }
 
 /// Publish the reader and the voice, or turn both off. True when on.
-pub fn publish(cfg: config.Config) -> Bool {
-  case settings(cfg, gemini_media.google) {
+pub fn publish(
+  cfg: config.Config,
+  ambiente ambiente: cg_types.Ambiente,
+) -> Bool {
+  case settings(cfg, gemini_media.google, ambiente:) {
     Some(settings) -> {
       media_reading.configure(settings)
       let assert Some(speaking) =
-        voice_settings(cfg, gemini_media.google, now_ms)
+        voice_settings(cfg, gemini_media.google, now_ms, ambiente:)
       voice.configure(speaking)
       True
     }
@@ -176,6 +180,7 @@ pub fn voice_settings(
   cfg: config.Config,
   base: String,
   now: fn() -> Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Option(voice.Settings) {
   case cfg.media.api_key {
     None -> None
@@ -204,7 +209,7 @@ pub fn voice_settings(
             })
           },
           admit: fn(principal, input, output) {
-            case closed_group_global.get_ledger() {
+            case ambiente.ledger() {
               None -> Error(Nil)
               Some(ledger) -> {
                 let call_id = "voice:" <> int.to_string(unique_integer())

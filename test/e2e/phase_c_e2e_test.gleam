@@ -8,10 +8,10 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/adapters/sim_router
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/config
 import supernova/core/audit_log/actor as audit_actor
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/introspection/lesson
 import supernova/core/introspection/relationship
 import supernova/core/introspection/self_state
@@ -163,7 +163,8 @@ pub fn closed_group_turns_fill_only_the_owner_journal_test() {
       "test/fixtures/constellation_small.json",
     )
   use <- exception.defer(fn() { envoy.unset("SUPERNOVA_CONSTELLATION_PATH") })
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(cfg(500), fn(root) {
     let workspace_dir = root <> "/agents/sim_alice/workspace"
     let assert Ok(_) =
@@ -231,7 +232,8 @@ pub fn journal_limit_trims_and_audits_test() {
       "test/fixtures/constellation_small.json",
     )
   use <- exception.defer(fn() { envoy.unset("SUPERNOVA_CONSTELLATION_PATH") })
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(cfg(5), fn(root) {
     birth(router, "alice", "Lua")
     ["1", "2", "3", "4", "5", "6"]
@@ -277,7 +279,8 @@ pub fn prompt_has_last_twelve_experiences_between_name_and_state_test() {
       "test/fixtures/constellation_small.json",
     )
   use <- exception.defer(fn() { envoy.unset("SUPERNOVA_CONSTELLATION_PATH") })
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(cfg(500), fn(root) {
     birth(router, "alice", "Lua")
     birth(router, "bob", "Sol")
@@ -331,7 +334,8 @@ pub fn forget_command_needs_confirmation_and_deletes_test() {
       "test/fixtures/constellation_small.json",
     )
   use <- exception.defer(fn() { envoy.unset("SUPERNOVA_CONSTELLATION_PATH") })
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(cfg(500), fn(root) {
     birth(router, "alice", "Lua")
     let assert Ok(_) =
@@ -384,7 +388,8 @@ pub fn forget_after_deadline_does_not_delete_test() {
       "test/fixtures/constellation_small.json",
     )
   use <- exception.defer(fn() { envoy.unset("SUPERNOVA_CONSTELLATION_PATH") })
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(cfg(500), fn(root) {
     birth(router, "alice", "Lua")
     route(router, "alice", "uma conversa")
@@ -424,7 +429,8 @@ pub fn forget_command_ignores_exhausted_model_budget_test() {
         daily_usd: 0.0,
       ),
     )
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(cfg, fn(root) {
     support.seed_core(root, "sim:alice", "Núcleo.")
     let assert Ok(_) =

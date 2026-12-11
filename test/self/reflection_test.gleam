@@ -5,10 +5,10 @@ import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
 import gleeunit/should
+import supernova/casca/closed_group_global
 import supernova/config
 import supernova/core/audit_log/actor as audit_actor
 import supernova/core/audit_log/types as audit_types
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/introspection/self_state
 import supernova/core/resource_ledger/actor as ledger_actor
 import supernova/core/resource_ledger/types.{LLMUsage}
@@ -89,7 +89,13 @@ pub fn reflection_writes_experience_and_charges_owner_test() {
     let at = 1_700_000_000_000
     seed(root, at)
     let assert Ok(reflection.Reflected(experiences: 1, pressures: 1)) =
-      reflection.reflect(root, "sim:alice", mock_provider(), at)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at,
+        ambiente: closed_group_global.ambiente(),
+      )
     journal.load(root, "sim:alice") |> should.equal([])
     memory.experiences(root, "sim:alice")
     |> list.map(fn(item) { item.origin })
@@ -119,7 +125,13 @@ pub fn reflection_writes_experience_and_charges_owner_test() {
 pub fn no_entries_means_no_reflection_test() {
   support.with_runtime_root(cfg(), fn(root) {
     let assert Ok(reflection.Skipped) =
-      reflection.reflect(root, "sim:alice", mock_provider(), 1_700_000_000_000)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        1_700_000_000_000,
+        ambiente: closed_group_global.ambiente(),
+      )
   })
 }
 
@@ -188,7 +200,11 @@ pub fn invalid_json_is_rejected_test() {
 
 pub fn sweep_without_agents_is_a_noop_test() {
   support.with_runtime_root(cfg(), fn(root) {
-    reflection.sweep(root, mock_provider())
+    reflection.sweep(
+      root,
+      mock_provider(),
+      ambiente: closed_group_global.ambiente(),
+    )
   })
 }
 
@@ -231,7 +247,13 @@ pub fn missing_runtime_keeps_journal_test() {
     Nil
   })
   let assert Error("runtime unavailable") =
-    reflection.reflect(root, "sim:alice", mock_provider(), at + 100)
+    reflection.reflect(
+      root,
+      "sim:alice",
+      mock_provider(),
+      at + 100,
+      ambiente: closed_group_global.ambiente(),
+    )
   journal.load(root, "sim:alice") |> list.length |> should.equal(20)
   memory.experiences(root, "sim:alice") |> should.equal([])
 }
@@ -287,7 +309,13 @@ pub fn twenty_turns_trigger_reflection_test() {
     let at = 1_700_000_000_000
     seed_twenty(root, at, "oi")
     let assert Ok(reflection.Reflected(experiences: 1, pressures: 1)) =
-      reflection.reflect(root, "sim:alice", mock_provider(), at + 100)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at + 100,
+        ambiente: closed_group_global.ambiente(),
+      )
     journal.load(root, "sim:alice") |> should.equal([])
     memory.experiences(root, "sim:alice")
     |> list.map(fn(item) { item.origin })
@@ -349,7 +377,11 @@ pub fn sweeper_reflects_after_24_hours_and_skips_empty_test() {
         100,
       )
     closed_group_global.set_clock(fn() { at + 24 * 3_600_000 })
-    reflection.sweep(root, mock_provider())
+    reflection.sweep(
+      root,
+      mock_provider(),
+      ambiente: closed_group_global.ambiente(),
+    )
     journal.load(root, "sim:alice") |> should.equal([])
     memory.experiences(root, "sim:alice") |> list.length |> should.equal(1)
     journal.load(root, "sim:bob") |> should.equal([])
@@ -382,7 +414,13 @@ pub fn denied_admission_keeps_everything_and_audits_test() {
       seed(root, at)
       let before = journal.load(root, "sim:alice")
       let assert Error(_) =
-        reflection.reflect(root, "sim:alice", mock_provider(), at)
+        reflection.reflect(
+          root,
+          "sim:alice",
+          mock_provider(),
+          at,
+          ambiente: closed_group_global.ambiente(),
+        )
       journal.load(root, "sim:alice") |> should.equal(before)
       memory.experiences(root, "sim:alice") |> should.equal([])
       memory.pressures(root, "sim:alice") |> should.equal([])
@@ -425,7 +463,13 @@ pub fn invalid_response_keeps_journal_and_charges_test() {
       )
     let before = journal.load(root, "sim:alice")
     let assert Error("invalid reflection JSON") =
-      reflection.reflect(root, "sim:alice", mock_provider(), at)
+      reflection.reflect(
+        root,
+        "sim:alice",
+        mock_provider(),
+        at,
+        ambiente: closed_group_global.ambiente(),
+      )
     journal.load(root, "sim:alice") |> should.equal(before)
     memory.experiences(root, "sim:alice") |> should.equal([])
     case closed_group_global.get_ledger() {

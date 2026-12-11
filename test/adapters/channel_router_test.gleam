@@ -7,6 +7,7 @@ import gleam/string
 import gleeunit/should
 import supernova/adapters/discord_router
 import supernova/adapters/telegram_router
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/channel/session
 import supernova/core/introspection/self_state
@@ -103,7 +104,11 @@ fn complete_telegram_bootstrap(
 
 pub fn telegram_router_routes_message_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     message(
       "tg-msg-1",
@@ -129,7 +134,11 @@ pub fn telegram_router_routes_message_test() {
 
 pub fn telegram_router_runs_tool_loop_until_final_response_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     message(
       "tg-tools-1",
@@ -152,7 +161,11 @@ pub fn telegram_router_runs_tool_loop_until_final_response_test() {
 
 pub fn telegram_router_returns_final_tool_error_response_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     message(
       "tg-tools-2",
@@ -175,7 +188,11 @@ pub fn telegram_router_returns_final_tool_error_response_test() {
 
 pub fn telegram_router_ignores_bot_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     message("tg-msg-2", "telegram", "chat-2", "bot-1", "my-bot", "beep", True)
 
@@ -189,7 +206,11 @@ pub fn telegram_router_ignores_bot_test() {
 
 pub fn discord_router_routes_message_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = discord_router.start(mock_provider_config())
+  let assert Ok(router) =
+    discord_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     message(
       "dc-msg-1",
@@ -215,7 +236,11 @@ pub fn discord_router_routes_message_test() {
 
 pub fn discord_router_channel_mismatch_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = discord_router.start(mock_provider_config())
+  let assert Ok(router) =
+    discord_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     message(
       "dc-msg-2",
@@ -265,7 +290,11 @@ const chosen_suffix =
 pub fn telegram_router_model_command_returns_interactive_picker_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
   use <- with_mock_catalog
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     message(
       "tg-model-1",
@@ -316,7 +345,11 @@ pub fn telegram_router_model_command_returns_interactive_picker_test() {
 pub fn telegram_router_model_selection_updates_session_picker_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
   use <- with_mock_catalog
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
 
   let model_selection =
     interaction(
@@ -385,7 +418,11 @@ pub fn telegram_router_model_selection_updates_session_picker_test() {
 pub fn telegram_router_unknown_selection_keeps_current_model_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
   use <- with_mock_catalog
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
 
   let selection =
     interaction(
@@ -435,7 +472,11 @@ pub fn telegram_router_unknown_selection_keeps_current_model_test() {
 pub fn telegram_router_interaction_reply_edits_source_message_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
   use <- with_mock_catalog
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
 
   let selection =
     port.ChannelInteractionMessage(
@@ -463,7 +504,11 @@ pub fn telegram_router_interaction_reply_edits_source_message_test() {
 pub fn discord_router_provider_interaction_returns_openai_picker_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
   use <- with_mock_catalog
-  let assert Ok(router) = discord_router.start(mock_provider_config())
+  let assert Ok(router) =
+    discord_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
 
   let provider_selection =
     interaction(
@@ -500,7 +545,11 @@ pub fn discord_router_provider_interaction_returns_openai_picker_test() {
 pub fn discord_router_unconfigured_provider_is_refused_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
   use <- with_mock_catalog
-  let assert Ok(router) = discord_router.start(mock_provider_config())
+  let assert Ok(router) =
+    discord_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let click =
     interaction(
       "discord",
@@ -525,7 +574,11 @@ fn tg(id: String, user: String, content: String) -> port.ChannelMessage {
 pub fn typed_model_command_picks_and_refuses_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
   use <- with_mock_catalog
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
 
   let assert Ok(reply) =
     telegram_router.route(router, tg("t1", "typed", "/model gpt-y"))
@@ -552,7 +605,11 @@ pub fn typed_model_command_picks_and_refuses_test() {
 pub fn model_choice_is_per_agent_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
   use <- with_mock_catalog
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let assert Ok(_) =
     telegram_router.route(router, tg("a1", "ana", "/model gpt-x"))
   let assert Ok(reply) =
@@ -572,7 +629,11 @@ pub fn kept_choice_is_read_from_disk_once_test() {
   let first =
     self_state.set_model_choice(self_state.default(), "openai", "gpt-y")
   let assert Ok(_) = self_state.save(root <> "/telegram:once", first)
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let assert Ok(reply) =
     telegram_router.route(router, tg("c1", "once", "/status"))
   string.contains(reply.content, "Modelo: gpt-y\n") |> should.equal(True)
@@ -598,7 +659,11 @@ pub fn kept_choice_from_older_files_and_removed_models_test() {
     self_state.set_model_choice(self_state.default(), "openai", "gpt-retired")
   let assert Ok(_) = self_state.save(root <> "/telegram:gone", gone)
 
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let assert Ok(reply) =
     telegram_router.route(router, tg("o1", "old", "/status"))
   string.contains(reply.content, "Provedor: Mock\nModelo: mock-alt-model\n")
@@ -611,7 +676,11 @@ pub fn kept_choice_from_older_files_and_removed_models_test() {
 
 pub fn discord_router_unknown_interaction_returns_error_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = discord_router.start(mock_provider_config())
+  let assert Ok(router) =
+    discord_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
 
   let unknown =
     interaction(
@@ -633,7 +702,11 @@ pub fn discord_router_unknown_interaction_returns_error_test() {
 
 pub fn telegram_router_start_bootstraps_session_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let start_msg =
     message(
       "tg-start-1",
@@ -657,7 +730,11 @@ pub fn telegram_router_start_bootstraps_session_test() {
 
 pub fn telegram_router_status_reports_bootstrap_state_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let status_msg =
     message(
       "tg-status-1",
@@ -721,7 +798,11 @@ pub fn telegram_router_status_reports_bootstrap_state_test() {
 
 pub fn telegram_router_help_uses_channel_specific_text_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = telegram_router.start(mock_provider_config())
+  let assert Ok(router) =
+    telegram_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let help_msg =
     message(
       "tg-help-1",
@@ -753,7 +834,11 @@ pub fn telegram_router_help_uses_channel_specific_text_test() {
 
 pub fn discord_router_start_bootstraps_session_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = discord_router.start(mock_provider_config())
+  let assert Ok(router) =
+    discord_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let start_msg =
     message(
       "dc-start-1",
@@ -777,7 +862,11 @@ pub fn discord_router_start_bootstraps_session_test() {
 
 pub fn discord_router_status_reports_bootstrap_state_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = discord_router.start(mock_provider_config())
+  let assert Ok(router) =
+    discord_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let status_msg =
     message(
       "dc-status-1",
@@ -841,7 +930,11 @@ pub fn discord_router_status_reports_bootstrap_state_test() {
 
 pub fn discord_router_model_command_returns_interactive_picker_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = discord_router.start(mock_provider_config())
+  let assert Ok(router) =
+    discord_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let msg =
     message(
       "dc-model-1",
@@ -893,6 +986,7 @@ pub fn telegram_router_records_history_in_supervised_session_test() {
     telegram_router.start_with_session_supervisor(
       session_sup,
       mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
     )
   complete_telegram_bootstrap(router, "chat-history", "user-history", "alice")
 
@@ -948,6 +1042,7 @@ pub fn telegram_router_conversation_survives_a_restart_test() {
     telegram_router.start_with_session_supervisor(
       before,
       mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
     )
   complete_telegram_bootstrap(router, "chat-r", "user-r", "alice")
   let assert Ok(_) =
@@ -956,7 +1051,11 @@ pub fn telegram_router_conversation_survives_a_restart_test() {
 
   let assert Ok(after) = supervisor.start_with_history(store)
   let assert Ok(router) =
-    telegram_router.start_with_session_supervisor(after, mock_provider_config())
+    telegram_router.start_with_session_supervisor(
+      after,
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let assert Ok(_) =
     telegram_router.route(router, turn("tg-r-2", "depois do restart"))
 
@@ -976,6 +1075,7 @@ pub fn telegram_router_handler_streams_and_records_history_test() {
     telegram_router.start_with_session_supervisor(
       session_sup,
       mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
     )
   complete_telegram_bootstrap(router, "chat-stream", "user-stream", "alice")
   let msg =
@@ -1046,6 +1146,7 @@ pub fn telegram_router_supervised_first_message_starts_identity_bootstrap_test()
     telegram_router.start_with_session_supervisor(
       session_sup,
       mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
     )
 
   let msg =
@@ -1074,6 +1175,7 @@ pub fn telegram_router_supervised_bootstrap_writes_persona_files_test() {
     telegram_router.start_with_session_supervisor(
       session_sup,
       mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
     )
 
   let first =
@@ -1159,6 +1261,7 @@ pub fn telegram_router_reset_identity_restarts_bootstrap_test() {
     telegram_router.start_with_session_supervisor(
       session_sup,
       mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
     )
   complete_telegram_bootstrap(
     router,
@@ -1193,6 +1296,7 @@ pub fn telegram_router_updates_self_state_after_successful_turn_test() {
     telegram_router.start_with_session_supervisor(
       session_sup,
       mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
     )
   complete_telegram_bootstrap(
     router,
@@ -1235,6 +1339,7 @@ pub fn discord_router_selected_model_survives_router_restart_test() {
     discord_router.start_with_session_supervisor(
       session_sup,
       mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
     )
   let selection =
     interaction(
@@ -1264,6 +1369,7 @@ pub fn discord_router_selected_model_survives_router_restart_test() {
     discord_router.start_with_session_supervisor(
       new_sup,
       mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
     )
   let status_msg =
     message(
@@ -1282,7 +1388,11 @@ pub fn discord_router_selected_model_survives_router_restart_test() {
 
 pub fn discord_router_help_uses_channel_specific_text_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = discord_router.start(mock_provider_config())
+  let assert Ok(router) =
+    discord_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let help_msg =
     message(
       "dc-help-1",
@@ -1313,7 +1423,11 @@ pub fn discord_router_help_uses_channel_specific_text_test() {
 
 pub fn discord_router_help_shortcut_alias_test() {
   use _ <- test_workspace.with_isolated_workspace("channel-router")
-  let assert Ok(router) = discord_router.start(mock_provider_config())
+  let assert Ok(router) =
+    discord_router.start(
+      mock_provider_config(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let help_msg =
     message(
       "dc-help-alias-1",

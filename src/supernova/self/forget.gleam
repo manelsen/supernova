@@ -15,6 +15,7 @@ import supernova/agenda/store as agenda_store
 import supernova/channel/inbox
 import supernova/core/agent_identity
 import supernova/core/audit_log/types as audit_types
+import supernova/core/closed_group/types as cg_types
 import supernova/core/introspection/lesson
 import supernova/core/introspection/relationship
 import supernova/core/introspection/self_state
@@ -63,6 +64,7 @@ pub fn forget(
   principal: String,
   supervisor: Option(session_supervisor.SessionSupervisor),
   forget_computer: fn(String) -> Result(Nil, String),
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(Counts, String) {
   let self_dir = agent_identity.self_dir(data_dir, principal)
   // Bump first: turns and reflections already in flight check the epoch
@@ -200,6 +202,7 @@ pub fn forget(
       #("incidents", incident_count),
       #("pending", list.length(counts.pendente)),
     ]),
+    ambiente:,
   )
   Ok(counts)
 }
@@ -341,6 +344,7 @@ pub fn retry(
   principal: String,
   supervisor: Option(session_supervisor.SessionSupervisor),
   forget_computer: fn(String) -> Result(Nil, String),
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(List(Part), String) {
   let left =
     pending(data_dir, principal)
@@ -364,6 +368,7 @@ pub fn retry(
         principal,
         audit_types.AuditSuccess,
         audit.counts([]),
+        ambiente:,
       )
     _ -> Nil
   }
@@ -376,6 +381,7 @@ pub fn retry_all(
   supervisor: Option(session_supervisor.SessionSupervisor),
   forget_computer: fn(String) -> Result(Nil, String),
   done: fn(String) -> Nil,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   list_agent_dirs(data_dir <> "/agents")
   |> list.map(agent_identity.decode_principal)
@@ -383,7 +389,7 @@ pub fn retry_all(
     file_exists(pending_path(data_dir, principal)) == Ok(True)
   })
   |> list.each(fn(principal) {
-    case retry(data_dir, principal, supervisor, forget_computer) {
+    case retry(data_dir, principal, supervisor, forget_computer, ambiente:) {
       Ok([]) -> done(principal)
       _ -> Nil
     }

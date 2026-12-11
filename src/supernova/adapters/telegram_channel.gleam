@@ -22,7 +22,7 @@ import supernova/config
 import supernova/core/access/actor as access_actor
 import supernova/core/audit_log/actor as audit_actor
 import supernova/core/audit_log/types as audit_types
-import supernova/core/closed_group/global as closed_group_global
+import supernova/core/closed_group/types as cg_types
 import supernova/infra/safe_io
 
 type TelegramWorker {
@@ -38,6 +38,7 @@ pub fn start_telegram_channel(
   handler: port.ChannelHandler,
   hooks: start_hooks.StartHooks,
   health: channel_health.ChannelHealth,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(#(port.ChannelAdapter, channel_kit.StreamSendFn), String) {
   case telegram_cfg.token {
     Some(token) -> {
@@ -83,6 +84,7 @@ pub fn start_telegram_channel(
               channel_health.now_ms(),
             )
           },
+          ambiente:,
         )
 
       Ok(#(
@@ -167,6 +169,7 @@ fn start_telegram_worker(
   hooks: start_hooks.StartHooks,
   telegram_config: telegram.Config,
   report_poll: fn(Result(Nil, String)) -> Nil,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> TelegramWorker {
   let done = process.new_subject()
   let ingress_done = process.new_subject()
@@ -189,6 +192,7 @@ fn start_telegram_worker(
               hooks.registry_id,
               hooks.turn_hard_timeout_ms,
               hooks.bursts,
+              ambiente:,
             )
           })
           process.send(ingress_done, Nil)
@@ -208,6 +212,7 @@ fn start_telegram_worker(
               hooks.registry_id,
               hooks.turn_hard_timeout_ms,
               hooks.bursts,
+              ambiente:,
             )
           })
 
@@ -228,6 +233,7 @@ fn start_telegram_worker(
                   hooks.registry_id,
                   hooks.turn_hard_timeout_ms,
                   hooks.bursts,
+                  ambiente:,
                 )
               },
             )
@@ -274,6 +280,7 @@ fn dispatch_telegram_update(
   registry_id: String,
   turn_hard_timeout_ms: Int,
   bursts: Option(coalescer_pure.Settings),
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   case update.my_chat_member {
     Some(member) ->
@@ -283,12 +290,13 @@ fn dispatch_telegram_update(
         leave_group,
         leave_retry_ms,
         leave_recheck_ms,
+        ambiente:,
       )
     None -> Nil
   }
   case telegram_update_to_inbound(update) {
     Ok(inbound) -> {
-      let inbound = with_media(telegram_config, update, inbound)
+      let inbound = with_media(telegram_config, update, inbound, ambiente:)
       // A burst (a long paste the client split in 4096-character parts)
       // becomes one turn (PRD-R).
       channel_kit.dispatch_inbound_bursting(
@@ -299,6 +307,7 @@ fn dispatch_telegram_update(
         inbound,
         registry_id,
         turn_hard_timeout_ms,
+        ambiente:,
       )
     }
     Error(_) -> Nil
@@ -311,8 +320,9 @@ fn with_media(
   config: telegram.Config,
   update: telegram.Update,
   inbound: port.ChannelInbound,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> port.ChannelInbound {
-  case update.message, inbound, closed_group_global.get_config() {
+  case update.message, inbound, ambiente.config() {
     Some(telegram.Message(media: [_, ..], ..) as message),
       port.InboundMessage(channel_message),
       Some(cfg)
@@ -334,6 +344,7 @@ fn maybe_leave_unauthorized_group(
   leave_group: Option(fn(String) -> Bool),
   leave_retry_ms: List(Int),
   leave_recheck_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   let is_group = case member.chat.chat_type {
     telegram.GroupChat | telegram.SupergroupChat -> True
@@ -346,7 +357,7 @@ fn maybe_leave_unauthorized_group(
   let chat_key = "telegram:" <> member.chat.id
   case is_group && joined {
     True ->
-      case closed_group_global.chat_authorized_result(chat_key) {
+      case ambiente.chat_authorized_result(chat_key) {
         Ok(True) -> Nil
         Ok(False) ->
           leave_confirmed(
@@ -355,18 +366,20 @@ fn maybe_leave_unauthorized_group(
             chat_key,
             leave_group,
             leave_retry_ms,
+            ambiente:,
           )
         Error(_) -> {
           io.println(
             "warn: access lookup failed while checking chat " <> chat_key,
           )
-          record_chat_check_failed(chat_key)
+          record_chat_check_failed(chat_key, ambiente:)
           schedule_leave_recheck(
             telegram_config,
             member,
             leave_group,
             leave_retry_ms,
             leave_recheck_ms,
+            ambiente:,
           )
         }
       }
@@ -380,11 +393,12 @@ fn leave_confirmed(
   chat_key: String,
   leave_group: Option(fn(String) -> Bool),
   retry_delays: List(Int),
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   case leave_group {
     Some(leave) ->
       case leave(chat_id) {
-        True -> record_leave_audit(chat_key)
+        True -> record_leave_audit(chat_key, ambiente:)
         False ->
           schedule_leave_retry(
             telegram_config,
@@ -392,11 +406,12 @@ fn leave_confirmed(
             chat_key,
             leave_group,
             retry_delays,
+            ambiente:,
           )
       }
     None ->
       case telegram.leave_chat(telegram_config, chat_id) {
-        Ok(_) -> record_leave_audit(chat_key)
+        Ok(_) -> record_leave_audit(chat_key, ambiente:)
         Error(_) ->
           schedule_leave_retry(
             telegram_config,
@@ -404,6 +419,7 @@ fn leave_confirmed(
             chat_key,
             leave_group,
             retry_delays,
+            ambiente:,
           )
       }
   }
@@ -415,12 +431,14 @@ fn schedule_leave_retry(
   chat_key: String,
   leave_group: Option(fn(String) -> Bool),
   retry_delays: List(Int),
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   case retry_delays {
     [] -> {
-      record_leave_failed(chat_key)
+      record_leave_failed(chat_key, ambiente:)
       alert_admins(
         "Não consegui sair do grupo não autorizado " <> chat_key <> ".",
+        ambiente:,
       )
       Nil
     }
@@ -429,7 +447,7 @@ fn schedule_leave_retry(
         process.spawn_unlinked(fn() {
           process.sleep(delay)
           // An admin may have authorized the group during the wait.
-          case closed_group_global.chat_authorized_result(chat_key) {
+          case ambiente.chat_authorized_result(chat_key) {
             Ok(True) -> Nil
             Ok(False) ->
               leave_confirmed(
@@ -438,15 +456,17 @@ fn schedule_leave_retry(
                 chat_key,
                 leave_group,
                 rest,
+                ambiente:,
               )
             Error(_) -> {
-              record_chat_check_failed(chat_key)
+              record_chat_check_failed(chat_key, ambiente:)
               schedule_leave_retry(
                 telegram_config,
                 chat_id,
                 chat_key,
                 leave_group,
                 rest,
+                ambiente:,
               )
             }
           }
@@ -462,10 +482,11 @@ fn schedule_leave_recheck(
   leave_group: Option(fn(String) -> Bool),
   retry_delays: List(Int),
   delay_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   process.spawn_unlinked(fn() {
     process.sleep(delay_ms)
-    recheck_leave(telegram_config, member, leave_group, retry_delays)
+    recheck_leave(telegram_config, member, leave_group, retry_delays, ambiente:)
   })
   Nil
 }
@@ -475,9 +496,10 @@ fn recheck_leave(
   member: telegram.ChatMemberUpdated,
   leave_group: Option(fn(String) -> Bool),
   retry_delays: List(Int),
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   let chat_key = "telegram:" <> member.chat.id
-  case closed_group_global.chat_authorized_result(chat_key) {
+  case ambiente.chat_authorized_result(chat_key) {
     Ok(True) -> Nil
     Ok(False) ->
       leave_confirmed(
@@ -486,24 +508,28 @@ fn recheck_leave(
         chat_key,
         leave_group,
         retry_delays,
+        ambiente:,
       )
     Error(_) -> {
       io.println(
         "warn: access lookup failed again while checking chat " <> chat_key,
       )
-      record_chat_check_failed(chat_key)
+      record_chat_check_failed(chat_key, ambiente:)
     }
   }
 }
 
-fn record_leave_failed(chat_key: String) -> Nil {
-  case closed_group_global.get_audit() {
+fn record_leave_failed(
+  chat_key: String,
+  ambiente ambiente: cg_types.Ambiente,
+) -> Nil {
+  case ambiente.audit() {
     None -> Nil
     Some(audit) ->
       audit_actor.log_entry(
         audit,
         audit_types.denied_entry(
-          closed_group_global.now(),
+          ambiente.now(),
           "telegram",
           "leave_failed",
           chat_key,
@@ -513,8 +539,8 @@ fn record_leave_failed(chat_key: String) -> Nil {
   }
 }
 
-fn alert_admins(text: String) -> Nil {
-  case closed_group_global.get_runtime() {
+fn alert_admins(text: String, ambiente ambiente: cg_types.Ambiente) -> Nil {
+  case ambiente.runtime() {
     None -> Nil
     Some(runtime) ->
       case access_actor.try_list_admins(runtime.access) {
@@ -526,20 +552,23 @@ fn alert_admins(text: String) -> Nil {
           list.each(admins, fn(admin) { runtime.send_alert(admin, text) })
         Error(_) -> {
           io.println("warn: alert dropped because access is unavailable")
-          record_alert_dropped("access unavailable")
+          record_alert_dropped("access unavailable", ambiente:)
         }
       }
   }
 }
 
-fn record_alert_dropped(reason: String) -> Nil {
-  case closed_group_global.get_audit() {
+fn record_alert_dropped(
+  reason: String,
+  ambiente ambiente: cg_types.Ambiente,
+) -> Nil {
+  case ambiente.audit() {
     None -> Nil
     Some(audit) ->
       audit_actor.log_entry(
         audit,
         audit_types.denied_entry(
-          closed_group_global.now(),
+          ambiente.now(),
           "system",
           "alert_dropped",
           "admins",
@@ -549,14 +578,17 @@ fn record_alert_dropped(reason: String) -> Nil {
   }
 }
 
-fn record_chat_check_failed(chat_key: String) -> Nil {
-  case closed_group_global.get_audit() {
+fn record_chat_check_failed(
+  chat_key: String,
+  ambiente ambiente: cg_types.Ambiente,
+) -> Nil {
+  case ambiente.audit() {
     None -> Nil
     Some(audit) ->
       audit_actor.log_entry(
         audit,
         audit_types.denied_entry(
-          closed_group_global.now(),
+          ambiente.now(),
           "telegram",
           "chat_check_failed",
           chat_key,
@@ -566,14 +598,17 @@ fn record_chat_check_failed(chat_key: String) -> Nil {
   }
 }
 
-fn record_leave_audit(chat_key: String) -> Nil {
-  case closed_group_global.get_audit() {
+fn record_leave_audit(
+  chat_key: String,
+  ambiente ambiente: cg_types.Ambiente,
+) -> Nil {
+  case ambiente.audit() {
     None -> Nil
     Some(audit) ->
       audit_actor.log_entry(
         audit,
         audit_types.denied_entry(
-          closed_group_global.now(),
+          ambiente.now(),
           "telegram",
           "chat_denied",
           chat_key,

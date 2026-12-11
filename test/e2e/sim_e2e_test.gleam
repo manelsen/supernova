@@ -11,11 +11,11 @@ import gleeunit
 import gleeunit/should
 import supernova/adapters/sim_adapter
 import supernova/adapters/sim_router
+import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/config
 import supernova/core/audit_log/actor as audit_actor
 import supernova/core/audit_log/types as audit_types
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/prompt_log
 import supernova/core/resource_ledger/actor as ledger_actor
 import supernova/core/resource_ledger/types.{LLMUsage}
@@ -81,6 +81,7 @@ pub fn sim_rejects_missing_token_at_start_test() {
       sim_config(None, auth_port),
       fn(_, _) { Error(port.Ignored("no handler")) },
       "sim-test",
+      ambiente: closed_group_global.ambiente(),
     )
 }
 
@@ -91,6 +92,7 @@ pub fn sim_requires_bearer_token_test() {
       sim_config(Some("sim-token"), auth_port),
       fn(_, _) { Error(port.Ignored("no handler")) },
       "sim-test",
+      ambiente: closed_group_global.ambiente(),
     )
 
   send(auth_port, None, "/sim/messages", "{}").0
@@ -117,7 +119,8 @@ pub fn sim_member_gets_a_reply_and_non_member_is_denied_once_test() {
       "SUPERNOVA_CONSTELLATION_PATH",
       "test/fixtures/constellation_small.json",
     )
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   let handler = fn(inbound, events) {
     sim_router.route_inbound_for_handler(router, inbound, events)
   }
@@ -127,6 +130,7 @@ pub fn sim_member_gets_a_reply_and_non_member_is_denied_once_test() {
         sim_config(Some("sim-token"), member_port),
         handler,
         "sim-test",
+        ambiente: closed_group_global.ambiente(),
       )
 
     send(
@@ -233,7 +237,8 @@ fn ensure_hackney() -> Result(List(Atom), Nil)
 type Atom
 
 pub fn sim_router_direct_test() {
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   let msg =
     port.ChannelMessage(
       id: "1",
@@ -266,7 +271,11 @@ pub fn sim_group_prompts_are_per_person_test() {
   clear_prompts()
   let assert Ok(sessions) = session_supervisor.start()
   let assert Ok(router) =
-    sim_router.start_with_session_supervisor(sessions, mock_provider())
+    sim_router.start_with_session_supervisor(
+      sessions,
+      mock_provider(),
+      ambiente: closed_group_global.ambiente(),
+    )
   let cfg =
     config.Config(
       ..base_config(),
@@ -391,7 +400,8 @@ pub fn sim_birth_names_and_prompts_from_core_test() {
       "SUPERNOVA_CONSTELLATION_PATH",
       "test/fixtures/constellation_small.json",
     )
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(
     config.Config(
       ..base_config(),
@@ -522,7 +532,8 @@ pub fn sim_naming_end_to_end_test() {
       "SUPERNOVA_CONSTELLATION_PATH",
       "test/fixtures/constellation_small.json",
     )
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(
     config.Config(
       ..base_config(),
@@ -602,7 +613,8 @@ pub fn sim_name_extraction_uses_the_model_and_is_logged_test() {
       "SUPERNOVA_CONSTELLATION_PATH",
       "test/fixtures/constellation_small.json",
     )
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   let cfg =
     config.Config(
       ..base_config(),
@@ -684,7 +696,8 @@ pub fn sim_denied_name_extraction_is_rejected_test() {
       "SUPERNOVA_CONSTELLATION_PATH",
       "test/fixtures/constellation_small.json",
     )
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(
     config.Config(
       ..base_config(),
@@ -738,7 +751,8 @@ pub fn sim_tool_cannot_write_self_test() {
       "SUPERNOVA_CONSTELLATION_PATH",
       "test/fixtures/constellation_small.json",
     )
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   let handler = fn(inbound, events) {
     sim_router.route_inbound_for_handler(router, inbound, events)
   }
@@ -748,6 +762,7 @@ pub fn sim_tool_cannot_write_self_test() {
         sim_config(Some("sim-token"), tool_port),
         handler,
         "sim-test",
+        ambiente: closed_group_global.ambiente(),
       )
 
     send(
@@ -878,7 +893,8 @@ pub fn sim_birth_unavailable_without_constellation_test() {
     "test/fixtures/does_not_exist/constellation.json",
   )
   use <- exception.defer(fn() { envoy.unset("SUPERNOVA_CONSTELLATION_PATH") })
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   support.with_runtime_root(base_config(), fn(_root) {
     let events = process.new_subject()
     let result =
@@ -923,6 +939,7 @@ pub fn sim_long_reply_is_chunked_test() {
         sim_config(Some("sim-token"), chunk_port),
         handler,
         "sim-test",
+        ambiente: closed_group_global.ambiente(),
       )
     send(
       chunk_port,
@@ -955,6 +972,7 @@ pub fn sim_parallel_chats_do_not_block_test() {
         sim_config(Some("sim-token"), parallel_port),
         handler,
         "sim-test",
+        ambiente: closed_group_global.ambiente(),
       )
     let results = process.new_subject()
     process.spawn_unlinked(fn() {
@@ -1002,7 +1020,8 @@ pub fn sim_turn_end_reports_ok_and_denied_test() {
       "SUPERNOVA_CONSTELLATION_PATH",
       "test/fixtures/constellation_small.json",
     )
-  let assert Ok(router) = sim_router.start(mock_provider())
+  let assert Ok(router) =
+    sim_router.start(mock_provider(), ambiente: closed_group_global.ambiente())
   let handler = fn(inbound, events) {
     sim_router.route_inbound_for_handler(router, inbound, events)
   }
@@ -1012,6 +1031,7 @@ pub fn sim_turn_end_reports_ok_and_denied_test() {
         sim_config(Some("sim-token"), turn_end_port),
         handler,
         "sim-test",
+        ambiente: closed_group_global.ambiente(),
       )
     let say = fn(user: String, content: String) {
       send(

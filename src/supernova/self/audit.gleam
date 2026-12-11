@@ -6,7 +6,7 @@ import gleam/option.{None, Some}
 import gleam/string
 import supernova/core/audit_log/actor as audit_actor
 import supernova/core/audit_log/types as audit_types
-import supernova/core/closed_group/global as closed_group_global
+import supernova/core/closed_group/types as cg_types
 
 pub fn record(
   principal: String,
@@ -14,13 +14,14 @@ pub fn record(
   target: String,
   result: audit_types.AuditResult,
   details: String,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
-  case closed_group_global.get_audit() {
+  case ambiente.audit() {
     Some(log) ->
       audit_actor.log_entry(
         log,
         audit_types.AuditEntry(
-          timestamp: closed_group_global.now(),
+          timestamp: ambiente.now(),
           agent_id: principal,
           operation: operation,
           target: target,

@@ -17,9 +17,9 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova
+import supernova/casca/closed_group_global
 import supernova/config
 import supernova/core/agent_identity
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/introspection/relationship
 import supernova/core/prompt_log
 import supernova/core/session/history_store

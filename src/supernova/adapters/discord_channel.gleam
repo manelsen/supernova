@@ -19,9 +19,9 @@ import supernova/channel/inbound_media
 import supernova/channel/port
 import supernova/config
 import supernova/core/closed_group/commands as closed_group_commands
-import supernova/core/closed_group/global as closed_group_global
 import supernova/core/closed_group/lookup
 import supernova/core/closed_group/suggestions
+import supernova/core/closed_group/types as cg_types
 import supernova/infra/safe_io
 
 type DiscordBridgeControl {
@@ -48,6 +48,7 @@ pub fn start_discord_channel(
   handler: port.ChannelHandler,
   hooks: start_hooks.StartHooks,
   health: channel_health.ChannelHealth,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(#(port.ChannelAdapter, channel_kit.StreamSendFn), String) {
   case discord_cfg.token {
     Some(token) -> {
@@ -129,7 +130,16 @@ pub fn start_discord_channel(
           acknowledge_interaction(
             rest_config,
             interaction,
-            suggestions.for_sender,
+            fn(channel, chat_id, user_id, command, focused) {
+              suggestions.for_sender(
+                channel,
+                chat_id,
+                user_id,
+                command,
+                focused,
+                ambiente:,
+              )
+            },
           )
         }
       }
@@ -148,6 +158,7 @@ pub fn start_discord_channel(
           inbound,
           media_origins,
           sticker_base,
+          ambiente:,
         )
       }
       let on_ready = case hooks.outbound_records {
@@ -171,6 +182,7 @@ pub fn start_discord_channel(
         hooks.registry_id,
         hooks.bursts,
         hooks.turn_hard_timeout_ms,
+        ambiente:,
       ))
 
       let subscription_id = discord_gateway.subscribe(gateway, bridge.events)
@@ -222,12 +234,18 @@ pub fn with_media(
   inbound: port.ChannelInbound,
   origins: List(String),
   sticker_base: String,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> port.ChannelInbound {
   case inbound {
     port.InboundMessage(channel_message) ->
       case
-        closed_group_global.get_config(),
-        lookup.role("discord", channel_message.channel_id, message.author.id)
+        ambiente.config(),
+        lookup.role(
+          "discord",
+          channel_message.channel_id,
+          message.author.id,
+          ambiente:,
+        )
       {
         Some(cfg), Some(_) ->
           port.InboundMessage(
@@ -407,6 +425,7 @@ fn start_discord_bridge(
   registry_id: String,
   bursts: Option(coalescer_pure.Settings),
   turn_hard_timeout_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Result(DiscordBridge, String) {
   let ready = process.new_subject()
   let done = process.new_subject()
@@ -429,6 +448,7 @@ fn start_discord_bridge(
         registry_id,
         bursts,
         turn_hard_timeout_ms,
+        ambiente:,
       )
     })
 
@@ -452,6 +472,7 @@ fn discord_bridge_loop(
   registry_id: String,
   bursts: Option(coalescer_pure.Settings),
   turn_hard_timeout_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   case process.receive(control, within: 0) {
     Ok(StopDiscordBridge) -> process.send(done, Nil)
@@ -469,6 +490,7 @@ fn discord_bridge_loop(
             registry_id,
             bursts,
             turn_hard_timeout_ms,
+            ambiente:,
           )
           discord_bridge_loop(
             handler,
@@ -483,6 +505,7 @@ fn discord_bridge_loop(
             registry_id,
             bursts,
             turn_hard_timeout_ms,
+            ambiente:,
           )
         }
         Error(_) ->
@@ -499,6 +522,7 @@ fn discord_bridge_loop(
             registry_id,
             bursts,
             turn_hard_timeout_ms,
+            ambiente:,
           )
       }
     }
@@ -522,6 +546,7 @@ fn dispatch_discord_event(
   registry_id: String,
   bursts: Option(coalescer_pure.Settings),
   turn_hard_timeout_ms: Int,
+  ambiente ambiente: cg_types.Ambiente,
 ) -> Nil {
   case event {
     discord_gateway.Ready(ready) -> on_ready(ready)
@@ -537,6 +562,7 @@ fn dispatch_discord_event(
               inbound,
               registry_id,
               turn_hard_timeout_ms,
+              ambiente:,
             )
           }
           let inbound = port.inbound_message(discord_message_to_port(message))
@@ -570,6 +596,7 @@ fn dispatch_discord_event(
                 inbound,
                 registry_id,
                 turn_hard_timeout_ms,
+                ambiente:,
               )
             Error(_) -> Nil
           }
