@@ -45,6 +45,7 @@ pub fn known_tool_names() -> List(String) {
     "agenda_google",
     "buscar_conversa",
     "lembrar",
+    "habilidade",
     "kanban",
     "permissoes",
     "computador",

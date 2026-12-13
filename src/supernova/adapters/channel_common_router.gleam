@@ -66,6 +66,7 @@ import supernova/llm/providers/openai_compatible
 import supernova/llm/stream as llm_stream
 import supernova/memory/gate as memory_gate
 import supernova/memory/metrics as memory_metrics
+import supernova/memory/skills
 import supernova/memory/warm as memory_warm
 import supernova/proativa/estado as proativa_estado
 import supernova/proativa/relogio as proativa_relogio
@@ -612,7 +613,12 @@ fn run_executor_for_context(
       let private =
         !is_synthetic(msg.id)
         && closed_group_pure.is_private_chat(msg.channel, msg.channel_id)
-      let tools = list.flatten([tools, kanban.offered(private)])
+      let tools =
+        list.flatten([
+          tools,
+          skills.offered(turn.principal_id, private),
+          kanban.offered(private),
+        ])
       let offered =
         closed_group_runtime.tools_for(runtime, turn.role, tools)
         |> list.filter(fn(tool) {
@@ -633,10 +639,10 @@ fn run_executor_for_context(
           recorded,
           ambiente:,
         )
-      // Do not copy private board entries to the searchable conversation log.
+      // Do not copy private procedures or board entries to the searchable conversation log.
       let turn_rounds =
         drain_rounds(rounds, [])
-        |> list.filter(fn(r) { r.name != kanban.name })
+        |> list.filter(fn(r) { r.name != skills.name && r.name != kanban.name })
       // Effects outside the machine are told from the gate's register
       // (PRD-K, K-I9).
       let effects = registro.effects(list.map(turn_rounds, fn(r) { r.result }))
@@ -3130,19 +3136,19 @@ fn maybe_private_control(
   let private =
     closed_group_pure.is_private_chat(msg.channel, msg.channel_id)
     && !is_synthetic(msg.id)
-  case kanban.parse(msg.content) {
-    None -> maybe_handle_approvals(msg, profile)
-    Some("ajuda") if private ->
+  case kanban.parse(msg.content), skills.parse(msg.content) {
+    None, None -> maybe_handle_approvals(msg, profile)
+    Some("ajuda"), _ if private ->
       Some(
         board.usage
         <> " Para produzir textos em lote, use /kanban executar 1 2 (até 5 cartões).",
       )
-    Some("executar " <> ids) ->
+    Some("executar " <> ids), _ ->
       case private, closed_data_dir(ambiente:) {
         True, Some(dir) -> Some(dispatch(dir, ids))
         _, _ -> Some(kanban.private_only)
       }
-    Some(command) ->
+    Some(command), _ ->
       case private, closed_data_dir(ambiente:) {
         True, Some(dir) ->
           Some(
@@ -3159,6 +3165,12 @@ fn maybe_private_control(
             },
           )
         _, _ -> Some(kanban.private_only)
+      }
+    None, Some(command) ->
+      case private, closed_data_dir(ambiente:) {
+        True, Some(dir) ->
+          Some(skills.reply(dir, profile.agent_id, ambiente.now(), command))
+        _, _ -> Some(skills.private_only)
       }
   }
 }
