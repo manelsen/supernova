@@ -8,6 +8,7 @@
 //// - standardized reply/error mapping
 
 import envoy
+import exception
 import gleam/dynamic/decode
 import gleam/erlang/process
 import gleam/int
@@ -64,6 +65,7 @@ import supernova/llm/providers/openai_compatible
 import supernova/llm/stream as llm_stream
 import supernova/memory/gate as memory_gate
 import supernova/memory/metrics as memory_metrics
+import supernova/memory/warm as memory_warm
 import supernova/proativa/estado as proativa_estado
 import supernova/proativa/relogio as proativa_relogio
 import supernova/self/agenda_google
@@ -3940,7 +3942,38 @@ fn apply_current_success_self_state(
   )
   apply_relationship_event(profile, relationship.TurnSuccess, ambiente:)
   reflection.schedule(profile.agent_id, llm_config, ambiente:)
+  warm_memory_index(profile.agent_id)
   Nil
+}
+
+/// The memory index between turns (PENDENCIAS, 3.1): the excerpts this
+/// conversation gained get their vectors now, in the background, so the next
+/// `lembrar` does not pay for them inside its own timeout.
+fn warm_memory_index(principal: String) -> Nil {
+  let schedule = fn() {
+    case agenda_runtime.get() {
+      None -> Nil
+      Some(context) -> {
+        let _ =
+          memory_warm.after_turn(
+            principal,
+            context.data_dir,
+            context.offset_minutes,
+            now_ms: context.clock(),
+          )
+        Nil
+      }
+    }
+  }
+  // The turn is done and the person has their reply: nothing about the index
+  // may undo that, or leave a mark on the channel's metrics.
+  case exception.rescue(schedule) {
+    Ok(Nil) -> Nil
+    Error(error) ->
+      safe_io.println(
+        "warn: the memory index was not scheduled: " <> string.inspect(error),
+      )
+  }
 }
 
 fn append_journal_turn(
