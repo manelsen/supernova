@@ -23,6 +23,9 @@ import supernova/core/checkpoint/actor as checkpoint_actor
 import supernova/core/checkpoint/types as checkpoint_types
 import supernova/core/closed_group/types as cg_types
 import supernova/core/complexity_router
+import supernova/core/context_window.{
+  prompt_token_estimate, response_token_estimate,
+}
 import supernova/core/prompt_log
 import supernova/core/tool_dispatch
 import supernova/core/tool_limits
@@ -88,6 +91,8 @@ pub fn declare_metrics(provider_name: String, model: String) -> Nil {
 /// Publish every tool's timeout and cancellation counters at zero (PRD-F,
 /// F-04), so the first event after a restart is counted too.
 pub fn declare_tool_metrics() -> Nil {
+  record.declare("llm_context_compactions_total", [])
+  record.declare("llm_context_estimated_tokens_saved_total", [])
   list.each(builtin_tools(), fn(tool) {
     record.declare("tool_timeouts_total", [#("tool", tool.name)])
     record.declare("tool_cancelled_total", [#("tool", tool.name)])
@@ -662,78 +667,6 @@ fn report_llm_failure(context: RunContext, call_id: String) -> Nil {
   }
 }
 
-/// Estimate tokens when a provider does not expose usage.
-fn estimate_tokens(text: String) -> Int {
-  int.max(1, string.length(text) / 4)
-}
-
-fn prompt_token_estimate(
-  messages: List(provider.ChatMessage),
-  tools: List(provider.ToolDefinition),
-) -> Int {
-  let message_tokens =
-    messages
-    |> list.map(message_token_estimate)
-    |> list.fold(0, fn(acc, value) { acc + value })
-
-  let tool_tokens =
-    tools
-    |> list.map(tool_definition_tokens)
-    |> list.fold(0, fn(acc, value) { acc + value })
-
-  message_tokens + tool_tokens
-}
-
-fn message_token_estimate(message: provider.ChatMessage) -> Int {
-  let content = estimate_tokens(message.content)
-  let tool_calls = case message.tool_calls {
-    None -> 0
-    Some(calls) ->
-      calls
-      |> list.map(fn(call) {
-        estimate_tokens(call.name) + estimate_tokens(call.arguments)
-      })
-      |> list.fold(0, fn(acc, value) { acc + value })
-  }
-  content + tool_calls + list.length(message.images) * image_token_estimate
-}
-
-/// Rough prompt cost of one attached image. A 1280x800 screenshot measured
-/// about 570 tokens on the pilot's provider; this rounds up for the budget.
-const image_token_estimate = 1000
-
-fn tool_definition_tokens(tool: provider.ToolDefinition) -> Int {
-  let parameters =
-    tool.parameters
-    |> list.map(fn(parameter) {
-      estimate_tokens(parameter.param_type)
-      + estimate_tokens(parameter.name)
-      + estimate_tokens(parameter.description)
-    })
-    |> list.fold(0, fn(acc, value) { acc + value })
-  let schema = case tool.schema {
-    Some(text) -> estimate_tokens(text)
-    None -> 0
-  }
-  estimate_tokens(tool.name)
-  + estimate_tokens(tool.description)
-  + parameters
-  + schema
-}
-
-fn response_token_estimate(response: provider.ChatResponse) -> Int {
-  let tool_calls = case response.tool_calls {
-    None -> 0
-    Some(calls) ->
-      calls
-      |> list.map(fn(call) {
-        estimate_tokens(call.name) + estimate_tokens(call.arguments)
-      })
-      |> list.fold(0, fn(acc, value) { acc + value })
-  }
-  estimate_tokens(response.content) + tool_calls
-}
-
 /// Token estimates used by the usage callback (tests and diagnostics).
 pub fn estimate_usage_for_test(
   messages: List(provider.ChatMessage),
@@ -741,6 +674,20 @@ pub fn estimate_usage_for_test(
   tools: List(provider.ToolDefinition),
 ) -> #(Int, Int) {
   #(prompt_token_estimate(messages, tools), response_token_estimate(response))
+}
+
+fn record_compaction(view: context_window.View) -> Nil {
+  case view.saved_tokens > 0 {
+    True -> {
+      record.count("llm_context_compactions_total", [])
+      record.count_by(
+        "llm_context_estimated_tokens_saved_total",
+        view.saved_tokens,
+        [],
+      )
+    }
+    False -> Nil
+  }
 }
 
 fn run_provider_call(
@@ -752,7 +699,13 @@ fn run_provider_call(
   start: Int,
   ambiente ambiente: cg_types.Ambiente,
 ) -> Result(provider.ChatResponse, ExecutorError) {
-  let prompt_tokens = prompt_token_estimate(messages, tools)
+  let limit = case context.purpose, ambiente.config() {
+    "turn", Some(cfg) -> cfg.conversation.prompt_token_limit
+    "turn", None -> context_window.default_limit
+    _, _ -> 0
+  }
+  let view = context_window.fit(messages, tools, limit, tool_images.caption)
+  record_compaction(view)
   let base_call_id = case context.call_id_override {
     Some(call_id) -> call_id
     None -> next_call_id(depth)
@@ -760,11 +713,11 @@ fn run_provider_call(
   run_provider_attempt(
     context,
     config,
-    messages,
+    view,
     tools,
     depth,
     start,
-    prompt_tokens,
+    limit > 0,
     base_call_id,
     1,
     ambiente:,
@@ -774,15 +727,17 @@ fn run_provider_call(
 fn run_provider_attempt(
   context: RunContext,
   config: provider.ProviderConfig,
-  messages: List(provider.ChatMessage),
+  view: context_window.View,
   tools: List(provider.ToolDefinition),
   depth: Int,
   start: Int,
-  prompt_tokens: Int,
+  can_shrink: Bool,
   base_call_id: String,
   attempt: Int,
   ambiente ambiente: cg_types.Ambiente,
 ) -> Result(provider.ChatResponse, ExecutorError) {
+  let messages = view.messages
+  let prompt_tokens = view.prompt_tokens
   let call_id = case context.call_id_override {
     Some(_) ->
       case attempt {
@@ -826,30 +781,85 @@ fn run_provider_attempt(
             config.default_model,
             error_type_name(err),
           )
-          case attempt < default_retry_config.max_attempts {
-            True ->
-              case retry.is_retryable(err) {
-                retry.ShouldRetry -> {
-                  retry.wait_before_retry(default_retry_config, attempt)
-                  run_provider_attempt(
-                    context,
-                    config,
-                    messages,
-                    tools,
-                    depth,
-                    start,
-                    prompt_tokens,
-                    base_call_id,
-                    attempt + 1,
-                    ambiente:,
-                  )
-                }
-                retry.DoNotRetry(_) -> Error(LLMError(reason: err))
-              }
-            False -> Error(LLMError(reason: err))
+          case retry_view(err, attempt, view, tools, can_shrink) {
+            None -> Error(LLMError(reason: err))
+            Some(next) ->
+              run_provider_attempt(
+                context,
+                config,
+                next,
+                tools,
+                depth,
+                start,
+                can_shrink && next.prompt_tokens == prompt_tokens,
+                base_call_id,
+                attempt + 1,
+                ambiente:,
+              )
           }
         }
       }
+  }
+}
+
+/// One smaller prompt may recover from an explicit context rejection.
+/// No tool round is replayed. A new attempt gets its own ledger reservation.
+fn retry_view(
+  error: provider.LLMError,
+  attempt: Int,
+  view: context_window.View,
+  tools: List(provider.ToolDefinition),
+  can_shrink: Bool,
+) -> Option(context_window.View) {
+  case attempt >= default_retry_config.max_attempts {
+    True -> None
+    False ->
+      case retry.is_retryable(error) {
+        retry.ShouldRetry -> {
+          retry.wait_before_retry(default_retry_config, attempt)
+          Some(view)
+        }
+        retry.DoNotRetry(_) ->
+          case can_shrink && context_overflow(error) {
+            False -> None
+            True -> {
+              let next =
+                context_window.fit(
+                  view.messages,
+                  tools,
+                  int.max(1, view.prompt_tokens / 2),
+                  tool_images.caption,
+                )
+              case next.saved_tokens > 0 {
+                False -> None
+                True -> {
+                  record_compaction(next)
+                  Some(next)
+                }
+              }
+            }
+          }
+      }
+  }
+}
+
+fn context_overflow(error: provider.LLMError) -> Bool {
+  case error {
+    provider.APIError(status, message)
+      if status == 400 || status == 413 || status == 422
+    -> {
+      let lower = string.lowercase(message)
+      list.any(
+        [
+          "context_length_exceeded",
+          "maximum context length",
+          "prompt is too long",
+          "context window exceeded",
+        ],
+        string.contains(lower, _),
+      )
+    }
+    _ -> False
   }
 }
 

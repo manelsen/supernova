@@ -172,9 +172,12 @@ fn mock_chat(
         Some(ms) -> process.sleep(ms)
         None -> Nil
       }
-      case mock_forced_error(content) {
-        Some(error) -> Error(error)
-        None -> mock_chat_success(messages, config, tools)
+      let oversize =
+        list.any(messages, fn(m) { m.content == "[mock-context-limit]" })
+      case oversize, mock_forced_error(content) {
+        True, _ -> Error(provider.APIError(400, "context_length_exceeded"))
+        _, Some(error) -> Error(error)
+        _, None -> mock_chat_success(messages, config, tools)
       }
     }
     None -> mock_chat_success(messages, config, tools)
