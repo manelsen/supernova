@@ -699,7 +699,8 @@ pub fn default_capabilities_config() -> CapabilitiesConfig {
   CapabilitiesConfig(
     member: RoleCapabilitiesConfig(
       allowed: [
-        "web", "web_fetch", "file_system", "canvas", "github", "agenda",
+        "web", "web_fetch", "web_search", "file_system", "canvas", "github",
+        "agenda",
         // The person's Google Calendar, read only (PRD-G, fase 1).
         "agenda_google", "buscar_conversa", "lembrar", "tarefa", "sonda",
         "permissoes",

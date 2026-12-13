@@ -37,6 +37,7 @@ pub fn known_tool_names() -> List(String) {
     "github",
     "web",
     "web_fetch",
+    "web_search",
     "git_inspect",
     "file_system",
     "agenda",
