@@ -4,14 +4,15 @@
 
 import gleam/option.{None, Some}
 import gleeunit/should
-import supernova/core/session/server
+import supernova/core/session/server/actor as server
+import supernova/core/session/server/types as server_types
 
 pub fn new_session_has_idle_status_test() {
   let assert Ok(session) = server.new("test_session_001")
 
   let status = server.get_status(session)
   status
-  |> should.equal(server.Idle)
+  |> should.equal(server_types.Idle)
 }
 
 pub fn new_session_has_empty_history_test() {
@@ -60,12 +61,12 @@ pub fn stop_session_test() {
 pub fn preferences_can_be_updated_test() {
   let assert Ok(session) = server.new("test_session_006")
   let prefs =
-    server.SessionPreferences(
+    server_types.SessionPreferences(
       model_override: Some("mock-alt-model"),
       thinking_enabled: True,
       reasoning_visible: True,
       language: "pt-BR",
-      response_length: server.Verbose,
+      response_length: server_types.Verbose,
     )
 
   let assert Ok(Nil) = server.set_preferences(session, prefs)

@@ -13,7 +13,8 @@ import supernova/core/introspection/lesson
 import supernova/core/introspection/relationship
 import supernova/core/introspection/self_state
 import supernova/core/session/history_store
-import supernova/core/session/server as session_server
+import supernova/core/session/server/actor as session_server
+import supernova/core/session/server/types as session_server_types
 import supernova/core/session/supervisor as session_supervisor
 import supernova/memory/recall
 import supernova/self/core as self_core
@@ -210,8 +211,8 @@ pub fn forget_deletes_the_owners_conversations_on_disk_test() {
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sup) = session_supervisor.start_with_history(store)
     let said = [
-      session_server.ChatMessage(role: "user", content: "oi"),
-      session_server.ChatMessage(role: "assistant", content: "olá"),
+      session_server_types.ChatMessage(role: "user", content: "oi"),
+      session_server_types.ChatMessage(role: "assistant", content: "olá"),
     ]
     let assert Ok(alice) =
       session_supervisor.start_session(sup, "sim:group-1:alice")
@@ -248,7 +249,7 @@ pub fn forget_reaches_every_channel_of_the_person_test() {
       aliases.link(root, "discord:alice-i03", "sim:alice", "discord", 1)
     let store = history_store.HistoryStore(data_dir: root, limit: 40)
     let assert Ok(sup) = session_supervisor.start_with_history(store)
-    let said = [session_server.ChatMessage(role: "user", content: "oi")]
+    let said = [session_server_types.ChatMessage(role: "user", content: "oi")]
     let assert Ok(on_sim) =
       session_supervisor.start_session(sup, "sim:group-1:alice")
     let assert Ok(Nil) = session_server.append_messages(on_sim, said)
