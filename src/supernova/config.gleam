@@ -514,6 +514,14 @@ pub type DriftConfig {
   )
 }
 
+/// The OTLP collector's base URL, from `SUPERNOVA_OTLP_ENDPOINT`.
+///
+/// Empty means no export: the spans stay on stdout and nothing opens a
+/// connection. See `docs/operations/OBSERVABILITY.md`.
+pub fn otlp_endpoint() -> String {
+  option.unwrap(get_env("SUPERNOVA_OTLP_ENDPOINT"), "")
+}
+
 /// Support level for a channel adapter.
 pub type ChannelSupport {
   Supported

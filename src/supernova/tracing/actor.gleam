@@ -1,7 +1,8 @@
 //// OpenTelemetry tracing — simplified implementation.
 ////
-//// Provides span creation and logging for observability.
-//// Spans are logged to stdout; full OTLP export can be wired later.
+//// Provides span creation and logging for observability. Every span is logged
+//// to stdout; when `otlp_endpoint` is set, the ended span also goes to the
+//// collector through the configured `exporter`.
 
 import gleam/erlang/process.{type Subject}
 import gleam/int
@@ -13,6 +14,7 @@ import gleam/string
 @external(erlang, "supernova_global_ffi", "safe_println")
 fn safe_println(line: String) -> Nil
 
+import supernova/tracing/otlp
 import supernova/tracing/types as tracing_types
 
 pub type Tracer =
@@ -90,6 +92,26 @@ fn handle_message(
             <> int.to_string(duration)
             <> " status="
             <> status_str,
+          )
+          // The copy in `active_spans` has no end time and no status: export
+          // the ended span, not that copy.
+          let ended =
+            tracing_types.Span(
+              name: span.name,
+              span_context: span.span_context,
+              kind: span.kind,
+              start_time_ms: span.start_time_ms,
+              end_time_ms: now,
+              attributes: span.attributes,
+              events: span.events,
+              status: status,
+              parent_span_id: span.parent_span_id,
+            )
+          otlp.export(
+            state.config.otlp_endpoint,
+            state.config.service_name,
+            [ended],
+            state.config.exporter,
           )
           let new_active = remove_span(state.active_spans, span_id)
           actor.continue(tracing_types.TracerState(

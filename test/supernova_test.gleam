@@ -138,6 +138,7 @@ pub fn infrastructure_supervisor_restarts_killed_metrics_actor_test() {
       service_name: "supernova-test",
       otlp_endpoint: "",
       sampling_rate: 1.0,
+      exporter: fn(_url, _body) { Nil },
     )
   let cb_config =
     cb_actor.CircuitBreakerConfig(

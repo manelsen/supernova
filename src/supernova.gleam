@@ -87,6 +87,7 @@ import supernova/self/tasks
 import supernova/sondas/sonda
 import supernova/tools/computador as computador_tool
 import supernova/tracing/actor as tracing_actor
+import supernova/tracing/exporter as tracing_exporter
 import supernova/tracing/global as tracing_global
 import supernova/tracing/types as tracing_types
 
@@ -291,8 +292,9 @@ fn start_services(
   let tracer_config =
     tracing_types.TracerConfig(
       service_name: "supernova",
-      otlp_endpoint: "",
+      otlp_endpoint: config.otlp_endpoint(),
       sampling_rate: 1.0,
+      exporter: tracing_exporter.export,
     )
   let cb_config =
     cb_actor.CircuitBreakerConfig(

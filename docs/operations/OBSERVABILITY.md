@@ -83,7 +83,26 @@ docker compose logs supernova | grep '\[TRACE\]'
 
 A reply that does not reach the person is counted in `channel_send_errors_total` and logged as `warn: reply not delivered channel=... error=...`.
 
-Spans are written to stdout as `[TRACE] span started/ended` lines: `llm.chat` for every model call (with its duration and status) and `tool.execute` for every tool call. There is no OTLP export.
+Spans are written to stdout as `[TRACE] span started/ended` lines: `llm.chat` for every model call (with its duration and status) and `tool.execute` for every tool call.
+
+### OTLP export
+
+Set `SUPERNOVA_OTLP_ENDPOINT` to a collector's base URL (for example `http://127.0.0.1:4318`) and every span that ends is posted to `<endpoint>/v1/traces` as an OTLP/HTTP JSON `ExportTraceServiceRequest`. Without the variable nothing leaves the process: the spans stay on stdout, and no connection is attempted.
+
+One POST per ended span, sent as soon as it ends. Volume here is a handful of spans per minute, and a span that waits for a batch is a span lost when the container restarts. The payload carries:
+
+| Field | From |
+|---|---|
+| `resource.attributes[service.name]` | `supernova` |
+| `traceId`, `spanId`, `parentSpanId` | the span context; `parentSpanId` is left out when there is no parent |
+| `name` | the span name (`llm.chat`, `tool.execute`) |
+| `kind` | OTLP number: internal 1, server 2, client 3, producer 4, consumer 5 |
+| `startTimeUnixNano`, `endTimeUnixNano` | the span's milliseconds × 1 000 000, as a decimal string (OTLP JSON wants 64-bit integers as strings) |
+| `attributes` | key and `stringValue`, in the order the span recorded them |
+| `events` | name, `timeUnixNano` and attributes |
+| `status` | `code` 0 unset, 1 ok, 2 error, with `message` on error |
+
+A failed POST is logged as `warn: otlp export failed url=... error=...` and dropped: tracing never fails a turn. HTTP status 2xx is success; anything else, including a timeout after 5 s, is a failure.
 
 The circuit breaker opens for a provider after 5 consecutive failures that mean the provider is unavailable (network errors, 5xx, 429) and blocks its calls for 30 s; a request error (4xx) does not count. The person sees "o provedor do modelo ficou fora por um tempo, depois de várias falhas seguidas".
 
@@ -156,5 +175,5 @@ The rules live in `monitoring/grafana/alerting/rules.yml` and the Telegram deliv
 ## What does not work yet
 
 - **Readiness only probes Telegram.** The other channels count as ready once they start.
-- **No OTLP export.** Spans only go to stdout; there is no collector and no trace viewer.
+- **No collector shipped.** The OTLP export exists (see above), but `docker-compose.yml` runs no collector and no trace viewer: point `SUPERNOVA_OTLP_ENDPOINT` at your own.
 - **Performance never measured.** The benchmarks in `test/bench/` and the load test in `tests/load/` (`run_load_tests.sh`) exist. The targets from `docs/prd/production-ready-v1.md` (100 concurrent users, p99 under 2 s, under 1% errors) have never been checked.
