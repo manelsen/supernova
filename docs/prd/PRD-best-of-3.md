@@ -1,4 +1,3 @@
-[PRD]
 # PRD: Best-of-3 com um modelo decisório
 
 > **Situação em 13/12/2026:** aprovada pelo mantenedor em 13/12 ("lgtm"). O experimento é de 07/12 e as
@@ -141,9 +140,10 @@ relatório pede o passo seguinte, que é o aceite da E4:
   tokens (~117 mil no total) contra uma chamada com os três candidatos
   (~40 mil, 3× mais barata, e com risco de viés de posição). O experimento
   usou três chamadas; a consolidada é a próxima a testar.
-- **D8 (aberta). O desempate:** margem de risco `Δ < 0,15` dispara um
-  `choice` binário simétrico, nas duas ordens, com média das probabilidades.
-  É o que reduz o viés de posição, e custa duas chamadas em parte dos turnos.
+- **D8 (aberta). O desempate:** margem de risco `Δ < 0,15` — estritamente
+  menor, então `Δ = 0,15` **não** desempata — dispara um `choice` binário
+  simétrico, nas duas ordens, com média das probabilidades. É o que reduz o
+  viés de posição, e custa duas chamadas em parte dos turnos.
 - **D9 (aberta). O que fazer quando a decisão falha:** uma alternativa é
   responder o primeiro candidato (o turno não trava, e o comportamento é o de
   hoje com `N = 1`); outra é responder o turno com um aviso. Proposta: o
@@ -171,20 +171,27 @@ timeout); teste de que a frase de defesa vai em toda pergunta.
 **História E1-02:** as perguntas de fidelidade com a frase de defesa. Commit:
 `feat(decisor): as cinco perguntas de fidelidade (PRD BO3, E1-02)`
 
+O PR da E1 cria `src/supernova/decision/`: `docs/architecture/` e a tabela de
+diretórios do `AGENTS.md` ganham a linha na mesma PR (AGENTS.md, *Workflow*).
+
 ### E2 · O risco e a escolha · [#190](https://github.com/manelsen/supernova/issues/190)
 
 Função pura: probabilidades por pergunta, pesos, risco de cada candidato,
 vencedor, e desempate quando a margem é pequena (D8).
 
 **Aceite:** teste com três candidatos de riscos distintos (vence o menor);
-teste de margem exatamente `0,15` (desempata) e acima (não desempata); teste
-do desempate simétrico com transporte falso que responde invertido em cada
-ordem, provando que o viés de posição se anula; teste de que empate após a
-média cai num critério determinístico (o primeiro candidato).
+teste de margem logo abaixo de `0,15` (desempata) e de margem exatamente
+`0,15` ou acima (não desempata, D8); teste do desempate simétrico com
+transporte falso que responde invertido em cada ordem, provando que o viés de
+posição se anula; teste de que empate após a média cai num critério
+determinístico (o primeiro candidato).
 
 **História E2-01:** o risco. Commit: `feat(best_of): o risco de cada candidato`
 **História E2-02:** a escolha e o desempate. Commit:
 `feat(best_of): a escolha do candidato de menor risco`
+
+O PR da E2 cria `src/supernova/best_of/`: `docs/architecture/` e a tabela do
+`AGENTS.md` ganham a linha na mesma PR.
 
 ### E3 · O turno com três candidatos · [#191](https://github.com/manelsen/supernova/issues/191)
 
@@ -215,20 +222,37 @@ cobrada no ledger.
 
 ### E4 · A medida antes de ligar · [#192](https://github.com/manelsen/supernova/issues/192)
 
-- Um cenário de harness com a rubrica de fidelidade, rodando em duas
-  configurações: DeepSeek sozinho e DeepSeek Best-of-3, com juiz de outro
-  fornecedor.
-- O relatório `docs/relatorios/PRD-best-of-3.md`: risco médio, turnos com
-  alguma falha, custo por turno e latência, nas duas configurações.
-- Só depois disto o mantenedor decide ligar (D6).
+Os três passos da seção 2.3 são o aceite desta E4, não só a bancada:
+
+1. **A bancada**, em duas configurações: DeepSeek sozinho e DeepSeek
+   Best-of-3, com juiz de outro fornecedor, num cenário de harness com a
+   rubrica de fidelidade. O relatório `docs/relatorios/PRD-best-of-3.md` traz
+   risco médio, turnos com alguma falha, custo por turno (medido pelo ledger)
+   e latência, nas duas configurações.
+2. **A sombra na conversa privada da Selene**, em 50 a 100 turnos reais: a
+   resposta do DeepSeek vai normalmente e a que o Best-of-3 teria escolhido é
+   registrada, com o contexto daquele instante, sem mudar o que a pessoa
+   recebe.
+3. **O tempo no canal e só-o-vencedor-age**: da mensagem da pessoa à primeira
+   resposta útil, com até 3 s a mais no p95 e menos de 5% de fallback; e o
+   cenário simulado em que só as ferramentas do vencedor rodam (D4).
+
+Só depois disto o mantenedor decide ligar (D6).
 
 **Aceite:** o cenário carrega, a rubrica tem calibração, e o relatório tem os
-números das duas configurações com o custo medido pelo ledger.
+números das duas configurações com o custo medido pelo ledger; a sombra tem os
+turnos registrados e as duas medidas com os números acima (p95 até 3 s a mais,
+fallback abaixo de 5%); e o cenário de ferramentas prova que só o vencedor
+age.
 
 **História E4-01:** o cenário e a rubrica. Commit:
 `feat(harness): o cenário de fidelidade do Best-of-3`
 **História E4-02:** a medida e o relatório. Commit:
 `docs(relatorios): o Best-of-3 no DeepSeek, medido`
+**História E4-03:** a sombra e o tempo no canal. Commit:
+`feat(best_of): a sombra na conversa da Selene`
+**História E4-04:** só o vencedor age, no cenário simulado. Commit:
+`feat(best_of): só o vencedor age, provado no simulado`
 
 ## 5. O risco
 
@@ -257,4 +281,3 @@ menos viés de posição (0,076 contra 0,103).
 - Avaliar a resposta por um modelo do mesmo fornecedor do gerador: é o
   caminho da Lei de Goodhart.
 - Aplicar Best-of-3 na memória: lá o decisor já é usado para outra pergunta.
-[/PRD]

@@ -1,9 +1,10 @@
-[RFC]
 # Best-of-3 com um modelo decisório: o como
 
-> **Situação em 13/12/2026:** proposta, junto com a
-> [PRD](../prd/PRD-best-of-3.md). O PRD diz o quê e o porquê, e traz os números; aqui
-> está o desenho técnico que os épicos seguem.
+> **Situação em 13/12/2026:** aprovada pelo mantenedor em 13/12 ("lgtm"), junto
+> com o [PRD](../prd/PRD-best-of-3.md). O PRD diz o quê e o porquê, e traz os
+> números; aqui está o desenho técnico que os épicos seguem. As passagens que
+> dependem de D7, D8 ou D9 estão marcadas **provisórias**: essas decisões
+> esperam o mantenedor, e o executor não as toma por fechadas.
 
 ## 1. Princípios
 
@@ -21,7 +22,9 @@
    depois, no principal do turno (PRD-D5).
 6. **Melhor esforço, nunca garantia.** Um candidato que falha, estoura o
    prazo ou é recusado pelo filtro sai da disputa; se a decisão falha, o
-   primeiro candidato responde (PRD-D9) e uma métrica registra.
+   primeiro candidato responde e uma métrica registra. *(Provisório: é a
+   proposta da PRD-D9, que está aberta; a alternativa é responder o turno com
+   um aviso.)*
 7. **Desligado por padrão.** `best_of.enabled: false` até a medição da E4
    (PRD-D6).
 
@@ -83,13 +86,25 @@ pub type Risk {
 pub fn risk(answers: Answers, weights: Dict(String, Float)) -> Risk
 pub fn winner(candidates: List(#(Candidate, Risk))) -> Result(#(Candidate, Risk), Nil)
 pub fn needs_tie_break(first: Risk, second: Risk, margin: Float) -> Bool
-pub fn tie_break(first: Candidate, second: Candidate, answers: Answers) -> Candidate
+pub fn tie_break(
+  first: Candidate,
+  second: Candidate,
+  forward: Answers,
+  reverse: Answers,
+) -> Candidate
 ```
 
 `winner` ordena por risco total e devolve o menor. `needs_tie_break` compara
-os dois menores com `margin = 0,15` (PRD-D8). O desempate é `Choice` binário
-nas duas ordens; a média das probabilidades decide, e um empate exato cai no
-primeiro candidato, para o resultado não depender da ordem do sorteio.
+os dois menores e responde `True` só quando `Δ < margin`, com
+`margin = 0,15`: a comparação é estritamente menor, então `Δ = 0,15` não
+desempata (PRD-D8). *(Provisório: D8 está aberta.)*
+
+O desempate é `Choice` binário nas duas ordens, e por isso `tie_break` recebe
+as **duas** respostas — `forward`, com o primeiro candidato na frente, e
+`reverse`, com o segundo —, tira a média das probabilidades de cada pergunta e
+decide com ela; um empate exato cai no primeiro candidato, para o resultado
+não depender da ordem do sorteio. Receber uma resposta só não daria como
+calcular a média das duas ordens.
 
 ## 5. O turno
 
@@ -108,7 +123,9 @@ case config.best_of.enabled {
    de bytes, para o cache de prompt valer para as três;
 2. espera as três com o prazo do turno; quem chegar depois fica de fora;
 3. serializa o texto e as `tool_calls` de cada candidata e julga cada uma em
-   uma chamada própria, em paralelo;
+   uma chamada própria, em paralelo *(provisório: é o recorte do experimento,
+   com três chamadas de ~39 mil tokens; a PRD-D7 ainda vai testar a chamada
+   consolidada com os três candidatos, ~40 mil e 3× mais barata)*;
 4. aplica `winner` e, se preciso, o desempate;
 5. devolve o `ChatResponse` do vencedor. As ferramentas rodam depois, uma vez,
    no caminho de hoje.
@@ -124,7 +141,7 @@ operação interna — o padrão de `sondas/maos.gleam` e da seção 4 do
 best_of:
   enabled: false          # D6: só liga depois da E4
   candidates: 3           # D1
-  margin: 0.15            # D8
+  margin: 0.15            # D8 (aberta): desempata só com Δ < margin (aberta): desempata só com Δ < margin
   generation_timeout_ms: 60000
   decision_timeout_ms: 20000
   decider:
@@ -153,8 +170,9 @@ mesmo modelo e com o mesmo juiz de outro fornecedor.
 
 - **Porta:** transporte falso com 200, 429, corpo ilegível e timeout; a frase
   de defesa em toda pergunta.
-- **Risco e escolha:** três riscos distintos; margem exatamente `0,15` e
-  acima; desempate com transporte falso que responde invertido em cada ordem,
+- **Risco e escolha:** três riscos distintos; margem abaixo de `0,15`
+  (desempata) e margem exatamente `0,15` ou acima (não desempata, D8);
+  desempate com transporte falso que responde invertido em cada ordem,
   provando que o viés de posição se anula; empate após a média caindo no
   primeiro.
 - **Turno:** provedor falso com três respostas e decisor falso escolhendo a
@@ -170,4 +188,6 @@ mesmo modelo e com o mesmo juiz de outro fornecedor.
 - Não ligar a chave; não trocar o modelo de produção; não mexer em
   `priv/constellation/`.
 - Registrar no `PENDENCIAS` o que ficou aberto (D7 a D9) com o número da PR.
-[/RFC]
+- Enquanto D7 a D9 estiverem abertas, implementar o que estas passagens dizem
+  **provisoriamente**, atrás de configuração quando der, e deixar o registro na
+  PR.
