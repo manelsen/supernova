@@ -17,6 +17,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
+import supernova/adapters/delegation
 import supernova/adapters/mcp/computer as mcp_computer
 import supernova/adapters/model_picker
 import supernova/agenda/runtime as agenda_runtime
@@ -462,6 +463,21 @@ fn run_executor_for_context(
           channel_id: msg.channel_id,
           user_id: msg.user_id,
         )
+      let delegated_work = case
+        !is_synthetic(msg.id)
+        && closed_group_pure.is_private_chat(msg.channel, msg.channel_id)
+      {
+        False -> None
+        True -> {
+          let available =
+            closed_group_runtime.tools_for(runtime, turn.role, tools)
+          Some(
+            tarefa.Delegation(delegation.limit_ms, fn(goal) {
+              delegation.run(goal, run_context, llm_config, available, ambiente)
+            }),
+          )
+        }
+      }
       let may_start_tasks =
         closed_group_runtime.tools_for(runtime, turn.role, [tarefa.tool()])
         != []
@@ -536,7 +552,13 @@ fn run_executor_for_context(
                   )
                 _ if name == tarefa.name ->
                   case may_start_tasks {
-                    True -> tarefa.execute(origin, arguments, invoke)
+                    True ->
+                      tarefa.execute_with(
+                        origin,
+                        arguments,
+                        invoke,
+                        delegated_work,
+                      )
                     False -> Error("tarefa não é permitida para você")
                   }
                 _ if name == sonda.name ->

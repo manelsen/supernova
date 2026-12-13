@@ -45,6 +45,8 @@ type MockToolMode {
   /// `[mock-varias N]`: N calls of `lenta` in one round, the first the
   /// slowest, so the results come back out of order.
   MockToolMany(count: Int)
+  /// A private delegated goal sent by the mock parent.
+  MockToolDelegate(goal: String)
   /// `[mock-tarefa ferramenta N]`: start that tool in the background with
   /// `{"ms": N}` (PRD-F, F-06).
   MockToolTask(tool: String, ms: Int)
@@ -431,6 +433,25 @@ fn mock_chat_default(
         ]),
         reasoning_content: None,
         usage: None,
+      ))
+    _, False, MockToolDelegate(goal) ->
+      Ok(provider.ChatResponse(
+        role: "assistant",
+        content: "",
+        reasoning_content: None,
+        usage: None,
+        tool_calls: Some([
+          provider.ToolCall(
+            id: "mock_delegate",
+            name: "tarefa",
+            arguments: json.to_string(
+              json.object([
+                #("acao", json.string("delegar")),
+                #("objetivo", json.string(goal)),
+              ]),
+            ),
+          ),
+        ]),
       ))
     _, False, MockToolTask(tool, ms) ->
       Ok(provider.ChatResponse(
@@ -888,6 +909,7 @@ fn special_mock_response_plain(
 
 fn mock_tool_mode(messages: List(provider.ChatMessage)) -> MockToolMode {
   case latest_user_content(messages) {
+    Some("[mock-delegar] " <> goal) -> MockToolDelegate(goal)
     Some(content) ->
       case
         string.split_once(content, "[mock-busca "),
