@@ -163,6 +163,18 @@ pub fn a_task_answers_now_and_its_result_comes_later_test() {
       stored.role == "tool_call" && string.contains(stored.content, "lenta")
     })
     |> should.be_true
+
+    let request =
+      port.ChannelMessage(
+        ..message("m5", "[mock-delegar] [mock-sem-ferramenta] escreva uma nota"),
+        channel_id: "dm-carol",
+      )
+    let _ = route(router, request)
+    let assert Ok(reply) = process.receive(deliveries, 2500)
+    reply.channel_id |> should.equal("dm-carol")
+    reply.content |> string.contains("Mock response") |> should.be_true
+    reply.content |> string.contains("tokens") |> should.be_true
+    reply.content |> string.contains(" · 0 tokens") |> should.be_false
   })
 }
 

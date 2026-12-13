@@ -57,6 +57,7 @@ pub fn gemini_and_overridden_cutoffs_test() {
       ambiente: closed_group_global.ambiente(),
     )
   settings.endpoint.provider |> should.equal(decision.Gemini)
+  settings.temporal |> should.be_true()
   settings.thresholds.gate |> should.equal(0.1)
   settings.thresholds.unlikely_below |> should.equal(0.3)
 }
