@@ -50,11 +50,17 @@ pub type SpanEvent {
   )
 }
 
+/// Where a request goes: the URL and the JSON body. In production this is the
+/// HTTP POST; in tests it is a subject, so nothing opens a socket.
+pub type Exporter =
+  fn(String, String) -> Nil
+
 pub type TracerConfig {
   TracerConfig(
     service_name: String,
     otlp_endpoint: String,
     sampling_rate: Float,
+    exporter: Exporter,
   )
 }
 

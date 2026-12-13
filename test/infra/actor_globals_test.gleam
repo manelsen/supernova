@@ -24,11 +24,14 @@ import supernova/tracing/types as tracing_types
 pub fn tracer_is_found_after_set_test() {
   let previous = tracing_global.get_tracer()
   let assert Ok(started) =
-    tracing_actor.start_linked(tracing_types.TracerConfig(
-      service_name: "t",
-      otlp_endpoint: "",
-      sampling_rate: 1.0,
-    ))
+    tracing_actor.start_linked(
+      tracing_types.TracerConfig(
+        service_name: "t",
+        otlp_endpoint: "",
+        sampling_rate: 1.0,
+        exporter: fn(_url, _body) { Nil },
+      ),
+    )
   use <- exception.defer(fn() {
     case previous {
       Some(tracer) -> tracing_global.set_tracer(tracer)

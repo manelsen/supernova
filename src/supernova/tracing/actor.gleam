@@ -1,7 +1,8 @@
 //// OpenTelemetry tracing — simplified implementation.
 ////
-//// Provides span creation and logging for observability.
-//// Spans are logged to stdout; full OTLP export can be wired later.
+//// Provides span creation and logging for observability. Every span is logged
+//// to stdout; when `otlp_endpoint` is set, the ended span also goes to the
+//// collector through the configured `exporter`.
 
 import gleam/erlang/process.{type Subject}
 import gleam/int
@@ -13,6 +14,7 @@ import gleam/string
 @external(erlang, "supernova_global_ffi", "safe_println")
 fn safe_println(line: String) -> Nil
 
+import supernova/tracing/otlp
 import supernova/tracing/types as tracing_types
 
 pub type Tracer =
@@ -90,6 +92,26 @@ fn handle_message(
             <> int.to_string(duration)
             <> " status="
             <> status_str,
+          )
+          // The copy in `active_spans` has no end time and no status: export
+          // the ended span, not that copy.
+          let ended =
+            tracing_types.Span(
+              name: span.name,
+              span_context: span.span_context,
+              kind: span.kind,
+              start_time_ms: span.start_time_ms,
+              end_time_ms: now,
+              attributes: span.attributes,
+              events: span.events,
+              status: status,
+              parent_span_id: span.parent_span_id,
+            )
+          export_off_the_mailbox(
+            state.config.otlp_endpoint,
+            state.config.service_name,
+            [ended],
+            state.config.exporter,
           )
           let new_active = remove_span(state.active_spans, span_id)
           actor.continue(tracing_types.TracerState(
@@ -177,6 +199,30 @@ fn handle_message(
       safe_println("[TRACE] tracer shutdown")
       actor.send(reply_to, Nil)
       actor.stop()
+    }
+  }
+}
+
+/// Exports one batch in its own process.
+///
+/// The POST can take seconds when the collector stops answering, and an
+/// exporter can blow up: either would hold or kill the tracer, and the turn
+/// that produced the span is already over. `spawn_unlinked` keeps a crashing
+/// exporter from taking the tracer down with it.
+fn export_off_the_mailbox(
+  endpoint: String,
+  service_name: String,
+  spans: List(tracing_types.Span),
+  send: tracing_types.Exporter,
+) -> Nil {
+  case otlp.should_export(endpoint, spans) {
+    False -> Nil
+    True -> {
+      let _ =
+        process.spawn_unlinked(fn() {
+          otlp.export(endpoint, service_name, spans, send)
+        })
+      Nil
     }
   }
 }

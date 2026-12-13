@@ -273,12 +273,12 @@ O `/start` com onboarding e a criação de uma agente por sessão (`TODO.md` P0,
   - **Etapa 2, feita:** mensagens por canal, duração e desfecho de cada turno, respostas que não chegaram (antes descartadas em silêncio), recusas de fila, decisões do gate, tokens e custo, agenda, erros de poll; o caminho de streaming passa pelo mesmo span, breaker e métricas. Um log não derruba mais um turno cujo group leader morreu (`infra/safe_io`).
   - **Etapa 3, feita:** Prometheus (90 dias, até 2 GB) e Grafana no compose, no perfil `observabilidade`, só no loopback do host (acesso por túnel SSH), com o painel Supernova provisionado. O Prometheus 3 recusa scrape sem `Content-Type` reconhecido; o do `/metrics` agora tem teste.
   - **Alertas.** O Grafana tem cinco regras para indisponibilidade da Supernova, perda de respostas, falhas do modelo, desconexão de canal e custo do dia. Para receber alertas no Telegram, configure `SUPERNOVA_ALERT_TELEGRAM_CHAT` e o token de um bot próprio em `SUPERNOVA_ALERT_TELEGRAM_TOKEN` (#109). [Guia de observabilidade](operations/OBSERVABILITY.md)
-  - **Próximo:** exportação OTLP dos spans.
+  - **Etapa 4, feita:** exportação OTLP dos spans. Com `SUPERNOVA_OTLP_ENDPOINT` no ambiente, cada span que termina vai para `<endpoint>/v1/traces` como OTLP/HTTP JSON: o serviço no `resource`, ids, tempos em nanossegundos, `kind` numérico, atributos, eventos e o status. Sem a variável nada sai do processo. Um coletor fora do ar não derruba o turno: fica uma linha `warn: otlp export failed`. [Guia de observabilidade](operations/OBSERVABILITY.md)
   - ~~**Sem uso:** `core/telemetry`, `core/dashboard` e `core/alerts/actor`.~~ Apagados em 26/11, com o `discord_webhooks` e o `discord_commands` (PRD-D), que também ninguém importava.
 - **Readiness dos outros canais.** O `/health/ready` responde 503 quando um canal não está pronto e acompanha o Telegram a cada poll e o Discord pelo gateway (READY, queda, 120 s sem ACK; PRD-D). Os demais canais só informam que subiram.
 - **Benchmarks** (REQ-9). O código está em `test/bench/`, mas as metas de `BENCHMARKS.md` nunca foram medidas.
 - **Teste de carga** (REQ-8). O código está em `tests/load/` e `run_load_tests.sh`. A meta (100 usuários, p99 < 2 s, erro < 1%) nunca foi verificada.
-- **Verificação final da v1.** Faltam os critérios de `production-ready-v1`: spans visíveis, circuit breaker medido e nenhum `mock` em código de produção.
+- **Verificação final da v1.** `production-ready-v1` pede spans visíveis, circuit breaker medido e nenhum `mock` em código de produção. Os spans saem por OTLP quando `SUPERNOVA_OTLP_ENDPOINT` está posto, mas o compose não traz coletor: "visíveis" ainda depende de alguém apontar o export para um. O circuit breaker tem teste e métrica; falta a medição no piloto.
 
 ### 3.5 Qualidade
 
