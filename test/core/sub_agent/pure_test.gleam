@@ -60,20 +60,22 @@ pub fn initial_state_is_initializing_and_empty_test() {
     children: [],
     artifacts: [],
     tokens_used: 0,
+    duration_ms: 0,
   ))
 }
 
 pub fn execute_completes_the_goal_test() {
-  let #(after, effects) = pure.execute(state())
+  let #(after, effects) =
+    pure.finish(state(), types.Execution(Ok("analysis"), 19, ["report.md"]), 7)
 
   after.status
   |> should.equal(SubAgentCompleted)
   after.output
-  |> should.equal(Some("Goal 'do it' completed by agent p-sub-1"))
+  |> should.equal(Some("analysis"))
   after.artifacts
-  |> should.equal(["/tmp/p-sub-1/result.txt"])
+  |> should.equal(["report.md"])
   after.tokens_used
-  |> should.equal(42)
+  |> should.equal(19)
   effects
   |> should.equal([RecordStopped("completed")])
 }
@@ -81,7 +83,9 @@ pub fn execute_completes_the_goal_test() {
 pub fn execute_fails_at_the_depth_limit_test() {
   let at_limit = SubAgentState(..state(), config: pure.config_with_depth(2, 2))
 
-  let #(after, effects) = pure.execute(at_limit)
+  let assert Error(reason) = pure.validate(at_limit)
+  let #(after, effects) =
+    pure.finish(at_limit, types.Execution(Error(reason), 0, []), 0)
 
   after.status
   |> should.equal(SubAgentFailed("Max depth exceeded"))
@@ -105,7 +109,8 @@ pub fn cancel_of_a_running_agent_records_the_stop_test() {
 }
 
 pub fn cancel_of_a_finished_agent_does_not_record_again_test() {
-  let #(done, _) = pure.execute(state())
+  let #(done, _) =
+    pure.finish(state(), types.Execution(Ok("analysis"), 19, ["report.md"]), 7)
 
   let #(after, effects) = pure.cancel(done)
 
@@ -125,17 +130,18 @@ pub fn is_terminal_test() {
 }
 
 pub fn result_of_a_completed_agent_is_success_test() {
-  let #(done, _) = pure.execute(state())
+  let #(done, _) =
+    pure.finish(state(), types.Execution(Ok("analysis"), 19, ["report.md"]), 7)
 
   let result = pure.state_to_result(done)
 
   result.agent_id |> should.equal("p-sub-1")
   result.status |> should.equal(ResultSuccess)
   result.output
-  |> should.equal(dynamic.string("Goal 'do it' completed by agent p-sub-1"))
-  result.artifacts |> should.equal(["/tmp/p-sub-1/result.txt"])
-  result.tokens_used |> should.equal(42)
-  result.duration_ms |> should.equal(0)
+  |> should.equal(dynamic.string("analysis"))
+  result.artifacts |> should.equal(["report.md"])
+  result.tokens_used |> should.equal(19)
+  result.duration_ms |> should.equal(7)
 }
 
 pub fn result_status_follows_the_agent_status_test() {

@@ -405,3 +405,23 @@ fn write_file(path: String, content: String) -> Result(Nil, String)
 
 @external(erlang, "supernova_file_system_ffi", "delete_file")
 fn delete_file(path: String) -> Result(Nil, String)
+
+pub fn delegation_requires_private_runner_and_exclusive_goal_test() {
+  use _env <- with_env(5000)
+  let runner = Some(tarefa.Delegation(5000, fn(_) { panic }))
+  let goal = "{\"acao\":\"delegar\",\"objetivo\":\"research\"}"
+  tarefa.execute(origin(), goal, invoke) |> should.be_error()
+  list.each(
+    [
+      "{\"acao\":\"delegar\"}",
+      "{\"acao\":\"delegar\",\"objetivo\":\" \"}",
+      "{\"acao\":\"delegar\",\"objetivo\":\"a\",\"ferramenta\":\"tarefa\"}",
+      "{\"acao\":\"delegar\",\"objetivo\":\""
+        <> string.repeat("a", 2001)
+        <> "\"}",
+    ],
+    fn(args) {
+      tarefa.execute_with(origin(), args, invoke, runner) |> should.be_error()
+    },
+  )
+}
