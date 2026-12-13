@@ -45,6 +45,8 @@ type MockToolMode {
   /// `[mock-varias N]`: N calls of `lenta` in one round, the first the
   /// slowest, so the results come back out of order.
   MockToolMany(count: Int)
+  /// A private delegated goal sent by the mock parent.
+  MockToolDelegate(goal: String)
   /// `[mock-tarefa ferramenta N]`: start that tool in the background with
   /// `{"ms": N}` (PRD-F, F-06).
   MockToolTask(tool: String, ms: Int)
@@ -109,14 +111,20 @@ pub fn chat(
         base_url: "https://api.z.ai/api/paas/v4/chat/completions",
         extra_headers: [],
       )
-    "mistral" ->
+    "groq" | "deepseek" | "mistral" -> {
+      let endpoint = case config.name {
+        "groq" -> "https://api.groq.com/openai/v1/chat/completions"
+        "deepseek" -> "https://api.deepseek.com/chat/completions"
+        _ -> mistral_chat_url
+      }
       openai_compatible.chat(
         messages,
         config,
         tools,
-        base_url: option.unwrap(config.base_url, mistral_chat_url),
+        base_url: option.unwrap(config.base_url, endpoint),
         extra_headers: [],
       )
+    }
     "gemini" -> gemini.chat(messages, config, tools)
     _ -> Error(provider.ProviderNotFound(name: config.name))
   }
@@ -166,9 +174,12 @@ fn mock_chat(
         Some(ms) -> process.sleep(ms)
         None -> Nil
       }
-      case mock_forced_error(content) {
-        Some(error) -> Error(error)
-        None -> mock_chat_success(messages, config, tools)
+      let oversize =
+        list.any(messages, fn(m) { m.content == "[mock-context-limit]" })
+      case oversize, mock_forced_error(content) {
+        True, _ -> Error(provider.APIError(400, "context_length_exceeded"))
+        _, Some(error) -> Error(error)
+        _, None -> mock_chat_success(messages, config, tools)
       }
     }
     None -> mock_chat_success(messages, config, tools)
@@ -422,6 +433,25 @@ fn mock_chat_default(
         ]),
         reasoning_content: None,
         usage: None,
+      ))
+    _, False, MockToolDelegate(goal) ->
+      Ok(provider.ChatResponse(
+        role: "assistant",
+        content: "",
+        reasoning_content: None,
+        usage: None,
+        tool_calls: Some([
+          provider.ToolCall(
+            id: "mock_delegate",
+            name: "tarefa",
+            arguments: json.to_string(
+              json.object([
+                #("acao", json.string("delegar")),
+                #("objetivo", json.string(goal)),
+              ]),
+            ),
+          ),
+        ]),
       ))
     _, False, MockToolTask(tool, ms) ->
       Ok(provider.ChatResponse(
@@ -879,6 +909,7 @@ fn special_mock_response_plain(
 
 fn mock_tool_mode(messages: List(provider.ChatMessage)) -> MockToolMode {
   case latest_user_content(messages) {
+    Some("[mock-delegar] " <> goal) -> MockToolDelegate(goal)
     Some(content) ->
       case
         string.split_once(content, "[mock-busca "),

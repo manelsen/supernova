@@ -19,7 +19,7 @@ pub fn main() -> Nil {
 // Test: Successful result has ResultSuccess status and populated output
 pub fn successful_result_test() {
   let config = sub_agent.default_config()
-  let assert Ok(agent) = sub_agent.spawn("test-parent", "Write report", config)
+  let assert Ok(agent) = spawn_fixture("test-parent", "Write report", config)
 
   let result = sub_agent.get_result(agent)
 
@@ -44,8 +44,7 @@ pub fn successful_result_test() {
 pub fn typed_failure_result_test() {
   // max_depth == current_depth forces a failure
   let config = sub_agent.config_with_depth(1, 1)
-  let assert Ok(agent) =
-    sub_agent.spawn("test-parent", "Impossible task", config)
+  let assert Ok(agent) = spawn_fixture("test-parent", "Impossible task", config)
 
   let result = sub_agent.get_result(agent)
 
@@ -61,11 +60,11 @@ pub fn typed_failure_result_test() {
 // Test: Artifacts are listed in successful result
 pub fn artifacts_listed_test() {
   let config = sub_agent.default_config()
-  let assert Ok(agent) = sub_agent.spawn("test-parent", "Generate file", config)
+  let assert Ok(agent) = spawn_fixture("test-parent", "Generate file", config)
 
   let result = sub_agent.get_result(agent)
 
-  // Mock execution produces one artifact
+  // The runner returns one path
   assert result.artifacts != []
 
   // Artifact paths should be non-empty strings
@@ -78,7 +77,7 @@ pub fn artifacts_listed_test() {
 // Test: Cancelled agent produces ResultPartial
 pub fn cancelled_result_is_partial_test() {
   let config = sub_agent.default_config()
-  let assert Ok(agent) = sub_agent.spawn("test-parent", "Long task", config)
+  let assert Ok(agent) = spawn_fixture("test-parent", "Long task", config)
 
   let _ = sub_agent.cancel(agent)
   let result = sub_agent.get_result(agent)
@@ -91,7 +90,7 @@ pub fn cancelled_result_is_partial_test() {
 // Test: SubAgentResult fields match the US-018 spec
 pub fn result_fields_match_spec_test() {
   let config = sub_agent.default_config()
-  let assert Ok(agent) = sub_agent.spawn("spec-parent", "Spec test", config)
+  let assert Ok(agent) = spawn_fixture("spec-parent", "Spec test", config)
 
   let result = sub_agent.get_result(agent)
 
@@ -108,4 +107,10 @@ pub fn result_fields_match_spec_test() {
   assert result.tokens_used >= 0
 
   sub_agent.stop(agent)
+}
+
+fn spawn_fixture(parent, goal, config) {
+  sub_agent.spawn_with(parent, goal, config, fn(task) {
+    sub_agent_types.Execution(Ok("review: " <> task), 13, ["report.md"])
+  })
 }

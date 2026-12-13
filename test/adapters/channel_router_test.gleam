@@ -13,7 +13,8 @@ import supernova/channel/session
 import supernova/core/introspection/self_state
 import supernova/core/persona/loader as persona_loader
 import supernova/core/session/history_store
-import supernova/core/session/server
+import supernova/core/session/server/actor as server
+import supernova/core/session/server/types as server_types
 import supernova/core/session/supervisor
 import supernova/llm/catalog
 import supernova/llm/provider
@@ -1021,10 +1022,10 @@ pub fn telegram_router_records_history_in_supervised_session_test() {
   let assert Ok(session) = supervisor.get_session(session_sup, session_id)
   server.get_history(session)
   |> should.equal([
-    server.ChatMessage(role: "user", content: "first turn"),
-    server.ChatMessage(role: "assistant", content: "Mock response"),
-    server.ChatMessage(role: "user", content: "second turn"),
-    server.ChatMessage(role: "assistant", content: "Mock response"),
+    server_types.ChatMessage(role: "user", content: "first turn"),
+    server_types.ChatMessage(role: "assistant", content: "Mock response"),
+    server_types.ChatMessage(role: "user", content: "second turn"),
+    server_types.ChatMessage(role: "assistant", content: "Mock response"),
   ])
 }
 
@@ -1134,8 +1135,11 @@ pub fn telegram_router_handler_streams_and_records_history_test() {
   let assert Ok(session) = supervisor.get_session(session_sup, session_id)
   server.get_history(session)
   |> should.equal([
-    server.ChatMessage(role: "user", content: "stream this reply"),
-    server.ChatMessage(role: "assistant", content: "Mock streaming response"),
+    server_types.ChatMessage(role: "user", content: "stream this reply"),
+    server_types.ChatMessage(
+      role: "assistant",
+      content: "Mock streaming response",
+    ),
   ])
 }
 

@@ -1,4 +1,4 @@
-//// The `tarefa` tool: run another tool in the background and get its
+//// The `tarefa` tool: delegate a goal or run another tool in the background and get its
 //// result later, as a message (PRD-F, phase B, F-05).
 ////
 //// It is not run by the syscall gateway like the other tools: starting a
@@ -13,6 +13,7 @@ import gleam/int
 import gleam/json
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import gleam/result
 import gleam/string
 import supernova/llm/provider
 import supernova/self/tasks
@@ -22,11 +23,15 @@ pub const name = "tarefa"
 pub fn tool() -> provider.ToolDefinition {
   provider.new_tool(
     name: name,
-    description: "Run another of your tools in the background, when it may take long (a search, a page, a command): you answer your person at once and the result arrives later as a message \"[Tarefa] …\" in this same chat; then tell your person. Never invent the result before it arrives. Also list your running tasks or cancel one. At most "
+    description: "In a private human turn use delegar with objetivo for a separate agent to solve a self-contained research or writing goal. It can only use permitted web tools and sees no chat history. Or run another of your tools in the background, when it may take long (a search, a page, a command): you answer your person at once and the result arrives later as a message \"[Tarefa] …\" in this same chat; then tell your person. Never invent the result before it arrives. Also list your running tasks or cancel one. At most "
       <> int.to_string(tasks.max_running)
       <> " at once, each up to 30 minutes.",
     parameters: [
-      provider.string_param("acao", "Action: iniciar, listar, cancelar", True),
+      provider.string_param(
+        "acao",
+        "Action: iniciar, delegar, listar, cancelar",
+        True,
+      ),
       provider.string_param(
         "ferramenta",
         "For iniciar: the name of the tool to run in the background.",
@@ -42,6 +47,11 @@ pub fn tool() -> provider.ToolDefinition {
         "For iniciar: in a few words, what the task is for; you will see it when the result arrives.",
         False,
       ),
+      provider.string_param(
+        "objetivo",
+        "For delegar: a self-contained goal without private data, up to 2000 characters.",
+        False,
+      ),
       provider.integer_param("id", "For cancelar: the task id.", False),
     ],
   )
@@ -49,6 +59,7 @@ pub fn tool() -> provider.ToolDefinition {
 
 type Request {
   Start(tool: String, arguments: String, reason: String)
+  Delegate(String)
   ListOpen
   CancelOne(id: Int)
 }
@@ -60,7 +71,45 @@ pub fn execute(
   args_json: String,
   invoke: tasks.Invoke,
 ) -> Result(String, String) {
+  execute_with(origin, args_json, invoke, None)
+}
+
+pub type Delegation {
+  Delegation(limit_ms: Int, run: fn(String) -> Result(String, String))
+}
+
+pub fn execute_with(
+  origin: tasks.Origin,
+  args_json: String,
+  invoke: tasks.Invoke,
+  delegated_work: Option(Delegation),
+) -> Result(String, String) {
   case tasks.registry(), parse(args_json) {
+    Some(registry), Ok(Delegate(goal)) ->
+      case delegated_work {
+        None ->
+          Error("Delegação disponível apenas no privado em um turno da pessoa.")
+        Some(worker) ->
+          case
+            tasks.begin_work(
+              registry,
+              origin,
+              "sub_agent",
+              "{}",
+              "Objetivo delegado",
+              worker.limit_ms,
+              fn(_) { worker.run(goal) },
+            )
+          {
+            Ok(id) ->
+              Ok(
+                "Tarefa "
+                <> int.to_string(id)
+                <> " delegada. Aguarde o resultado no chat antes de responder sobre a conclusão.",
+              )
+            Error(reason) -> Error(reason)
+          }
+      }
     None, _ -> Error("tarefas indisponíveis agora")
     _, Error(reason) -> Error(reason)
     Some(registry), Ok(Start(tool, arguments, reason)) ->
@@ -140,6 +189,25 @@ fn parse(args_json: String) -> Result(Request, String) {
                 }),
               )
           }
+        "delegar", _ -> {
+          let goal =
+            json.parse(args_json, decode.at(["objetivo"], decode.string))
+            |> result.unwrap("")
+            |> string.trim
+          case
+            goal != ""
+            && string.length(goal) <= 2000
+            && tool == ""
+            && arguments == None
+            && id == None
+          {
+            True -> Ok(Delegate(goal))
+            False ->
+              Error(
+                "delegar precisa apenas de objetivo, de 1 a 2000 caracteres",
+              )
+          }
+        }
         "listar", _ -> Ok(ListOpen)
         "cancelar", Some(id) -> Ok(CancelOne(id))
         "cancelar", None -> Error("cancelar precisa do id")

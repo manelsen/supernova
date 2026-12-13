@@ -257,3 +257,32 @@ pub fn computador_paths_skip_the_host_workspace_policy_test() {
     |> should.be_error
   })
 }
+
+pub fn edit_requires_a_write_reservation_and_a_path_test() {
+  use root <- test_workspace.with_isolated_workspace("edit-policy")
+  use gateway <- external_reader_gateway(root)
+  let authorize = fn(args) {
+    actor.authorize_tool_call(gateway, "sim:x", "member", "file_system", args)
+  }
+  authorize("{\"action\":\" EDIT \",\"path\":\"" <> root <> "-outside\"}")
+  |> should.be_error()
+  authorize("{\"action\":\"edit\"}") |> should.be_error()
+  authorize("{\"action\":\"edit\",\"path\":\".supernova/LESSONS.json\"}")
+  |> should.be_error()
+  let assert Ok(read) = authorize("{\"action\":\"search\",\"path\":\"f\"}")
+  let assert Ok(execute) = actor.claim_tool_call(gateway, read)
+  execute(
+    "file_system",
+    "{\"action\":\"edit\",\"old_text\":\"a\",\"new_text\":\"b\"}",
+  )
+  |> should.equal(Error("Write not authorized"))
+  let assert Ok(write) = authorize("{\"action\":\"write\",\"path\":\"f\"}")
+  let assert Ok(create) = actor.claim_tool_call(gateway, write)
+  create("file_system", "{\"action\":\"write\",\"content\":\"original\"}")
+  |> should.equal(Ok("ok"))
+  let edit =
+    "{\"action\":\"edit\",\"path\":\"f\",\"old_text\":\"original\",\"new_text\":\"alterado\"}"
+  let assert Ok(reservation) = authorize(edit)
+  let assert Ok(replace) = actor.claim_tool_call(gateway, reservation)
+  replace("file_system", edit) |> should.equal(Ok("ok"))
+}

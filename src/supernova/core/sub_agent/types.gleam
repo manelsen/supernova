@@ -41,7 +41,7 @@ pub type SubAgentResult {
     output: Dynamic,
     /// File paths of any artifacts produced by the agent
     artifacts: List(String),
-    /// Number of LLM tokens consumed (0 in mock)
+    /// Number of LLM tokens consumed
     tokens_used: Int,
     /// Wall-clock duration in milliseconds
     duration_ms: Int,
@@ -100,8 +100,9 @@ pub type SubAgentState {
     children: List(Subject(SubAgentMessage)),
     /// Artifact file paths produced by this agent
     artifacts: List(String),
-    /// LLM tokens used (0 in mock)
+    /// LLM tokens used
     tokens_used: Int,
+    duration_ms: Int,
   )
 }
 
@@ -124,3 +125,15 @@ pub type Effect {
   /// Send a cancellation to each child (cascade).
   CancelChildren(children: List(Subject(SubAgentMessage)))
 }
+
+/// Results are supplied by the runtime. Only a producing tool may report paths.
+pub type Execution {
+  Execution(
+    output: Result(String, String),
+    tokens: Int,
+    artifacts: List(String),
+  )
+}
+
+pub type Runner =
+  fn(String) -> Execution

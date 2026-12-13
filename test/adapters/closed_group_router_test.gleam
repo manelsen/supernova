@@ -16,7 +16,7 @@ import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/config
 import supernova/core/session/history_store
-import supernova/core/session/server as session_server
+import supernova/core/session/server/types as session_server_types
 import supernova/core/session/supervisor
 
 fn cfg(members: List(String), member_tokens: Int) -> config.Config {
@@ -308,7 +308,7 @@ pub fn an_agenda_turn_without_tools_is_marked_in_history_test() {
 /// result without its call, is left out, as the APIs refuse them.
 pub fn kept_tool_calls_become_calls_and_answers_test() {
   let m = fn(role, content) {
-    session_server.ChatMessage(role: role, content: content)
+    session_server_types.ChatMessage(role: role, content: content)
   }
   let messages =
     router.provider_messages_from_session_history([

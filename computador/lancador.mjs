@@ -16,7 +16,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { runAs } from './shell.mjs';
+import { runRequest, processManager } from './shell.mjs';
 
 export const SVC = { uid: 1001, gid: 1001 };
 export const SH = { uid: 1002, gid: 1002 };
@@ -73,6 +73,7 @@ function prepare() {
 }
 
 export function shellServer(env) {
+  const jobs = processManager();
   // The caller ends its side after the request; the answer still goes back.
   return net.createServer({ allowHalfOpen: true }, (socket) => {
     let request = '';
@@ -84,9 +85,9 @@ export function shellServer(env) {
     socket.on('end', async () => {
       let asked;
       try { asked = JSON.parse(request); } catch { return socket.end(JSON.stringify({ exit_code: -1, stderr: 'bad request' })); }
-      const answer = await runAs(String(asked.command || ''), asked.timeout_s, {
+      const answer = await runRequest(asked, {
         cwd: SCRATCH, env: shellEnv(env), uid: SH.uid, gid: SH.gid,
-      });
+      }, jobs).catch(() => ({ exit_code: -1, stderr: 'launcher failed' }));
       socket.end(JSON.stringify(answer));
     });
     socket.on('error', () => {});

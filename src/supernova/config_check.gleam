@@ -8,6 +8,7 @@ import gleam/int
 import gleam/list
 import gleam/string
 import supernova/channel/catalog
+import supernova/channel/traits
 import supernova/config
 import supernova/core/principal
 
@@ -37,12 +38,15 @@ pub fn known_tool_names() -> List(String) {
     "github",
     "web",
     "web_fetch",
+    "web_search",
     "git_inspect",
     "file_system",
     "agenda",
     "agenda_google",
     "buscar_conversa",
     "lembrar",
+    "habilidade",
+    "kanban",
     "permissoes",
     "computador",
     "proativa",
@@ -199,7 +203,7 @@ fn warnings(config: config.Config) -> List(ConfigIssue) {
   let channel_warnings =
     config.channel_names()
     |> list.filter(fn(channel) {
-      config.channel_support(channel) == config.Experimental
+      config.channel_support(channel) == traits.Experimental
       && config.is_channel_enabled(config, channel)
     })
     |> list.map(fn(channel) {
