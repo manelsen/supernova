@@ -288,3 +288,23 @@ pub fn conversation_recall_needs_the_key_test() {
   config.validate_recall(keyed) |> should.equal(Ok(Nil))
   config.validate_recall(parsed("data_dir: d\n")) |> should.equal(Ok(Nil))
 }
+
+pub fn local_sim_members_require_loopback_and_token_test() {
+  let check = fn(bind, token, role) {
+    parsed(
+      "channels:\n  sim:\n    enabled: true\n    bind: \""
+      <> bind
+      <> "\"\n    token: \""
+      <> token
+      <> "\"\naccess:\n  "
+      <> role
+      <> ": [\"sim:console\"]\n",
+    )
+    |> config_check.check
+    |> has_error("access." <> role)
+  }
+  check("127.0.0.1", "mock-token", "members") |> should.be_false()
+  check("0.0.0.0", "mock-token", "members") |> should.be_true()
+  check("127.0.0.1", "", "members") |> should.be_true()
+  check("127.0.0.1", "mock-token", "admins") |> should.be_true()
+}
