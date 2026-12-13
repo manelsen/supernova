@@ -33,6 +33,10 @@ pub const cost_microusd_total = "supernova_memory_cost_microusd_total"
 
 pub const correction_total = "supernova_memory_correction_total"
 
+pub const warm_total = "supernova_memory_warm_total"
+
+pub const warm_embedded_total = "supernova_memory_warm_embedded_total"
+
 /// One turn's gate and pre-search.
 pub fn turn_series(report: gate.Report) -> List(Series) {
   let #(result, reason) = case report.verdict {
@@ -123,6 +127,24 @@ pub fn record_turn(report: Option(gate.Report)) -> Nil {
 
 pub fn record_recall(outcome: recall.Outcome, origin: String, ms: Int) -> Nil {
   emit(recall_series(outcome, origin, ms))
+}
+
+/// The index warmed between turns: how it went, how many excerpts got a
+/// vector and what those embeddings cost.
+pub fn warm_series(
+  outcome: String,
+  embedded: Int,
+  tokens: Int,
+) -> List(Series) {
+  [
+    Count(warm_total, 1, [#("outcome", outcome)]),
+    Count(warm_embedded_total, embedded, []),
+    Count(embed_tokens_total, tokens, []),
+  ]
+}
+
+pub fn record_warm(outcome: String, embedded: Int, tokens: Int) -> Nil {
+  emit(warm_series(outcome, embedded, tokens))
 }
 
 fn emit(series: List(Series)) -> Nil {
