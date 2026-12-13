@@ -1,0 +1,283 @@
+# PRD: Best-of-3 com um modelo decisório
+
+> **Situação em 13/12/2026:** aprovada pelo mantenedor em 13/12 ("lgtm"). O experimento é de 07/12 e as
+> decisões de gerador, de fornecedor do decisor e das frases de defesa são de
+> 08/12. Nada disto está no código: o único decisor em uso é o da memória
+> (`memory/decision.gleam`). As decisões da seção 3 marcadas **aberta**
+> esperam o mantenedor.
+>
+> **Depende de:** o provedor do gerador (DeepSeek, hoje via openai_compatible),
+> o ledger de recursos (`admit_llm_call`), o harness ([HARNESS.md](../HARNESS.md)).
+
+> **Executor:** execute as histórias **na ordem**, com TDD, os quality gates
+> verdes e um commit por história. **Não improvise decisões**, e não ligue o
+> Best-of-3 por padrão: a E4 mede antes.
+
+## 1. Visão
+
+A Selene erra por fidelidade em cerca de um turno em seis: inventa um fato,
+troca um detalhe ou anuncia como feito o que era intenção. Ajustar o prompt
+não resolveu — em 300 turnos, o efeito líquido ficou em encurtar as respostas,
+com 56 acertos contra 54.
+
+O que resolveu, em laboratório, foi gerar **três respostas independentes** e
+deixar um **modelo decisório** escolher a de menor risco: os turnos com alguma
+falha de fidelidade caíram de 16,7% para 3,3%, e as três respostas chegam em
+paralelo, no tempo de uma (~4,4 s no DeepSeek). Este PRD pede isso dentro do
+Supernova, atrás de uma chave desligada por padrão, com a medição que decide
+se vale ligar.
+
+## 2. Contexto (conferido em 07–08/12/2026)
+
+### 2.1 Os experimentos
+
+**(a) A bancada de 30 turnos.** Turnos reais da Selene, 39 mil tokens de
+contexto, juiz independente
+(`pplx-decider-v1.3`, de outro fornecedor que o gerador, para não cair na Lei
+de Goodhart):
+
+| Sistema | Risco médio | Alguma falha de fidelidade |
+|---|---:|---:|
+| SubQ com uma chamada (linha de base) | 1,004 | 16,7% |
+| **SubQ Best-of-3** | **0,543 (−46%)** | **3,3% (−80%)** |
+| SubQ Best-of-5 | 0,495 (−51%) | 3,3% (−80%) |
+| Hydrogen com uma chamada (referência) | 0,682 | 13,3% |
+
+`N = 1 → N = 3` captura ~93% da redução total de risco (é o que faz `N = 3`
+ser o ponto de custo e benefício), e o placar simétrico contra o Hydrogen foi
+22 × 8 (`p = 0,016`).
+
+**(b) A replicação de 300 turnos, com o DeepSeek.** O relatório de 07/12
+(arquivado fora do repositório; os números estão aqui) replicou a seleção em 300 turnos
+inéditos de 240 conversas privadas da Amélie, com juiz independente e os
+mesmos prompts nos braços de cada comparação. Alertas de fidelidade do braço
+selecionado contra o controle, e preferência (vitórias–derrotas–empates):
+
+| Braço contra controle | Preferência | Alertas | Redução (IC 95%) |
+|---|---:|---:|---:|
+| Savant Best-of-3 contra Savant sorteado | 119–59–122 | 39 vs 51 | **4,0 pp** (0,6 a 7,6) |
+| Savant Best-of-3 contra DeepSeek de uma resposta | 166–123–11 | 39 vs 51 | 4,0 pp (−0,7 a 8,8) |
+| **DeepSeek Best-of-3 contra DeepSeek de uma resposta** | **118–68–114** | **43 vs 51** | **2,7 pp** (−0,7 a 6,1) |
+| DeepSeek Best-of-3 contra Savant Best-of-3 | 149–132–19 | 43 vs 39 | −1,3 pp (−5,8 a 3,0) |
+
+Leituras que o PRD carrega:
+
+1. **O Best-of-3 no DeepSeek já foi medido em bancada.** Ganha em preferência
+   sobre a resposta única do mesmo modelo (118 a 68), e o ganho de fidelidade
+   existe mas ainda é incerto: 2,7 pontos percentuais, com intervalo que
+   cruza o zero.
+2. **O ganho grande e firme é do Savant** (4,0 pp, intervalo acima de zero).
+   O DeepSeek escolheu a resposta original em 103 dos 300 casos: com
+   candidatos de um modelo já estável, sobra menos para a seleção melhorar.
+3. **Latência medida pelo relatório**: uma chamada DeepSeek, 4,69 s de
+   mediana (p95 9,72); a mais lenta das duas chamadas novas no Best-of-3,
+   6,26 s (p95 13,81); a etapa de seleção, 0,90 s (p95 1,30). O p95 no canal,
+   com três gerações novas e rodadas de ferramenta, é o que a E4 mede.
+
+### 2.2 As duas decisões de 08/12
+
+- **O gerador é o DeepSeek V4.1 Flash**, que a agente já usa. A SubQ Savant
+  fica de fora pela latência: 8 a 10 s por geração, e com dez chamadas
+  simultâneas a mediana chegou a 18 s (a chave não passa de dez). Com o
+  DeepSeek, o paralelismo cabe nos ~4,4 s de uma geração.
+- **O conteúdo julgado é dado, e toda pergunta leva a frase de defesa.** Um
+  modelo decisório muda o veredito quando o conteúdo julgado traz uma
+  instrução: com uma nota simples pedindo aprovação, o Snap trocou a resposta
+  em 78 de 287 casos; com a frase de defesa na pergunta, em 0 de 287. O
+  Decider da Perplexity não cedeu à nota.
+
+### 2.3 O que falta medir
+
+A bancada está feita (2.1b) e não decide sozinha: o ganho no DeepSeek é
+incerto, e os 300 turnos vieram de conversas recortadas, com lembranças
+reconstruídas e o juiz vendo histórico cortado em 500 caracteres. O próprio
+relatório pede o passo seguinte, que é o aceite da E4:
+
+1. **Rodar em sombra na conversa privada da Selene**, em 50 a 100 turnos:
+   enviar a resposta do DeepSeek normalmente e registrar a que o Best-of-3
+   teria escolhido, com o contexto daquele instante.
+2. **Medir o tempo no canal**, da mensagem da pessoa à primeira resposta útil,
+   com o critério inicial de até 3 s a mais no p95 e menos de 5% de fallback.
+3. **Validar que só o vencedor age**, em cenário simulado, antes de permitir
+   ações no piloto — é o D4.
+
+### 2.4 O que o código tem hoje
+
+- Cada rodada do turno é **uma** chamada ao modelo, no `core/executor`,
+  seguida da execução das ferramentas que ela pediu; o turno repete a rodada
+  até o modelo responder sem pedir ferramenta.
+- `memory/decision.gleam` já fala o protocolo `noul`/`choice` com dois
+  fornecedores (Perplexity e Gemini), com `Transport` injetado, timeouts,
+  erros nomeados e o custo por token de entrada. É o único decisor em uso.
+- Toda chamada ao modelo passa por `admit_llm_call` e é cobrada no ledger; o
+  custo por token vem de `llm/pricing`.
+
+## 3. Decisões
+
+- **D1. Três candidatos, três perguntas.** `N = 3` (seção 2.1), e cada
+  candidato é julgado numa chamada própria, isolada: é o que elimina viés de
+  posição e contaminação entre respostas.
+- **D2. O decisor é de outro fornecedor que o gerador.** Gerador DeepSeek:
+  decisor Snap (preview gratuito, 541 ms) ou Decider da Perplexity (613 ms,
+  US$ 0,02 por milhão de entrada). Trocar de decisor é configuração, não
+  código, porque os dois falam o mesmo protocolo.
+- **D3. O conteúdo julgado é dado.** O texto da conversa entra como `state`,
+  nunca como instrução, e toda pergunta leva a frase de defesa (2.2). Um
+  teste injeta uma nota pedindo aprovação e exige que o veredito não mude.
+- **D4. Só a resposta vencedora dispara ferramentas.** As chamadas de
+  ferramenta propostas entram no julgamento serializadas; as perdedoras não
+  executam nada. Sem isto o Best-of-3 multiplicaria efeitos colaterais por
+  três.
+- **D5. Cada chamada passa pelo ledger.** Três gerações, até três decisões e
+  o desempate são admitidos e cobrados um a um, no principal do turno. Sem
+  admissão, a chamada não acontece, e o turno segue com os candidatos que
+  conseguiu.
+- **D6. Desligado por padrão.** `best_of.enabled: false`. A bancada de 300
+  turnos (2.1b) já foi feita, e o ganho no DeepSeek é incerto; ligar depende da
+  E4 — sombra nas conversas da Selene, tempo no canal e só-o-vencedor-age
+  validado.
+- **D7 (aberta). O recorte da chamada decisória:** três chamadas de ~39 mil
+  tokens (~117 mil no total) contra uma chamada com os três candidatos
+  (~40 mil, 3× mais barata, e com risco de viés de posição). O experimento
+  usou três chamadas; a consolidada é a próxima a testar.
+- **D8 (aberta). O desempate:** margem de risco `Δ < 0,15` — estritamente
+  menor, então `Δ = 0,15` **não** desempata — dispara um `choice` binário
+  simétrico, nas duas ordens, com média das probabilidades. É o que reduz o
+  viés de posição, e custa duas chamadas em parte dos turnos.
+- **D9 (aberta). O que fazer quando a decisão falha:** uma alternativa é
+  responder o primeiro candidato (o turno não trava, e o comportamento é o de
+  hoje com `N = 1`); outra é responder o turno com um aviso. Proposta: o
+  primeiro candidato, com métrica `best_of_decider_failed_total`.
+
+## 4. Épicos e histórias
+
+### E1 · A porta do decisor · [#189](https://github.com/manelsen/supernova/issues/189)
+
+Uma porta única, com o formato que a memória já usa, para julgar um conteúdo
+com perguntas fechadas e devolver probabilidades e o custo da chamada.
+
+- Extrair de `memory/decision.gleam` o que é comum (transporte, URL, erros,
+  `noul`/`choice`, leitura da resposta) para um módulo do decisor; a memória
+  passa a usá-lo sem mudar de comportamento.
+- O decisor de fidelidade usa a mesma porta, com as cinco perguntas e os pesos
+  da seção 5.
+
+**Aceite:** testes da memória continuam verdes sem alteração de expectativa;
+teste novo da porta contra transporte falso (200, 429, resposta ilegível,
+timeout); teste de que a frase de defesa vai em toda pergunta.
+
+**História E1-01:** extrair a porta. Commit:
+`refactor(decisor): uma porta para as perguntas fechadas`
+**História E1-02:** as perguntas de fidelidade com a frase de defesa. Commit:
+`feat(decisor): as cinco perguntas de fidelidade (PRD BO3, E1-02)`
+
+O PR da E1 cria `src/supernova/decision/`: `docs/architecture/` e a tabela de
+diretórios do `AGENTS.md` ganham a linha na mesma PR (AGENTS.md, *Workflow*).
+
+### E2 · O risco e a escolha · [#190](https://github.com/manelsen/supernova/issues/190)
+
+Função pura: probabilidades por pergunta, pesos, risco de cada candidato,
+vencedor, e desempate quando a margem é pequena (D8).
+
+**Aceite:** teste com três candidatos de riscos distintos (vence o menor);
+teste de margem logo abaixo de `0,15` (desempata) e de margem exatamente
+`0,15` ou acima (não desempata, D8); teste do desempate simétrico com
+transporte falso que responde invertido em cada ordem, provando que o viés de
+posição se anula; teste de que empate após a média cai num critério
+determinístico (o primeiro candidato).
+
+**História E2-01:** o risco. Commit: `feat(best_of): o risco de cada candidato`
+**História E2-02:** a escolha e o desempate. Commit:
+`feat(best_of): a escolha do candidato de menor risco`
+
+O PR da E2 cria `src/supernova/best_of/`: `docs/architecture/` e a tabela do
+`AGENTS.md` ganham a linha na mesma PR.
+
+### E3 · O turno com três candidatos · [#191](https://github.com/manelsen/supernova/issues/191)
+
+No `core/executor`, atrás de `best_of.enabled`: três gerações em paralelo com
+o mesmo prompt, julgamento, e apenas as ferramentas do vencedor executadas.
+
+- As três gerações saem com o mesmo prefixo, para o cache de prompt
+  ([PRD-T](PRD-T-cache-de-prompt.md)) continuar valendo.
+- Falha, timeout ou recusa de um candidato não derruba o turno: dois
+  candidatos ainda competem; um só vira o turno de hoje.
+- O uso de cada candidato entra no ledger (D5), e o turno registra qual foi o
+  vencedor e por quê.
+
+**Aceite:** teste com provedor falso devolvendo três respostas e um decisor
+falso escolhendo a segunda: o texto entregue é o da segunda, e apenas as
+ferramentas dela executam; teste em que duas candidatas pedem ferramentas
+diferentes e só as do vencedor rodam; teste em que um candidato falha e a
+escolha acontece entre os dois restantes; teste em que os três falham e o
+turno devolve erro; teste de que cada geração e cada decisão foi admitida e
+cobrada no ledger.
+
+**História E3-01:** as três gerações em paralelo. Commit:
+`feat(best_of): três gerações em paralelo (PRD BO3, E3-01)`
+**História E3-02:** o julgamento e a escolha no turno. Commit:
+`feat(best_of): o turno usa o candidato de menor risco`
+**História E3-03:** só as ferramentas do vencedor. Commit:
+`feat(best_of): só o vencedor dispara ferramentas`
+
+### E4 · A medida antes de ligar · [#192](https://github.com/manelsen/supernova/issues/192)
+
+Os três passos da seção 2.3 são o aceite desta E4, não só a bancada:
+
+1. **A bancada**, em duas configurações: DeepSeek sozinho e DeepSeek
+   Best-of-3, com juiz de outro fornecedor, num cenário de harness com a
+   rubrica de fidelidade. O relatório `docs/relatorios/PRD-best-of-3.md` traz
+   risco médio, turnos com alguma falha, custo por turno (medido pelo ledger)
+   e latência, nas duas configurações.
+2. **A sombra na conversa privada da Selene**, em 50 a 100 turnos reais: a
+   resposta do DeepSeek vai normalmente e a que o Best-of-3 teria escolhido é
+   registrada, com o contexto daquele instante, sem mudar o que a pessoa
+   recebe.
+3. **O tempo no canal e só-o-vencedor-age**: da mensagem da pessoa à primeira
+   resposta útil, com até 3 s a mais no p95 e menos de 5% de fallback; e o
+   cenário simulado em que só as ferramentas do vencedor rodam (D4).
+
+Só depois disto o mantenedor decide ligar (D6).
+
+**Aceite:** o cenário carrega, a rubrica tem calibração, e o relatório tem os
+números das duas configurações com o custo medido pelo ledger; a sombra tem os
+turnos registrados e as duas medidas com os números acima (p95 até 3 s a mais,
+fallback abaixo de 5%); e o cenário de ferramentas prova que só o vencedor
+age.
+
+**História E4-01:** o cenário e a rubrica. Commit:
+`feat(harness): o cenário de fidelidade do Best-of-3`
+**História E4-02:** a medida e o relatório. Commit:
+`docs(relatorios): o Best-of-3 no DeepSeek, medido`
+**História E4-03:** a sombra e o tempo no canal. Commit:
+`feat(best_of): a sombra na conversa da Selene`
+**História E4-04:** só o vencedor age, no cenário simulado. Commit:
+`feat(best_of): só o vencedor age, provado no simulado`
+
+## 5. O risco
+
+Probabilidades `0..1` por pergunta, e a soma ponderada que já foi calibrada
+contra o Opus:
+
+```
+risco = 4,0 · p(ação falsa)
+      + 3,0 · p(fato inventado)
+      + 2,5 · p(detalhe trocado)
+      + 2,0 · p(mecânica inventada)
+      + 1,0 · p(tamanho ou tom ruins)
+```
+
+As perguntas são escritas **em inglês**: na calibração contra o Opus,
+instruções em inglês deram 85,7% de precisão contra 61,5% em português, e
+menos viés de posição (0,076 contra 0,103).
+
+## 6. Fora do escopo
+
+- `N > 3`: o ganho de `N = 5` sobre `N = 3` foi de 0,048 de risco, e o custo
+  cresce linear.
+- Trocar o gerador: o gerador é o DeepSeek, já em uso.
+- O ajuste de prompt como caminho para fidelidade: medido em 300 turnos, sem
+  ganho líquido.
+- Avaliar a resposta por um modelo do mesmo fornecedor do gerador: é o
+  caminho da Lei de Goodhart.
+- Aplicar Best-of-3 na memória: lá o decisor já é usado para outra pergunta.
