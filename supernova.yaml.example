@@ -218,7 +218,7 @@ budget:
 # Tools available to each role
 capabilities:
   member:
-    allowed: ["web", "web_fetch", "web_search", "file_system", "canvas", "github", "agenda", "buscar_conversa", "lembrar", "kanban", "tarefa", "sonda", "permissoes", "computador", "proativa"]
+    allowed: ["web", "web_fetch", "web_search", "file_system", "canvas", "github", "agenda", "buscar_conversa", "lembrar", "habilidade", "kanban", "tarefa", "sonda", "permissoes", "computador", "proativa"]
     denied: ["safe_shell"]
   admin:
     allowed: ["*"]

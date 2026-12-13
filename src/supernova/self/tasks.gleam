@@ -66,7 +66,15 @@ const kept_finished = 20
 /// change local files in milliseconds, and `tarefa` itself.
 pub fn may_run_in_background(tool: String) -> Bool {
   !list.contains(
-    ["agenda", "file_system", "canvas", "tarefa", "sonda", "kanban"],
+    [
+      "agenda",
+      "file_system",
+      "canvas",
+      "tarefa",
+      "sonda",
+      "habilidade",
+      "kanban",
+    ],
     tool,
   )
 }

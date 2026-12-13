@@ -702,8 +702,8 @@ pub fn default_capabilities_config() -> CapabilitiesConfig {
         "web", "web_fetch", "web_search", "file_system", "canvas", "github",
         "agenda",
         // The person's Google Calendar, read only (PRD-G, fase 1).
-        "agenda_google", "buscar_conversa", "lembrar", "kanban", "tarefa",
-        "sonda", "permissoes",
+        "agenda_google", "buscar_conversa", "lembrar", "habilidade", "kanban",
+        "tarefa", "sonda", "permissoes",
         // How the agent starts conversations on its own (PRD-Q).
         "proativa",
         // Each person has a computer of their own, behind the gate (PRD-K,
