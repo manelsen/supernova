@@ -12,6 +12,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/string
 import supernova/llm/provider
 import supernova/self/tasks
+import supernova/sondas/buscar
 import supernova/sondas/ferramenta as sonda_ferramenta
 import supernova/stress/fake_tools
 import supernova/tools/agenda
@@ -68,6 +69,7 @@ pub fn builtin_tools() -> List(provider.ToolDefinition) {
     proativa.tool(),
     buscar_conversa.tool(),
     ..list.flatten([
+      buscar.direct_tools(),
       calendar,
       memory,
       computer,
@@ -102,6 +104,7 @@ fn execute_named(name: String, args_json: String) -> Result(String, String) {
     "canvas" -> canvas.execute(args_json)
     "github" -> github.execute(args_json)
     "web_fetch" -> execute_web_fetch(args_json)
+    "web_search" -> buscar.execute(args_json)
     "git_inspect" -> execute_git_inspect(args_json)
     "file_system" -> execute_file_system(args_json)
     // The agenda belongs to a person: only the syscall gateway, which knows

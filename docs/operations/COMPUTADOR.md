@@ -224,6 +224,10 @@ Without it, `buscar` refuses and probes read only the pages they are given. Ther
 
 The search request leaves from Supernova; the Tavily key never goes to the computer.
 
+Ordinary chat can use `web_search` with the same key and Tavily credits, without starting a browser or a probe. With an explicit member allowlist, add `web_search` to `capabilities.member.allowed`. Reading a result with `web_fetch` requires separate permission. Without a configured key the model sees no search tool in ordinary chat.
+
+The tool sends the query to Tavily. Keep private information out of it. For example, `{"consulta":"Gleam language release notes"}` requests up to eight distinct HTTP(S) links. Queries are limited to 2,000 characters, titles to 200 characters, URLs to 2,048 bytes and snippets to 300 characters.
+
 Versions are pinned in `computador/package.json`; update them by hand, after reading the changelogs. The Playwright MCP always depends on an alpha Playwright, so the service uses that one for its own browser too.
 
 ## Tests
