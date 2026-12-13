@@ -109,14 +109,20 @@ pub fn chat(
         base_url: "https://api.z.ai/api/paas/v4/chat/completions",
         extra_headers: [],
       )
-    "mistral" ->
+    "groq" | "deepseek" | "mistral" -> {
+      let endpoint = case config.name {
+        "groq" -> "https://api.groq.com/openai/v1/chat/completions"
+        "deepseek" -> "https://api.deepseek.com/chat/completions"
+        _ -> mistral_chat_url
+      }
       openai_compatible.chat(
         messages,
         config,
         tools,
-        base_url: option.unwrap(config.base_url, mistral_chat_url),
+        base_url: option.unwrap(config.base_url, endpoint),
         extra_headers: [],
       )
+    }
     "gemini" -> gemini.chat(messages, config, tools)
     _ -> Error(provider.ProviderNotFound(name: config.name))
   }
@@ -166,9 +172,12 @@ fn mock_chat(
         Some(ms) -> process.sleep(ms)
         None -> Nil
       }
-      case mock_forced_error(content) {
-        Some(error) -> Error(error)
-        None -> mock_chat_success(messages, config, tools)
+      let oversize =
+        list.any(messages, fn(m) { m.content == "[mock-context-limit]" })
+      case oversize, mock_forced_error(content) {
+        True, _ -> Error(provider.APIError(400, "context_length_exceeded"))
+        _, Some(error) -> Error(error)
+        _, None -> mock_chat_success(messages, config, tools)
       }
     }
     None -> mock_chat_success(messages, config, tools)

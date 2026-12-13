@@ -65,7 +65,18 @@ const kept_finished = 20
 /// Tools that may not run in the background (D3): the instant ones, which
 /// change local files in milliseconds, and `tarefa` itself.
 pub fn may_run_in_background(tool: String) -> Bool {
-  !list.contains(["agenda", "file_system", "canvas", "tarefa", "sonda"], tool)
+  !list.contains(
+    [
+      "agenda",
+      "file_system",
+      "canvas",
+      "tarefa",
+      "sonda",
+      "habilidade",
+      "kanban",
+    ],
+    tool,
+  )
 }
 
 /// Where a task was asked for: who asked, as which role, in which chat.

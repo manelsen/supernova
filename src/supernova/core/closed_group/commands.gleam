@@ -58,6 +58,27 @@ pub const all = [
     takes_arguments: True,
   ),
   Command(
+    name: "kanban",
+    description: "Organizar cartões e dependências no privado",
+    usage: "/kanban — seu quadro no privado. Use /kanban criar título ou /kanban ajuda.",
+    admin_only: False,
+    takes_arguments: True,
+  ),
+  Command(
+    name: "kanban",
+    description: "Organizar cartões e dependências no privado",
+    usage: "/kanban — seu quadro no privado. Use /kanban criar título ou /kanban ajuda.",
+    admin_only: False,
+    takes_arguments: True,
+  ),
+  Command(
+    name: "habilidade",
+    description: "Ensinar e revisar rotinas no privado",
+    usage: "/habilidade — listar, ensinar, ver, revisar ou apagar uma rotina no privado.",
+    admin_only: False,
+    takes_arguments: True,
+  ),
+  Command(
     name: "esquecer",
     description: "Apagar o que você contou",
     usage: "/esquecer — explica o que é apagado. /esquecer confirmo apaga as conversas, as lembranças, os arquivos e a agenda; o nome e o jeito da agente ficam.",
@@ -174,6 +195,27 @@ fn candidates(
         let value = "remover " <> int.to_string(entry.0)
         #(value <> " · " <> string.slice(entry.1, 0, 80), value)
       })
+    "habilidade" -> plain(["listar", "ensinar ", "ver ", "revisar ", "apagar "])
+    "kanban" ->
+      plain([
+        "listar",
+        "criar ",
+        "ver ",
+        "proxima",
+        "assumir",
+        "executar ",
+        "iniciar ",
+        "pausar ",
+        "concluir ",
+        "reabrir ",
+        "depender ",
+        "liberar ",
+        "renomear ",
+        "comentar ",
+        "arquivar ",
+        "arquivados",
+        "ajuda",
+      ])
     "esquecer" -> plain(["confirmo"])
     "permissoes" -> plain(["revogar "])
     "model" -> plain(sources.models)

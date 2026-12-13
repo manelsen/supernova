@@ -46,6 +46,7 @@ fn with_memory(dir: String, body: fn() -> a) -> a {
     transport: fake(),
     endpoint: decision.endpoint(decision.Gemini, "k"),
     thresholds: runtime.default_thresholds(decision.Gemini),
+    temporal: False,
     gate_timeout_ms: 2000,
     recall_timeout_ms: 5000,
     admit: runtime.no_ledger,

@@ -12,6 +12,7 @@ import gleam/option.{type Option, None, Some}
 import gleam/string
 import supernova/llm/provider
 import supernova/self/tasks
+import supernova/sondas/buscar
 import supernova/sondas/ferramenta as sonda_ferramenta
 import supernova/stress/fake_tools
 import supernova/tools/agenda
@@ -68,6 +69,7 @@ pub fn builtin_tools() -> List(provider.ToolDefinition) {
     proativa.tool(),
     buscar_conversa.tool(),
     ..list.flatten([
+      buscar.direct_tools(),
       calendar,
       memory,
       computer,
@@ -102,6 +104,7 @@ fn execute_named(name: String, args_json: String) -> Result(String, String) {
     "canvas" -> canvas.execute(args_json)
     "github" -> github.execute(args_json)
     "web_fetch" -> execute_web_fetch(args_json)
+    "web_search" -> buscar.execute(args_json)
     "git_inspect" -> execute_git_inspect(args_json)
     "file_system" -> execute_file_system(args_json)
     // The agenda belongs to a person: only the syscall gateway, which knows
@@ -140,10 +143,6 @@ type GitInspectArgs {
   GitInspectArgs(action: String)
 }
 
-type FileSystemArgs {
-  FileSystemArgs(action: String, path: String, content: String)
-}
-
 fn safe_shell_args_decoder() -> decode.Decoder(SafeShellArgs) {
   use command <- decode.field("command", decode.string)
   decode.success(SafeShellArgs(command: command))
@@ -162,13 +161,6 @@ fn git_inspect_alias_args_decoder() -> decode.Decoder(GitInspectArgs) {
 fn git_inspect_args_decoder() -> decode.Decoder(GitInspectArgs) {
   use action <- decode.field("action", decode.string)
   decode.success(GitInspectArgs(action: action))
-}
-
-fn file_system_args_decoder() -> decode.Decoder(FileSystemArgs) {
-  use action <- decode.field("action", decode.string)
-  use path <- decode.field("path", decode.string)
-  use content <- decode.optional_field("content", "", decode.string)
-  decode.success(FileSystemArgs(action: action, path: path, content: content))
 }
 
 fn path_decoder() -> decode.Decoder(String) {
@@ -214,22 +206,8 @@ fn execute_git_inspect(args_json: String) -> Result(String, String) {
 }
 
 fn execute_file_system(args_json: String) -> Result(String, String) {
-  case json.parse(from: args_json, using: file_system_args_decoder()) {
-    Error(_) -> Error("Invalid arguments for file_system")
-    Ok(FileSystemArgs(action, path, content)) ->
-      case string.lowercase(string.trim(action)) {
-        "read" -> file_system.read(".", path)
-        "write" ->
-          case file_system.write(".", path, content) {
-            Ok(Nil) -> Ok("ok")
-            Error(reason) -> Error(reason)
-          }
-        "list" ->
-          case file_system.list(".", path) {
-            Ok(entries) -> Ok(file_system.format_listing(entries))
-            Error(reason) -> Error(reason)
-          }
-        _ -> Error("file_system action must be read, write, or list")
-      }
+  case argument_path(args_json) {
+    Some(path) -> file_system.execute(".", path, args_json)
+    None -> Error("Invalid arguments for file_system")
   }
 }

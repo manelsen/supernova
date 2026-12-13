@@ -37,6 +37,8 @@ import supernova/core/syscall/types.{
 import supernova/core/tool_runner
 import supernova/core/workspace_policy/actor as policy_actor
 import supernova/core/workspace_policy/types as policy_types
+import supernova/memory/skills
+import supernova/self/kanban
 import supernova/tools/agenda
 import supernova/tools/agenda_google
 import supernova/tools/buscar_conversa
@@ -420,7 +422,8 @@ fn capability_denied(
 fn tool_touches_write(tool_name: String, args: String) -> Bool {
   tool_name == "file_system"
   && case file_system.action(args) {
-    Ok(action) -> action == "write"
+    Ok("read") | Ok("list") | Ok("search") -> False
+    Ok(_) -> True
     Error(_) -> True
   }
 }
@@ -457,6 +460,12 @@ fn claimed_executor(
     "buscar_conversa", _ -> fn(_name, args) {
       buscar_conversa.execute(reservation.principal_id, args)
     }
+    "habilidade", _ -> fn(_, args) {
+      skills.execute(reservation.principal_id, args)
+    }
+    "kanban", _ -> fn(_, args) {
+      kanban.execute(reservation.principal_id, args)
+    }
     "lembrar", _ -> fn(_name, args) {
       lembrar.execute(reservation.principal_id, args)
     }
@@ -486,6 +495,7 @@ fn tool_path_check(
     _ -> argument_path(args)
   }
   case host_path {
+    None if tool_name == "file_system" -> Error("file_system needs a path")
     None -> Ok(None)
     Some(path) ->
       case actor_state.workspace_policy {

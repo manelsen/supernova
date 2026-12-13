@@ -5,11 +5,12 @@
 import gleam/option.{Some}
 import gleam/string
 import supernova/channel/chunking
-import supernova/channel/traits.{type ChannelTraits, ChannelTraits}
+import supernova/channel/traits.{type ChannelTraits, ChannelTraits, Supported}
 
 pub fn channel() -> ChannelTraits {
   ChannelTraits(
     name: "discord",
+    support: Supported,
     has_principals: True,
     is_private_chat: fn(chat_id) { string.starts_with(chat_id, "dm:") },
     chat_key: chat_key,
