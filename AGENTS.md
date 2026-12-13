@@ -100,7 +100,7 @@ Each core component follows a three-layer architecture:
 | `src/supernova/` | Main application source |
 | `src/supernova/adapters/` | Channel integrations (Telegram, Discord, etc.) |
 | `src/supernova/core/` | Kernel primitives (scheduler, budget, workspace, audit) |
-| `src/supernova/llm/` | LLM provider clients and dispatch |
+| `src/supernova/llm/` | LLM provider clients and dispatch, including Groq and DeepSeek via openai_compatible |
 | `src/supernova/channel/` | Port contract definitions |
 | `src/supernova/tools/` | Tool implementations (shell, filesystem, web, computer, memory) |
 | `src/supernova/self/` | Each agent's private self (birth, core, reflection, drift, forgetting) |
