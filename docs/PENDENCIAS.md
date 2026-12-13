@@ -257,7 +257,7 @@ O `/start` com onboarding e a criação de uma agente por sessão (`TODO.md` P0,
 - ~~**Matrix:** o limite de tamanho não é verificado nas edições.~~ Corrigido em 26/11: as edições param em 4.000 caracteres (um evento tem até 64 KiB e a edição leva o texto quatro vezes), e o fim do stream divide a resposta em partes, como no Telegram e no Discord.
 - ~~**Discord:** um `retry_after` inteiro era lido como milissegundos.~~ Corrigido na [PRD-D](prd/PRD-D-discord.md), D-06.
 - ~~**Slack, streaming nativo:** se o modelo cai no fallback sem streaming depois de já ter mandado texto, a mensagem pode mostrar as duas versões.~~ Corrigido em 26/11 (decisão do mantenedor: reabrir): quando a resposta final não continua o texto já enviado, o stream fecha sem acrescentar nada e a mesma mensagem é reaberta (`chat.update`) só com a resposta final; no meio do stream, o que não continua o texto não é acrescentado.
-- **`StartHooks` por canal.** Os hooks de teste ainda têm campos de Telegram, Discord, Slack e Matrix, e `config.channel_support` marca Telegram e Discord como suportados pelo nome. Origem: #40.
+- **`StartHooks` por canal.** Os hooks de teste ainda têm campos de Telegram, Discord, Slack e Matrix. ~~e `config.channel_support` marca Telegram e Discord como suportados pelo nome~~ — corrigido nesta PR: o suporte passou a ser declarado no traço de cada canal (`channel/traits`) e `config.channel_support` só pergunta ao catálogo, sem lista de nomes no núcleo. Origem: #40.
 
 ### 3.3 Interação e computador
 

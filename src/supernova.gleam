@@ -40,6 +40,7 @@ import supernova/channel/inbound_media
 import supernova/channel/inbox
 import supernova/channel/media_boot
 import supernova/channel/port
+import supernova/channel/traits
 import supernova/channel/webhook_server
 import supernova/config
 import supernova/config_check
@@ -1210,7 +1211,7 @@ fn print_enabled_channels(cfg: config.Config) -> Nil {
   })
   config.channel_names()
   |> list.filter(fn(channel) {
-    config.channel_support(channel) == config.Experimental
+    config.channel_support(channel) == traits.Experimental
     && config.is_channel_enabled(cfg, channel)
   })
   |> list.each(fn(channel) {

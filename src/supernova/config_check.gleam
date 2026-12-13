@@ -8,6 +8,7 @@ import gleam/int
 import gleam/list
 import gleam/string
 import supernova/channel/catalog
+import supernova/channel/traits
 import supernova/config
 import supernova/core/principal
 
@@ -201,7 +202,7 @@ fn warnings(config: config.Config) -> List(ConfigIssue) {
   let channel_warnings =
     config.channel_names()
     |> list.filter(fn(channel) {
-      config.channel_support(channel) == config.Experimental
+      config.channel_support(channel) == traits.Experimental
       && config.is_channel_enabled(config, channel)
     })
     |> list.map(fn(channel) {

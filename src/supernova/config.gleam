@@ -17,6 +17,8 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
+import supernova/channel/catalog
+import supernova/channel/traits
 import supernova/core/context_window
 import yay
 
@@ -524,12 +526,6 @@ pub type DriftConfig {
     /// life, before a change. One strong push is never enough.
     min_pressure_days: Int,
   )
-}
-
-/// Support level for a channel adapter.
-pub type ChannelSupport {
-  Supported
-  Experimental
 }
 
 /// Tools configuration section
@@ -2494,11 +2490,11 @@ pub fn incomplete_channels(config: Config) -> List(#(String, String)) {
 ///
 /// Telegram and Discord are covered end to end. The remaining channels are
 /// experimental and warn at boot.
-pub fn channel_support(channel: String) -> ChannelSupport {
-  case channel {
-    "telegram" | "discord" -> Supported
-    _ -> Experimental
-  }
+/// Support level of a channel: whatever the channel declared in its traits.
+/// The core does not keep a list of supported names (AGENTS.md, "Adding new
+/// channels"; PENDENCIAS 3.2).
+pub fn channel_support(channel: String) -> traits.ChannelSupport {
+  catalog.get(channel).support
 }
 
 /// All channel names known to the registry, in stable order.
