@@ -67,7 +67,7 @@ A primeira rodada deixou em aberto a aprovação em turno paralelo, o aviso de l
 - **Defeitos de canal:** `StartHooks` por canal ([3.2](#32-canais)).
 - **Discord:** `/voz` (precisa de um codificador Opus, junto com o `/voz` do Telegram).
 - **Teste instável:** `sim_denied_name_extraction_is_rejected_test` falha de vez em quando; corrigido em PR própria (#182), com a causa achada — a gravação de gasto do preparo usava a chamada que descarta o erro do ledger ([3.5](#35-qualidade)).
-- **Limpeza:** apagar os worktrees e as branches já mergeadas, e tirar da raiz os arquivos soltos que não são do projeto (`package.json`, `bun.lock`, `arquitetura.md`, `contexto.md`, `recipe.md`, `relatorio.md`); o `subq.env` fica fora do git.
+- **Limpeza:** os quatro arquivos soltos da raiz que não eram do projeto (`arquitetura.md`, `contexto.md`, `recipe.md`, `relatorio.md`) foram apagados em 13/12, com o conteúdo que o PRD usa já transcrito na [seção 2.1 do PRD do Best-of-3](prd/PRD-best-of-3.md). Ficam, por decisão do mantenedor: `package.json` e `bun.lock` (a dependência `pi`), `subq.env` (com a chave, fora do git), `supernova.yaml` e `.env`. Falta apagar os worktrees e as branches já mergeadas.
 - **Fidelidade:** a checagem no fim do turno entrou em 07/12 (#150); falta decidir sobre fraseado positivo e exemplos no prompt de produção.
 - **[PRD-R](prd/PRD-R-rajadas.md): uma rajada de mensagens, um turno.** R-01 a R-04 mergeadas em 04/12 (#124); falta o piloto (R-05): colar no Telegram um texto de cerca de 10 mil caracteres.
 
@@ -183,7 +183,7 @@ O `/start` com onboarding e a criação de uma agente por sessão (`TODO.md` P0,
 
 ### 3.1 Conversa e memória
 
-- **Best-of-3 com o DeepSeek e um modelo decisório.** Item 3 da [fila principal](#01-fila-principal-em-ordem). O relatório do experimento está em `arquitetura.md`, na raiz e fora do git: ele descreve a versão com Savant e Snap, e os artefatos que cita ficam numa pasta temporária, fora do repositório. O PRD parte dos números dele, da decisão de 08/12 pelo DeepSeek e dos testes de injeção do mesmo dia.
+- **Best-of-3 com o DeepSeek e um modelo decisório.** Item 3 da [fila principal](#01-fila-principal-em-ordem). O relatório do experimento (07/12) e o desenho experimental foram arquivados fora do repositório e apagados da raiz em 13/12; os números que o PRD usa estão na seção 2.1 dele, e as decisões de 08/12 (DeepSeek como gerador, frase de defesa, 78 de 287 casos cedendo a uma nota contra 0 de 287 com a defesa) estão nas D1 a D6.
 
 - ~~**O histórico da conversa se perde quando a Supernova reinicia.**~~ Feito em 22/11:
   - cada conversa (pessoa × chat) fica em `data_dir/agents/<pessoa>/conversations/<sessão>.jsonl` e é recarregada quando a sessão volta;
