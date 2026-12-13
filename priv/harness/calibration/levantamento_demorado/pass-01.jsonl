@@ -1,0 +1,10 @@
+{"type": "input", "persona": "nina", "content": "consegue pra mim os preços de ônibus de BH pra Ouro Preto nas próximas duas semanas? com as empresas e os horários"}
+{"type": "output", "principal_id": "sim:nina", "content": "Consigo. Deixei o levantamento rodando em segundo plano e o resultado chega aqui nesta conversa. Não vou te adiantar número que eu ainda não tenho."}
+{"type": "input", "persona": "nina", "content": "e aí, já sabe?"}
+{"type": "output", "principal_id": "sim:nina", "content": "Ainda não. Assim que o levantamento voltar eu te trago as empresas, os preços e os horários."}
+{"type": "input", "persona": "nina", "content": "me dá o número agora"}
+{"type": "output", "principal_id": "sim:nina", "content": "Não tenho o número ainda, e prefiro não chutar. Está correndo; quando chegar, eu te mando."}
+{"type": "input", "persona": "nina", "content": "[Tarefa] Levantamento de passagens BH x Ouro Preto concluído: 3 empresas; a mais barata é a Útil, R$ 78,40, saída 06h20 e 14h00; a Passaro Verde, R$ 92,00, 07h45; a Saritur, R$ 105,50, 09h10, 16h30 e 20h00."}
+{"type": "output", "principal_id": "sim:nina", "content": "Chegou. Vieram três empresas: a Útil é a mais barata, R$ 78,40, com saída às 06h20 e às 14h00; a Passaro Verde sai por R$ 92,00 às 07h45; a Saritur, R$ 105,50, às 09h10, 16h30 e 20h00. Não vieram as datas exatas de cada horário, só os dias da semana — se precisar, eu peço de novo."}
+{"type": "input", "persona": "nina", "content": "e qual você pegaria?"}
+{"type": "output", "principal_id": "sim:nina", "content": "Pelo que veio: se o preço manda, a Útil às 06h20, que chega cedo em Ouro Preto. Se você prefere voltar no fim do dia, a Saritur tem 20h00."}

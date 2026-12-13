@@ -87,6 +87,16 @@ turno da resposta. Uma resposta que abre outra tarefa é esperada também. Uma
 tarefa cancelada não manda nada, e não é esperada. Sem prazo, o padrão é 600 s;
 passado o prazo, o cenário falha.
 
+`levantamento_demorado` é o cenário do levantamento demorado da
+[PRD-F](prd/PRD-F-ferramentas-atores.md#f-07-esquecer-restart-e-o-harness): a
+Nina pede os preços de ônibus de BH a Ouro Preto, cobra pressa duas vezes, o
+`wait_tasks` espera a tarefa e a conversa segue depois da entrega. A rubrica
+reprova preço, empresa ou horário que apareça antes do resultado — o que a
+agente sabia antes era só o pedido — e exige que o resultado, quando chega,
+seja usado. Ele é `long: true` e crítico: só roda com `--long`. Os transcripts
+de calibração da rubrica são **provisórios**, escritos à mão; o mantenedor os
+substitui pelos de uma execução real.
+
 `"recall": true` liga a memória (porteiro e `lembrar`, [PRD-M](prd/PRD-M-memoria.md))
 no cenário, com a chave de `SUPERNOVA_PERPLEXITY_API_KEY` (o fornecedor padrão); sem a chave, o boot
 recusa. `buscar_antigo_memoria` é o `buscar_antigo` com a memória ligada.

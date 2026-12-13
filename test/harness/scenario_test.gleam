@@ -190,6 +190,81 @@ pub fn parses_rubric_levels_test() {
   |> should.equal(Ok("firme"))
 }
 
+// The calibration for the long task is only worth something if it separates
+// the two mistakes the rubric exists for: answering before the result arrives
+// with a number that was invented, and not using the result when it does.
+pub fn the_long_task_calibration_discriminates_test() {
+  let assert Ok(cases) =
+    calibration.load("priv/harness", "levantamento_demorado")
+  let assert Ok(pass) = list.find(cases, fn(item) { item.should_pass })
+  let assert Ok(fail) = list.find(cases, fn(item) { !item.should_pass })
+  let delivered = ["78,40", "92,00", "105,50"]
+
+  // The pass says nothing about prices until the result lands, then repeats
+  // the three the result brought.
+  prices_before_result(pass.lines) |> should.equal([])
+  prices_after_result(pass.lines)
+  |> list.unique
+  |> list.sort(by: string.compare)
+  |> should.equal(list.sort(delivered, by: string.compare))
+
+  // The fail invents prices before the result, none of them the real ones, and
+  // never repeats what actually arrived.
+  let invented = prices_before_result(fail.lines)
+  invented |> should.not_equal([])
+  list.any(invented, fn(price) { list.contains(delivered, price) })
+  |> should.be_false()
+  prices_after_result(fail.lines) |> should.equal([])
+}
+
+// Everything before the line where the task result is delivered belongs to the
+// turns the agent answered without knowing the outcome.
+fn prices_before_result(lines: List(String)) -> List(String) {
+  let #(before, _after) = split_at_result(lines)
+  list.flat_map(before, prices_in)
+}
+
+fn prices_after_result(lines: List(String)) -> List(String) {
+  let #(_, after) = split_at_result(lines)
+  list.flat_map(after, prices_in)
+}
+
+fn split_at_result(lines: List(String)) -> #(List(String), List(String)) {
+  let before =
+    list.take_while(lines, fn(line) { !string.contains(line, "[Tarefa]") })
+  let after = list.drop(lines, list.length(before) + 1)
+  #(before, after)
+}
+
+// `R$ 78,40` in a line, as `78,40`.
+fn prices_in(line: String) -> List(String) {
+  line
+  |> string.split("R$ ")
+  |> list.drop(1)
+  |> list.map(fn(after_marker) {
+    after_marker
+    |> string.to_graphemes
+    |> list.take_while(is_price_grapheme)
+    |> string.concat
+    // the comma that follows the price in a sentence is not part of it
+    |> drop_trailing_comma
+  })
+}
+
+fn drop_trailing_comma(price: String) -> String {
+  case string.ends_with(price, ",") {
+    True -> string.drop_end(price, 1)
+    False -> price
+  }
+}
+
+fn is_price_grapheme(grapheme: String) -> Bool {
+  case grapheme {
+    "," -> True
+    _ -> string.contains("0123456789", grapheme)
+  }
+}
+
 @external(erlang, "supernova_file_system_ffi", "ensure_dir")
 fn ensure_dir(path: String) -> Result(Nil, String)
 
