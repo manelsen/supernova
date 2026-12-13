@@ -123,3 +123,7 @@ The layers, the dependency rule and what runs in each container are in [ARCHITEC
 - `scripts/arquitetura/ffi_puros.txt`: the Erlang targets that only compute.
 - `scripts/arquitetura/excecoes.txt`: today's violations of the dependency rule; it only shrinks.
 - `test/architecture/hexagonal*`: the verifier and its tests (`make arquitetura`).
+
+## Conversation memory and execution
+
+- [Research and pilot settings](../research/memoria-agentica-20261213.md) describe the opt-in source-line selector in `memory/evidence`. Excerpts belong to one chat. The search covers the principal's chats.

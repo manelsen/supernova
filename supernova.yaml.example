@@ -283,6 +283,9 @@ conversation:
   # from one model to another, so change them only with a new measurement.
   recall:
     enabled: false
+    # Experimental. For each excerpt, ask which dated line answers the
+    # question, if any. Compare with the baseline before enabling in a pilot.
+    temporal: false
     provider: perplexity
     gate_timeout_ms: 2000
     recall_timeout_ms: 15000

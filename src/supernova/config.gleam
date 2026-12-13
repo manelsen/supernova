@@ -415,6 +415,8 @@ pub type ConversationConfig {
 pub type RecallConfig {
   RecallConfig(
     enabled: Bool,
+    /// Experimental per-line selection with time and speaker attribution.
+    temporal: Bool,
     /// "perplexity" (default) or "gemini".
     provider: String,
     /// Cutoffs; when absent, the ones measured for the provider
@@ -435,6 +437,7 @@ pub type RecallConfig {
 pub fn default_recall_config() -> RecallConfig {
   RecallConfig(
     enabled: False,
+    temporal: False,
     provider: "perplexity",
     gate_threshold: None,
     unlikely_below: None,
@@ -1470,6 +1473,7 @@ fn decode_recall(conversation: yay.Node) -> RecallConfig {
     Ok(node) ->
       RecallConfig(
         enabled: get_bool_or(node, "enabled", default.enabled),
+        temporal: get_bool_or(node, "temporal", default.temporal),
         provider: option.unwrap(
           get_optional_string(node, "provider"),
           default.provider,
