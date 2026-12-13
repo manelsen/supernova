@@ -62,6 +62,7 @@ pub fn initial_state(
     children: [],
     artifacts: [],
     tokens_used: 0,
+    duration_ms: 0,
   )
 }
 
@@ -69,41 +70,51 @@ pub fn initial_state(
 // Decisions
 // ============================================================================
 
-/// What executing the goal does to the agent. At the depth limit the agent
-/// fails; otherwise it runs the goal (mock implementation for now: in a
-/// real implementation, this would dispatch to the executor).
-pub fn execute(state: SubAgentState) -> #(SubAgentState, List(Effect)) {
-  case state.config.current_depth >= state.config.max_depth {
-    True -> {
-      let error_msg = "Max depth exceeded"
-      #(
-        SubAgentState(
-          ..state,
-          status: SubAgentFailed(reason: error_msg),
-          error: Some(error_msg),
-        ),
-        [RecordStopped("failed")],
-      )
-    }
-    False -> {
-      // Simulate goal execution - in production this would call the executor
-      let output =
-        "Goal '" <> state.goal <> "' completed by agent " <> state.agent_id
+pub fn validate(state: SubAgentState) -> Result(Nil, String) {
+  case
+    state.config.current_depth >= state.config.max_depth,
+    string.trim(state.goal)
+  {
+    True, _ -> Error("Max depth exceeded")
+    _, "" -> Error("Empty goal")
+    _, _ -> Ok(Nil)
+  }
+}
 
-      // Mock: produce one artifact per goal for testing purposes
-      let artifact_path = "/tmp/" <> state.agent_id <> "/result.txt"
-
-      #(
-        SubAgentState(
-          ..state,
-          status: SubAgentCompleted,
-          output: Some(output),
-          artifacts: [artifact_path],
-          tokens_used: 42,
-        ),
-        [RecordStopped("completed")],
-      )
-    }
+/// Reduce the result produced by an authorized runner, never invent a result.
+pub fn finish(
+  state: SubAgentState,
+  execution: types.Execution,
+  elapsed: Int,
+) -> #(SubAgentState, List(Effect)) {
+  let state =
+    SubAgentState(..state, tokens_used: execution.tokens, duration_ms: elapsed)
+  let outcome = case execution.output {
+    Ok(text) ->
+      case string.trim(text) {
+        "" -> Error("Empty response")
+        _ -> Ok(text)
+      }
+    error -> error
+  }
+  case outcome {
+    Error(reason) -> #(
+      SubAgentState(
+        ..state,
+        status: SubAgentFailed(reason),
+        error: Some(reason),
+      ),
+      [RecordStopped("failed")],
+    )
+    Ok(text) -> #(
+      SubAgentState(
+        ..state,
+        status: SubAgentCompleted,
+        output: Some(text),
+        artifacts: execution.artifacts,
+      ),
+      [RecordStopped("completed")],
+    )
   }
 }
 
@@ -142,14 +153,14 @@ pub fn state_to_result(state: SubAgentState) -> SubAgentResult {
     SubAgentCancelled -> ResultPartial
     _ -> ResultPartial
   }
-  let output_str = option.unwrap(state.output, "")
+  let output_str = option.unwrap(state.output, option.unwrap(state.error, ""))
   SubAgentResult(
     agent_id: state.agent_id,
     status: result_status,
     output: dynamic.string(output_str),
     artifacts: state.artifacts,
     tokens_used: state.tokens_used,
-    duration_ms: 0,
+    duration_ms: state.duration_ms,
   )
 }
 

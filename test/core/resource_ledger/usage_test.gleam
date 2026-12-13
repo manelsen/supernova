@@ -477,6 +477,29 @@ pub fn open_reservation_total_excludes_expired_test() {
   cleanup(dir)
 }
 
+/// A ledger that does not answer is what `record_llm_usage` hides: it
+/// returns Nil and the spend never reaches the trail. Whoever must not lose
+/// the spend has `try_record_llm_usage`, which says so and lets the caller
+/// retry. A test setup that needs the spend reads it back.
+pub fn a_lost_record_is_silent_and_the_fallible_one_says_so_test() {
+  let assert Ok(ledger) = actor.start()
+  actor.stop(ledger)
+
+  actor.record_llm_usage(ledger, "user_1", "mock", "mock-model", 10, 10, 0.5)
+  |> should.equal(Nil)
+
+  actor.try_record_llm_usage(
+    ledger,
+    "user_1",
+    "mock",
+    "mock-model",
+    10,
+    10,
+    0.5,
+  )
+  |> should.equal(Error("ledger unavailable"))
+}
+
 pub fn open_reservation_total_reports_unavailable_test() {
   let assert Ok(ledger) = actor.start()
   actor.stop(ledger)

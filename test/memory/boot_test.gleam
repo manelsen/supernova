@@ -44,6 +44,7 @@ pub fn gemini_and_overridden_cutoffs_test() {
         recall: config.RecallConfig(
           ..base.conversation.recall,
           provider: "gemini",
+          temporal: True,
           unlikely_below: Some(0.3),
         ),
       ),

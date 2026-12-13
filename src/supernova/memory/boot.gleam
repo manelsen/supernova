@@ -28,6 +28,7 @@ pub fn settings(
       let defaults = runtime.default_thresholds(provider)
       Some(runtime.Settings(
         transport: transport,
+        temporal: recall.temporal,
         endpoint: endpoint,
         thresholds: runtime.Thresholds(
           gate: option.unwrap(recall.gate_threshold, defaults.gate),

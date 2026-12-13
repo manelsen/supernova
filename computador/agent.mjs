@@ -20,7 +20,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { mcp, McpUserError, sweepIdle } from './mcp.mjs';
 import { guard, proxyOption, contextOptions } from './rede.mjs';
 import { newGate, allow, account, decide, decideSocket, beforeClick, siteOf } from './portao.mjs';
-import { clip, runAs } from './shell.mjs';
+import { clip, runAs, validCode, processOps } from './shell.mjs';
 import * as tela from './tela.mjs';
 
 export const LIMITS = {
@@ -74,19 +74,27 @@ function requireNumber(args, name) {
 /// outside it (tests, development), as this process, without the token.
 export function runShell(command, timeoutS) {
   const socketPath = process.env.COMPUTADOR_SHELL_SOCK;
-  if (socketPath) return viaLauncher(socketPath, command, timeoutS);
+  if (socketPath) return viaLauncher(socketPath, { command, timeout_s: timeoutS });
   return runAs(command, timeoutS, {
     cwd: WORK_DIR,
     env: { ...process.env, COMPUTADOR_TOKEN: '', SAIDA_SENHA: '' },
   });
 }
 
-function viaLauncher(socketPath, command, timeoutS) {
+function runCode(request) {
+  if (!validCode(request)) throw new UserError('run_code expects python or javascript source up to 64 KiB');
+  const socketPath = process.env.COMPUTADOR_SHELL_SOCK;
+  if (!socketPath) throw new UserError('run_code requires the isolated launcher');
+  const { language, code, timeout_s } = request;
+  return viaLauncher(socketPath, { op: 'run_code', language, code, timeout_s });
+}
+
+function viaLauncher(socketPath, request) {
   return new Promise((resolve) => {
     const socket = net.connect(socketPath);
     let answer = '';
     socket.setEncoding('utf8');
-    socket.on('connect', () => socket.end(JSON.stringify({ command, timeout_s: timeoutS }) + '\n'));
+    socket.on('connect', () => socket.end(JSON.stringify(request) + '\n'));
     socket.on('data', (d) => { answer += d; });
     socket.on('end', () => {
       try { resolve(JSON.parse(answer)); } catch {
@@ -476,12 +484,19 @@ export function browserOpen() {
 
 // ---------------------------------------------------------------- routing
 
-export const OPS = ['exec', 'read_file', 'write_file', 'delete_file', 'tela_abrir', 'tela_fechar', 'list', ...Object.keys(BROWSER_OPS), 'close'];
+export const OPS = [...processOps, 'exec', 'run_code', 'read_file', 'write_file', 'delete_file', 'tela_abrir', 'tela_fechar', 'list', ...Object.keys(BROWSER_OPS), 'close'];
 
 export async function run(body) {
   const op = typeof body.op === 'string' ? body.op : '';
+  if (processOps.includes(op)) {
+    const socket = process.env.COMPUTADOR_SHELL_SOCK;
+    if (!socket) throw new UserError('process operations require the isolated launcher');
+    const { command, process_id, timeout_s } = body;
+    return viaLauncher(socket, { op, command, process_id, timeout_s });
+  }
   switch (op) {
     case 'exec': return runShell(requireString(body, 'command'), body.timeout_s);
+    case 'run_code': return runCode(body);
     case 'read_file': return readFile(body);
     case 'write_file': return writeFile(body);
     case 'delete_file': return deleteFile(body);

@@ -29,6 +29,16 @@ providers:
     # models:
     #   - "mistral-large-latest"
 
+  # https://console.groq.com (OpenAI-compatible, fast small models)
+  groq:
+    api_key: "${SUPERNOVA_PROVIDER_GROQ_API_KEY}"
+    model: "llama-3.3-70b-versatile"
+
+  # https://platform.deepseek.com (OpenAI-compatible)
+  deepseek:
+    api_key: "${SUPERNOVA_PROVIDER_DEEPSEEK_API_KEY}"
+    model: "deepseek-flash"
+
   # https://platform.openai.com
   openai:
     api_key: "${SUPERNOVA_PROVIDER_OPENAI_API_KEY}"
@@ -208,7 +218,7 @@ budget:
 # Tools available to each role
 capabilities:
   member:
-    allowed: ["web", "web_fetch", "file_system", "canvas", "github", "agenda", "buscar_conversa", "lembrar", "tarefa", "sonda", "permissoes", "computador", "proativa"]
+    allowed: ["web", "web_fetch", "web_search", "file_system", "canvas", "github", "agenda", "buscar_conversa", "lembrar", "habilidade", "kanban", "tarefa", "sonda", "permissoes", "computador", "proativa"]
     denied: ["safe_shell"]
   admin:
     allowed: ["*"]
@@ -254,6 +264,10 @@ conversation:
   # The most recent messages the model sees; it searches the older ones with
   # the buscar_conversa tool.
   history_limit: 100
+  # Estimated input tokens including the tool schemas. Drop oldest complete
+  # turns and shorten long tool results on send only. The current request and
+  # system instructions are kept even when larger than this. 0 disables it.
+  prompt_token_limit: 32000
   # Remembering what is older (docs/prd/PRD-M-memoria.md). A gate asks a
   # decision model whether each message asks about the past; when it does,
   # the turn starts with the lembrar tool already called. lembrar sends a
@@ -269,6 +283,9 @@ conversation:
   # from one model to another, so change them only with a new measurement.
   recall:
     enabled: false
+    # Experimental. For each excerpt, ask which dated line answers the
+    # question, if any. Compare with the baseline before enabling in a pilot.
+    temporal: false
     provider: perplexity
     gate_timeout_ms: 2000
     recall_timeout_ms: 15000

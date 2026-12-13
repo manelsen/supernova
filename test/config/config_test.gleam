@@ -3,8 +3,11 @@
 
 import envoy
 import gleam/dict
+import gleam/list
 import gleam/option.{None, Some}
 import gleeunit
+import supernova/channel/catalog
+import supernova/channel/traits.{Experimental, Supported}
 import supernova/config.{
   AccessConfig as AccessConfigRecord, Anthropic, Config as ConfigRecord,
   DiscordConfig as DiscordConfigRecord,
@@ -1231,4 +1234,28 @@ providers:
   gemini.thinking_level |> should_equal(Some("low"))
   let assert Some(mistral) = get_provider(config, "mistral")
   mistral.thinking_level |> should_equal(None)
+}
+
+/// `config.channel_support` asks the catalog, so the answer follows the
+/// channel's declaration and not a list of names inside `config`.
+pub fn channel_support_comes_from_the_catalog_test() {
+  config.channel_names()
+  |> list.each(fn(name) {
+    config.channel_support(name) |> should_equal(catalog.get(name).support)
+  })
+  config.channel_support("pombo") |> should_equal(Experimental)
+  config.channel_support("telegram") |> should_equal(Supported)
+}
+
+pub fn groq_and_deepseek_config_test() {
+  let assert Ok(cfg) =
+    parse_yaml(
+      "providers:\n  groq:\n    provider: groq\n    model: llama-3.3-70b-versatile\n  deepseek:\n    provider: deepseek\n    model: deepseek-flash\n",
+    )
+  let assert Some(g) = get_provider(cfg, "groq")
+  let assert Some(d) = get_provider(cfg, "deepseek")
+  config.provider_runtime_name(g.provider) |> should_equal("groq")
+  config.provider_runtime_name(d.provider) |> should_equal("deepseek")
+  config.provider_requires_api_key(d.provider) |> should_equal(True)
+  config.provider_requires_api_key(g.provider) |> should_equal(True)
 }

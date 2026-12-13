@@ -8,7 +8,8 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/core/session/history_store.{HistoryStore}
-import supernova/core/session/server
+import supernova/core/session/server/actor as server
+import supernova/core/session/server/types as server_types
 import supernova/core/session/supervisor
 import test_workspace
 
@@ -20,15 +21,15 @@ fn with_store(limit: Int, body: fn(history_store.HistoryStore) -> a) -> a {
   body(HistoryStore(data_dir: dir, limit: limit))
 }
 
-fn exchange(n: Int) -> List(server.ChatMessage) {
+fn exchange(n: Int) -> List(server_types.ChatMessage) {
   let n = string.inspect(n)
   [
-    server.ChatMessage(role: "user", content: "pergunta " <> n),
-    server.ChatMessage(role: "assistant", content: "resposta " <> n),
+    server_types.ChatMessage(role: "user", content: "pergunta " <> n),
+    server_types.ChatMessage(role: "assistant", content: "resposta " <> n),
   ]
 }
 
-fn contents(history: List(server.ChatMessage)) -> List(String) {
+fn contents(history: List(server_types.ChatMessage)) -> List(String) {
   list.map(history, fn(message) { message.content })
 }
 
