@@ -460,11 +460,11 @@ fn claimed_executor(
     "buscar_conversa", _ -> fn(_name, args) {
       buscar_conversa.execute(reservation.principal_id, args)
     }
-    "habilidade", _ -> fn(_, args) {
-      skills.execute(reservation.principal_id, args)
-    }
     "kanban", _ -> fn(_, args) {
       kanban.execute(reservation.principal_id, args)
+    }
+    "habilidade", _ -> fn(_, args) {
+      skills.execute(reservation.principal_id, args)
     }
     "lembrar", _ -> fn(_name, args) {
       lembrar.execute(reservation.principal_id, args)

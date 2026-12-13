@@ -75,6 +75,8 @@ A primeira rodada deixou em aberto a aprovação em turno paralelo, o aviso de l
 
 Itens sem posição definida na fila principal.
 
+- **Extensões da Supernova** (proposta de 13/12/2026). Catálogo de habilidades, mídia no chat, projetos delegados, ACP/A2A, canais e desktop isolado. [PRD](prd/PRD-extensoes.md) · [RFC](rfc/RFC-extensoes.md). Próximo passo — revisar o escopo e escolher o canal piloto de E5.
+
 - **Conta Google por pessoa.** A proposta usa OAuth e limita o acesso à conta ao computador da pessoa. A seção 4 ainda aguarda decisão do mantenedor. [PRD-G](prd/PRD-G-google.md) · [PR #114](https://github.com/manelsen/supernova/pull/114)
 - **Proatividade.** O primeiro fluxo já está na `master`. Faltam gatilhos para eventos fixos fora do teto de mensagens (Q-03), aprendizado de temas (Q-05) e teto diário de custo por pessoa (Q-I5). [PRD-Q](prd/PRD-Q-proatividade.md) · [PR #117](https://github.com/manelsen/supernova/pull/117) · [PR #118](https://github.com/manelsen/supernova/pull/118)
 - grupo em que todas as agentes veem o grupo ([3.1](#31-conversa-e-memória));

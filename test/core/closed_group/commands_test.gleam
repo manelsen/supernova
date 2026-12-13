@@ -17,6 +17,7 @@ import telegram_fake
 pub fn members_do_not_see_admin_commands_test() {
   let member = commands.help_text(False)
   string.contains(member, "/agenda") |> should.equal(True)
+  string.contains(member, "/habilidade") |> should.equal(True)
   string.contains(member, "/esquecer confirmo") |> should.equal(True)
   string.contains(member, "/acesso") |> should.equal(False)
   string.contains(member, "/teto") |> should.equal(False)
