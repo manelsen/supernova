@@ -58,7 +58,7 @@ pub fn known_tool_names() -> List(String) {
 pub fn check(config: config.Config) -> List(ConfigIssue) {
   list.flatten([
     check_principals("access.admins", config.access.admins),
-    check_principals("access.members", config.access.members),
+    check_principals("access.members", checked_members(config)),
     check_chats(config.access.allowed_chats),
     check_capabilities(config.capabilities),
     check_non_negative(
@@ -99,6 +99,29 @@ fn expected_forms(prefixes: List(String), suffix: String) -> String {
     [only] -> only
     [last, second] -> second <> " or " <> last
     [last, ..rest] -> string.join(list.reverse(rest), ", ") <> ", or " <> last
+  }
+}
+
+// Only the authenticated loopback console may use a sim member.
+// Admin identities always go through the public channel catalog.
+fn checked_members(cfg: config.Config) -> List(String) {
+  case config.is_sim_enabled(cfg) && cfg.sim.bind == "127.0.0.1" {
+    False -> cfg.access.members
+    True ->
+      list.filter(cfg.access.members, fn(id) {
+        case id {
+          "sim:" <> user ->
+            user == ""
+            || string.length(user) > 64
+            || !list.all(string.to_graphemes(user), fn(c) {
+              string.contains(
+                "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-",
+                c,
+              )
+            })
+          _ -> True
+        }
+      })
   }
 }
 
