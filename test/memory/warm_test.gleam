@@ -80,6 +80,7 @@ fn embed_transport(
 fn settings(transport: decision.Transport) -> runtime.Settings {
   runtime.Settings(
     transport: transport,
+    temporal: False,
     endpoint: decision.endpoint(decision.Gemini, "k"),
     thresholds: runtime.default_thresholds(decision.Gemini),
     gate_timeout_ms: 2000,

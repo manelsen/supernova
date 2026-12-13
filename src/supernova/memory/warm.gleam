@@ -55,8 +55,9 @@ pub fn warm(
       let path = recall.index_path(data_dir, principal)
       let compact =
         list.map(recall.excerpts(messages), recall.compact_text(_, offset))
-      let keyed = recall.keyed(settings.endpoint.embed_model, compact)
-      let missing = recall.missing(keyed, recall.read_index(path))
+      let known = recall.read_index(path)
+      let keyed = recall.keyed(settings.endpoint.embed_model, compact, known)
+      let missing = recall.missing(keyed, known)
       case missing {
         [] -> Ok(NothingMissing)
         _ ->

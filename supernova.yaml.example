@@ -264,6 +264,10 @@ conversation:
   # The most recent messages the model sees; it searches the older ones with
   # the buscar_conversa tool.
   history_limit: 100
+  # Estimated input tokens including the tool schemas. Drop oldest complete
+  # turns and shorten long tool results on send only. The current request and
+  # system instructions are kept even when larger than this. 0 disables it.
+  prompt_token_limit: 32000
   # Remembering what is older (docs/prd/PRD-M-memoria.md). A gate asks a
   # decision model whether each message asks about the past; when it does,
   # the turn starts with the lembrar tool already called. lembrar sends a
@@ -279,6 +283,9 @@ conversation:
   # from one model to another, so change them only with a new measurement.
   recall:
     enabled: false
+    # Experimental. For each excerpt, ask which dated line answers the
+    # question, if any. Compare with the baseline before enabling in a pilot.
+    temporal: false
     provider: perplexity
     gate_timeout_ms: 2000
     recall_timeout_ms: 15000

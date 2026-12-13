@@ -17,6 +17,7 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
+import supernova/core/context_window
 import yay
 
 // ============================================================================
@@ -399,6 +400,8 @@ pub type ConversationConfig {
     /// sees. The disk keeps every message, so a conversation survives
     /// restarts and the agent can search what is older.
     history_limit: Int,
+    /// Estimated input tokens per turn, including tools. Zero disables it.
+    prompt_token_limit: Int,
     /// Remembering what is older (PRD-M): a gate that tells when a message
     /// asks about the past, and the `lembrar` tool.
     recall: RecallConfig,
@@ -412,6 +415,8 @@ pub type ConversationConfig {
 pub type RecallConfig {
   RecallConfig(
     enabled: Bool,
+    /// Experimental per-line selection with time and speaker attribution.
+    temporal: Bool,
     /// "perplexity" (default) or "gemini".
     provider: String,
     /// Cutoffs; when absent, the ones measured for the provider
@@ -432,6 +437,7 @@ pub type RecallConfig {
 pub fn default_recall_config() -> RecallConfig {
   RecallConfig(
     enabled: False,
+    temporal: False,
     provider: "perplexity",
     gate_threshold: None,
     unlikely_below: None,
@@ -443,7 +449,11 @@ pub fn default_recall_config() -> RecallConfig {
 }
 
 pub fn default_conversation_config() -> ConversationConfig {
-  ConversationConfig(history_limit: 100, recall: default_recall_config())
+  ConversationConfig(
+    history_limit: 100,
+    prompt_token_limit: context_window.default_limit,
+    recall: default_recall_config(),
+  )
 }
 
 /// recall on needs a known provider and its key: without them the boot
@@ -1441,7 +1451,17 @@ fn decode_conversation(root: yay.Node) -> ConversationConfig {
     Ok(node) -> {
       let limit =
         int.max(get_int_or(node, "history_limit", default.history_limit), 2)
-      ConversationConfig(history_limit: limit, recall: decode_recall(node))
+      let tokens = case
+        get_int_or(node, "prompt_token_limit", default.prompt_token_limit)
+      {
+        n if n >= 0 -> n
+        _ -> default.prompt_token_limit
+      }
+      ConversationConfig(
+        history_limit: limit,
+        prompt_token_limit: tokens,
+        recall: decode_recall(node),
+      )
     }
     Error(_) -> default
   }
@@ -1453,6 +1473,7 @@ fn decode_recall(conversation: yay.Node) -> RecallConfig {
     Ok(node) ->
       RecallConfig(
         enabled: get_bool_or(node, "enabled", default.enabled),
+        temporal: get_bool_or(node, "temporal", default.temporal),
         provider: option.unwrap(
           get_optional_string(node, "provider"),
           default.provider,

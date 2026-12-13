@@ -1,10 +1,10 @@
 //// `lembrar`: whether the person and the agent already talked about
 //// something, and where (docs/prd/PRD-M-memoria.md, 6.4).
 ////
-//// What was said (user and agent messages, every chat of the person) is cut
-//// into excerpts of 10 messages. A short list of excerpts, the 30 nearest by
+//// Each chat of the person is cut independently into excerpts of at most
+//// 10 user and agent messages. A short list of excerpts, the 30 nearest by
 //// vector and the 10 sharing most words with the subject, goes to the
-//// Gemini Decision API in a compact form, with one general question ("did
+//// decision model in a compact form, with one general question ("did
 //// they talk about it?") and one per excerpt. The answer opens with a tone
 //// set by the general probability and shows up to 3 excerpts word for
 //// word.
@@ -32,6 +32,7 @@ import gleam/string
 import supernova/agenda/schedule
 import supernova/core/session/history_store
 import supernova/memory/decision
+import supernova/memory/evidence
 import supernova/memory/runtime
 import supernova/tools/buscar_conversa
 
@@ -136,14 +137,13 @@ fn run(
   offset: Int,
   subject: String,
 ) -> Outcome {
-  case said(data_dir, principal) {
+  case conversations(data_dir, principal) |> result.map(chat_excerpts) {
     Error(reason) -> plain("lembrar não conseguiu ler as conversas: " <> reason)
     Ok([]) ->
       plain(
         "Vocês ainda não têm conversas guardadas além das mensagens que você vê.",
       )
-    Ok(messages) -> {
-      let excerpts = excerpts(messages)
+    Ok(excerpts) -> {
       let compact = list.map(excerpts, compact_text(_, offset))
       let #(vectors, embedded) =
         vectors(settings, index_path(data_dir, principal), compact)
@@ -189,22 +189,35 @@ fn decide(
   offset: Int,
   embedded: Int,
 ) -> Outcome {
-  let compact_at = dict.from_list(list.index_map(compact, fn(t, i) { #(i, t) }))
-  let input =
-    list
-    |> list.filter_map(fn(position) { dict.get(compact_at, position) })
-    |> string.join("\n\n")
+  let selected = set.from_list(list)
+  let candidates =
+    list.zip(excerpts, compact)
+    |> list.filter(fn(pair) { set.contains(selected, pair.0.index) })
+  let input = case settings.temporal {
+    True ->
+      candidates
+      |> list.map(fn(pair) {
+        evidence.dated(pair.0.index, pair.0.messages, offset)
+      })
+      |> evidence.frame(subject)
+    False -> list.map(candidates, fn(pair) { pair.1 }) |> string.join("\n\n")
+  }
   let questions = [
     decision.YesNo("falado", string.replace(general_question, "{m}", subject)),
-    ..list.map(list, fn(position) {
-      decision.YesNo(
-        "t" <> int.to_string(position + 1),
-        "O Trecho "
-          <> int.to_string(position + 1)
-          <> " fala sobre o que esta mensagem pergunta? Mensagem: «"
-          <> subject
-          <> "»",
-      )
+    ..list.map(candidates, fn(pair) {
+      let n = int.to_string(pair.0.index + 1)
+      case settings.temporal {
+        True -> evidence.question(n, pair.0.messages)
+        False ->
+          decision.YesNo(
+            "t" <> n,
+            "O Trecho "
+              <> n
+              <> " fala sobre o que esta mensagem pergunta? Mensagem: «"
+              <> subject
+              <> "»",
+          )
+      }
     })
   ]
   case
@@ -219,35 +232,56 @@ fn decide(
     Error(error) -> failed(error, 0, embedded)
     Ok(answers) -> {
       let general = dict.get(answers.yes, "falado") |> result.unwrap(0.0)
-      let excerpt_at =
-        dict.from_list(list.map(excerpts, fn(e) { #(e.index, e) }))
       let best =
-        list
-        |> list.filter_map(fn(position) {
-          case dict.get(answers.yes, "t" <> int.to_string(position + 1)) {
-            Ok(p) if p >=. settings.thresholds.shown_from -> Ok(#(p, position))
-            _ -> Error(Nil)
+        candidates
+        |> list.filter_map(fn(pair) {
+          let excerpt = pair.0
+          let key = "t" <> int.to_string(excerpt.index + 1)
+          case settings.temporal {
+            True ->
+              evidence.select(answers, key, excerpt.messages)
+              |> result.map(fn(line) {
+                #(line.0, Excerpt(..excerpt, messages: [line.1]))
+              })
+            False ->
+              case dict.get(answers.yes, key) {
+                Ok(p) if p >=. settings.thresholds.shown_from ->
+                  Ok(#(p, excerpt))
+                _ -> Error(Nil)
+              }
           }
         })
-        |> list.sort(fn(a, b) { float.compare(b.0, a.0) })
+        |> list.sort(fn(a, b) {
+          case float.compare(b.0, a.0) {
+            order.Eq -> int.compare(b.1.index, a.1.index)
+            other -> other
+          }
+        })
         |> list.take(shown)
-        |> list.sort(fn(a, b) { int.compare(a.1, b.1) })
-      let parts = case best {
-        [] -> [
+        |> list.sort(fn(a, b) { int.compare(a.1.index, b.1.index) })
+      let parts = case best, settings.temporal {
+        [], True -> [
+          "Não encontrei uma fala segura para essa pergunta. Se for importante, confirme com a pessoa.",
+          buscar_conversa.found_hint,
+        ]
+        [], False -> [
           tone(settings.thresholds, general),
           "Nenhum trecho parece falar disso.",
         ]
-        _ ->
+        _, _ ->
           list.flatten([
-            [tone(settings.thresholds, general), "Trechos mais prováveis:"],
-            list.filter_map(best, fn(item) {
-              dict.get(excerpt_at, item.1)
-              |> result.map(fn(excerpt) {
-                "(probabilidade "
-                <> two(item.0)
-                <> ")\n"
-                <> full_text(excerpt, offset)
-              })
+            [
+              tone(settings.thresholds, general),
+              case settings.temporal {
+                True -> evidence.reading_note
+                False -> "Trechos mais prováveis:"
+              },
+            ],
+            list.map(best, fn(item) {
+              "(probabilidade "
+              <> two(item.0)
+              <> ")\n"
+              <> full_text(item.1, offset)
             }),
             [buscar_conversa.found_hint],
           ])
@@ -349,6 +383,16 @@ pub fn said(
   data_dir: String,
   principal: String,
 ) -> Result(List(history_store.StoredMessage), String) {
+  conversations(data_dir, principal)
+  |> result.map(fn(chats) {
+    list.flatten(chats) |> list.sort(fn(a, b) { int.compare(a.at, b.at) })
+  })
+}
+
+fn conversations(
+  data_dir: String,
+  principal: String,
+) -> Result(List(List(history_store.StoredMessage)), String) {
   let dir = history_store.dir(data_dir, principal)
   use files <- result.try(case list_dir(dir) {
     Ok(files) -> Ok(files)
@@ -360,20 +404,33 @@ pub fn said(
   })
   files
   |> list.filter(string.ends_with(_, ".jsonl"))
+  |> list.sort(string.compare)
   |> list.try_map(fn(file) {
     history_store.read_file_strict(dir <> "/" <> file)
-  })
-  |> result.map(fn(per_file) {
-    list.flatten(per_file)
-    |> list.filter(fn(m) { m.role == "user" || m.role == "assistant" })
-    |> list.sort(fn(a, b) { int.compare(a.at, b.at) })
+    |> result.map(
+      list.filter(_, fn(m) { m.role == "user" || m.role == "assistant" }),
+    )
   })
 }
 
-pub fn excerpts(messages: List(history_store.StoredMessage)) -> List(Excerpt) {
-  messages
-  |> list.sized_chunk(excerpt_size)
+/// Number only after grouping. Interleaved chats must never create a
+/// fictional question and answer pair. File order breaks timestamp ties.
+fn chat_excerpts(
+  chats: List(List(history_store.StoredMessage)),
+) -> List(Excerpt) {
+  chats
+  |> list.flat_map(list.sized_chunk(_, excerpt_size))
+  |> list.sort(fn(a, b) {
+    case a, b {
+      [x, ..], [y, ..] -> int.compare(x.at, y.at)
+      _, _ -> order.Eq
+    }
+  })
   |> list.index_map(fn(chunk, i) { Excerpt(index: i, messages: chunk) })
+}
+
+pub fn excerpts(messages: List(history_store.StoredMessage)) -> List(Excerpt) {
+  chat_excerpts([messages])
 }
 
 /// The date once per excerpt (and again when the day changes), P:/A:.
@@ -572,7 +629,7 @@ fn vectors(
   compact: List(String),
 ) -> #(Dict(Int, List(Float)), Int) {
   let known = read_index(path)
-  let keyed = keyed(settings.endpoint.embed_model, compact)
+  let keyed = keyed(settings.endpoint.embed_model, compact, known)
   let missing = missing(keyed, known)
   let #(fresh, tokens, _failures) = embed_missing(settings, path, missing)
   let all = dict.merge(known, dict.from_list(fresh))
@@ -590,9 +647,21 @@ fn vectors(
 pub fn keyed(
   model: String,
   compact: List(String),
+  known: Dict(String, List(Float)),
 ) -> List(#(Int, String, String)) {
   list.index_map(compact, fn(text, i) {
-    #(i, hash(model <> "\n" <> text), text)
+    // The visible excerpt number belongs to this query. Keep it out of new
+    // embeddings, and still accept the old index for unchanged text.
+    let document = case string.split_once(text, ", ") {
+      Ok(#(_, dated)) -> "### Trecho " <> dated
+      Error(_) -> text
+    }
+    let old_key = hash(model <> "\n" <> text)
+    let key = case dict.has_key(known, old_key) {
+      True -> old_key
+      False -> hash(model <> "\n" <> document)
+    }
+    #(i, key, document)
   })
 }
 
