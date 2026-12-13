@@ -167,3 +167,15 @@ fn append_file(path: String, content: String) -> Result(Nil, String)
 
 @external(erlang, "supernova_file_system_ffi", "ensure_dir")
 fn ensure_dir(path: String) -> Result(Nil, String)
+
+/// Serialize private snapshots with removal of their containing directory.
+pub fn with_private_lock(
+  data_dir: String,
+  principal: String,
+  work: fn() -> a,
+) -> a {
+  with_lock(dir(data_dir, principal), work)
+}
+
+@external(erlang, "supernova_self_ffi", "with_lock")
+fn with_lock(key: String, work: fn() -> a) -> a
