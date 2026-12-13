@@ -29,6 +29,16 @@ providers:
     # models:
     #   - "mistral-large-latest"
 
+  # https://console.groq.com (OpenAI-compatible, fast small models)
+  groq:
+    api_key: "${SUPERNOVA_PROVIDER_GROQ_API_KEY}"
+    model: "llama-3.3-70b-versatile"
+
+  # https://platform.deepseek.com (OpenAI-compatible)
+  deepseek:
+    api_key: "${SUPERNOVA_PROVIDER_DEEPSEEK_API_KEY}"
+    model: "deepseek-flash"
+
   # https://platform.openai.com
   openai:
     api_key: "${SUPERNOVA_PROVIDER_OPENAI_API_KEY}"

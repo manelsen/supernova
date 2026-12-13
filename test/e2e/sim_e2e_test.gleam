@@ -64,6 +64,54 @@ fn sim_config(token: Option(String), port: Int) -> config.SimConfig {
   )
 }
 
+/// The denial this test asserts comes from the budget: 4.999 of the 5.00.
+/// `record_llm_usage` hides a call that times out, so a lost record leaves
+/// the budget with room, the extraction goes through and the reply is
+/// another one — which is what made this test fail now and then. The spend
+/// goes in through the fallible call, and the test only goes on once the
+/// ledger shows it. No fixed sleep.
+fn spend_almost_the_whole_budget(
+  ledger: ledger_actor.ResourceLedger,
+  attempts: Int,
+) {
+  // `try_get_all_usage` separates "no spend" from "the ledger did not
+  // answer": reading with the forgiving getter would look the same.
+  let spent = case ledger_actor.try_get_all_usage(ledger) {
+    Ok(events) ->
+      events
+      |> list.filter(fn(event) {
+        case event {
+          LLMUsage(principal_id:, ..) -> principal_id == "sim:alice"
+          _ -> False
+        }
+      })
+      |> list.fold(0.0, fn(total, event) {
+        case event {
+          LLMUsage(cost_usd:, ..) -> total +. cost_usd
+          _ -> total
+        }
+      })
+    Error(_) -> 0.0
+  }
+  case spent >=. 4.999, attempts {
+    True, _ -> Nil
+    False, 0 -> should.fail()
+    False, _ -> {
+      let _ =
+        ledger_actor.try_record_llm_usage(
+          ledger,
+          "sim:alice",
+          "mock",
+          "mock-model",
+          1000,
+          1000,
+          4.999,
+        )
+      spend_almost_the_whole_budget(ledger, attempts - 1)
+    }
+  }
+}
+
 fn base_config() -> config.Config {
   config.Config(
     ..support.channel_config(),
@@ -715,15 +763,7 @@ pub fn sim_denied_name_extraction_is_rejected_test() {
           events,
         )
       let assert Some(ledger) = closed_group_global.get_ledger()
-      ledger_actor.record_llm_usage(
-        ledger,
-        "sim:alice",
-        "mock",
-        "mock-model",
-        1000,
-        1000,
-        4.999,
-      )
+      spend_almost_the_whole_budget(ledger, 5)
       let result =
         sim_router.route_inbound_for_handler(
           router,
