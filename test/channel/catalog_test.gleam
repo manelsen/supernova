@@ -4,6 +4,7 @@ import gleam/list
 import gleam/string
 import gleeunit/should
 import supernova/channel/catalog
+import supernova/channel/traits.{Experimental, Supported}
 
 pub fn telegram_rules_test() {
   let telegram = catalog.get("telegram")
@@ -33,6 +34,25 @@ pub fn generic_and_unknown_channels_test() {
   let other = catalog.get("pombo")
   other.chat_key("x") |> should.equal("pombo:x")
   other.private_delivery |> should.be_false()
+}
+
+/// Whether a channel is supported is the channel's own declaration. The
+/// catalog is the single place the core asks, so a new channel changes this
+/// answer without anyone editing `config`.
+pub fn a_channel_declares_whether_it_is_supported_test() {
+  catalog.get("telegram").support |> should.equal(Supported)
+  catalog.get("discord").support |> should.equal(Supported)
+  catalog.all()
+  |> list.filter(fn(channel) { channel.support == Supported })
+  |> list.map(fn(channel) { channel.name })
+  |> should.equal(["telegram", "discord"])
+}
+
+/// A channel nobody declared is experimental, not an error: the catalog
+/// answers for any name a configuration may mention.
+pub fn an_undeclared_channel_is_experimental_test() {
+  catalog.get("pombo").support |> should.equal(Experimental)
+  catalog.get("").support |> should.equal(Experimental)
 }
 
 pub fn principal_channels_and_group_keys_test() {

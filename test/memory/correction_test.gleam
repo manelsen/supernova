@@ -21,6 +21,7 @@ fn settings(p: String, seen: process.Subject(String)) -> runtime.Settings {
     },
     endpoint: decision.endpoint(decision.Gemini, "k"),
     thresholds: runtime.default_thresholds(decision.Gemini),
+    temporal: False,
     gate_timeout_ms: 1000,
     recall_timeout_ms: 1000,
     admit: runtime.no_ledger,

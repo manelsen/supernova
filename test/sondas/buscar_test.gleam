@@ -8,6 +8,11 @@ import gleam/int
 import gleam/list
 import gleam/string
 import gleeunit/should
+import supernova/config
+import supernova/core/access/types as access
+import supernova/core/closed_group/pure as group
+import supernova/core/tool_dispatch
+import supernova/core/tool_slots
 import supernova/sondas/buscar
 
 const answer =
@@ -125,4 +130,70 @@ fn drain(subject: process.Subject(Sent), acc: List(Sent)) -> List(Sent) {
     Ok(item) -> drain(subject, [item, ..acc])
     Error(Nil) -> list.reverse(acc)
   }
+}
+
+pub fn direct_search_requires_a_key_and_its_own_capability_test() {
+  let key = "SUPERNOVA_TAVILY_API_KEY"
+  let previous = envoy.get(key)
+  use <- exception.defer(fn() {
+    case previous {
+      Ok(value) -> {
+        let _ = envoy.set(key, value)
+        Nil
+      }
+      Error(_) -> {
+        let _ = envoy.unset(key)
+        Nil
+      }
+    }
+  })
+  let direct = fn() {
+    tool_dispatch.builtin_tools()
+    |> list.filter(fn(t) { t.name == "web_search" })
+  }
+  envoy.set(key, " ")
+  direct() |> should.equal([])
+  tool_dispatch.execute("web_search", "{}")
+  |> should.equal(Error("search: needs SUPERNOVA_TAVILY_API_KEY"))
+  envoy.set(key, "tvly-fake")
+  let assert [search] = direct()
+  search.description |> string.contains("tvly-fake") |> should.be_false()
+  search.description |> string.contains("web_fetch") |> should.be_true()
+  let caps = config.default_capabilities_config()
+  group.tools_for(caps, access.Member, [search]) |> should.equal([search])
+  let restricted =
+    config.CapabilitiesConfig(
+      ..caps,
+      member: config.RoleCapabilitiesConfig(["web_fetch"], []),
+    )
+  group.tools_for(restricted, access.Member, [search]) |> should.equal([])
+  tool_slots.limits_for("web_search")
+  |> should.equal(tool_slots.limits_for("web_fetch"))
+  tool_dispatch.execute("web_search", "{}")
+  |> should.equal(Error("buscar needs consulta"))
+}
+
+pub fn search_output_and_failures_are_bounded_test() {
+  let provider = buscar.Tavily("tvly-private")
+  let broken = fn(_, _, _, _) { Error("request with Bearer tvly-private") }
+  let assert Error(reason) =
+    buscar.execute_with(provider, broken, "{\"consulta\":\"abc\"}")
+  reason |> string.contains("tvly-private") |> should.be_false()
+  let #(send, sent) =
+    recording(
+      200,
+      "{\"results\":[{\"title\":\""
+        <> string.repeat("x", 30_000)
+        <> "\",\"url\":\"https://example.com\"}]}",
+    )
+  buscar.execute_with(
+    provider,
+    send,
+    "{\"consulta\":\"" <> string.repeat("a", 2001) <> "\"}",
+  )
+  |> should.be_error()
+  sent() |> should.equal([])
+  let assert Ok(text) =
+    buscar.execute_with(provider, send, "{\"consulta\":\"abc\"}")
+  { string.length(text) < 1000 } |> should.be_true()
 }

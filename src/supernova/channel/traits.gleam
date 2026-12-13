@@ -7,9 +7,19 @@
 
 import gleam/option.{type Option, None}
 
+/// Support level of a channel adapter: `Supported` when it is expected to
+/// work for a person; `Experimental` for the rest. The channel declares it,
+/// and the core asks the catalog — never a list of names.
+pub type ChannelSupport {
+  Supported
+  Experimental
+}
+
 pub type ChannelTraits {
   ChannelTraits(
     name: String,
+    /// Whether this channel is supported or still experimental.
+    support: ChannelSupport,
     /// People on this channel can be closed-group principals
     /// (`<channel>:<user_id>`) in `access.admins`, `access.members` and
     /// `/acesso`.
@@ -71,6 +81,7 @@ pub const default_command_list =
 pub fn generic(name: String) -> ChannelTraits {
   ChannelTraits(
     name: name,
+    support: Experimental,
     has_principals: False,
     is_private_chat: fn(_) { False },
     chat_key: fn(chat_id) { name <> ":" <> chat_id },

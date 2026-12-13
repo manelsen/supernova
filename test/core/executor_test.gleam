@@ -526,3 +526,113 @@ pub fn a_large_round_answers_every_call_in_order_test() {
   list.map(results, fn(m) { m.content })
   |> should.equal(list.map(names, fn(n) { "done " <> n }))
 }
+
+pub fn a_long_history_is_compacted_before_admission_test() {
+  let messages = [
+    provider.system_message("persona intacta"),
+    provider.user_message("início do turno antigo"),
+    provider.assistant_message(string.repeat("texto antigo ", 14_000)),
+    provider.user_message("meu pedido atual"),
+  ]
+  let config =
+    provider.ProviderConfig(
+      name: "mock",
+      api_key: None,
+      base_url: None,
+      default_model: "mock-model",
+      thinking_level: None,
+    )
+  let seen = process.new_subject()
+  let ctx =
+    executor.RunContext(
+      ..executor.empty_run_context(),
+      admit_llm: Some(fn(_, _, _, estimate) {
+        process.send(seen, estimate)
+        case estimate <= 32_000 {
+          True -> Ok(Nil)
+          False -> Error("janela excedida")
+        }
+      }),
+      on_llm_usage: Some(fn(_, _, _, prompt, _, _) {
+        process.send(seen, prompt)
+      }),
+    )
+  let assert Ok(_) =
+    executor.run_with_context(
+      messages,
+      config,
+      [],
+      ctx,
+      ambiente: closed_group_global.ambiente(),
+    )
+  let assert Ok(admitted) = process.receive(seen, 0)
+  process.receive(seen, 0) |> should.equal(Ok(admitted))
+  let assert [sent, ..] = recorded_prompts()
+  sent |> string.contains("persona intacta") |> should.be_true()
+  sent |> string.contains("meu pedido atual") |> should.be_true()
+  sent |> string.contains("texto antigo") |> should.be_false()
+  list.length(messages) |> should.equal(4)
+}
+
+@external(erlang, "supernova_mock_ffi", "prompts")
+fn recorded_prompts() -> List(String)
+
+pub fn a_context_rejection_retries_a_smaller_view_with_fresh_admission_test() {
+  let calls = process.new_subject()
+  let ctx =
+    executor.RunContext(
+      ..executor.empty_run_context(),
+      call_id_override: Some("janela"),
+      admit_llm: Some(fn(id, _, _, cost) {
+        process.send(calls, #(id, cost))
+        Ok(Nil)
+      }),
+      on_llm_failure: Some(fn(id) { process.send(calls, #(id, 0)) }),
+      on_llm_usage: Some(fn(id, _, _, tokens, _, _) {
+        process.send(calls, #(id, tokens))
+      }),
+    )
+  let config =
+    provider.ProviderConfig(
+      name: "mock",
+      api_key: None,
+      base_url: None,
+      default_model: "mock-model",
+      thinking_level: None,
+    )
+  let request = [
+    provider.system_message("cuidado"),
+    provider.user_message("[mock-context-limit]"),
+    provider.assistant_message(string.repeat("passado", 100)),
+    provider.user_message("atual"),
+  ]
+  let assert Ok(_) =
+    executor.run_with_context(
+      request,
+      config,
+      [],
+      ctx,
+      ambiente: closed_group_global.ambiente(),
+    )
+  let assert Ok(#("janela", first)) = process.receive(calls, 0)
+  process.receive(calls, 0) |> should.equal(Ok(#("janela", 0)))
+  let assert Ok(#("janela:a2", retry)) = process.receive(calls, 0)
+  { retry < first } |> should.be_true()
+  process.receive(calls, 0) |> should.equal(Ok(#("janela:a2", retry)))
+  process.receive(calls, 0) |> should.equal(Error(Nil))
+
+  // No smaller view, or a different 400: no repeat.
+  list.each(["[mock-context-limit]", "[mock-400]"], fn(msg) {
+    let assert Error(executor.LLMError(_)) =
+      executor.run_with_context(
+        [provider.user_message(msg)],
+        config,
+        [],
+        ctx,
+        ambiente: closed_group_global.ambiente(),
+      )
+    let assert Ok(#("janela", _)) = process.receive(calls, 0)
+    process.receive(calls, 0) |> should.equal(Ok(#("janela", 0)))
+    process.receive(calls, 0) |> should.equal(Error(Nil))
+  })
+}

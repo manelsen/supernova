@@ -8,7 +8,8 @@ import gleam/list
 import gleam/option.{Some}
 import gleeunit/should
 import supernova/core/session/history_store
-import supernova/core/session/server
+import supernova/core/session/server/actor as server
+import supernova/core/session/server/types as server_types
 import supernova/core/session/supervisor
 import test_workspace
 
@@ -115,8 +116,8 @@ pub fn a_dead_session_does_not_take_the_supervisor_down_test() {
   let assert Ok(session) = supervisor.start_session(sup, "sim:dm:u1")
   let assert Ok(Nil) =
     server.append_messages(session, [
-      server.ChatMessage(role: "user", content: "oi"),
-      server.ChatMessage(role: "assistant", content: "olá"),
+      server_types.ChatMessage(role: "user", content: "oi"),
+      server_types.ChatMessage(role: "assistant", content: "olá"),
     ])
   let assert Ok(_) = supervisor.start_session(sup, "sim:dm:u2")
 

@@ -123,3 +123,12 @@ The layers, the dependency rule and what runs in each container are in [ARCHITEC
 - `scripts/arquitetura/ffi_puros.txt`: the Erlang targets that only compute.
 - `scripts/arquitetura/excecoes.txt`: today's violations of the dependency rule; it only shrinks.
 - `test/architecture/hexagonal*`: the verifier and its tests (`make arquitetura`).
+
+## Conversation memory and execution
+
+- [Research and pilot settings](../research/memoria-agentica-20261213.md) describe the opt-in source-line selector in `memory/evidence`. Excerpts belong to one chat. The search covers the principal's chats.
+- The workspace tool supports numbered `read` pages and literal `search` with `start_line` and `max_lines` (1–200). A search requires `query`. An `edit` needs write access, one exact `old_text` match and explicit `new_text`. These operations accept one UTF-8 file up to 1 MiB. The syscall gateway fixes the path before execution.
+- `sondas/buscar` serves both probe search and [direct chat search](../operations/COMPUTADOR.md#the-probes-search-buscar). The dispatcher offers `web_search` only with a configured Tavily key and checks its permission separately from `web_fetch`.
+- [Personal board](../operations/KANBAN.md) commands and the private `kanban` tool share `self/kanban`. It stores one atomic snapshot per principal under the same lock as skills and forgetting. `core/board` uses `core/task_graph` to validate dependencies and selects the oldest ready card.
+- `memory/skills` stores private, user-taught procedures in `conversations/habilidades.json`. The chat router handles changes directly and only offers the read tool on private human turns. The syscall gateway supplies the principal. The forget path shares the writer lock.
+- [Delegated goals](../operations/DELEGACAO.md) enter through the private chat router. `tools/tarefa` validates the goal and hands work to `self/tasks`. The registry worker calls `adapters/delegation`, which runs `core/sub_agent/actor.run` with the authenticated executor. `core/sub_agent/pure` validates depth and translates the supplied result into state. Standalone actors without a runner return a failure.

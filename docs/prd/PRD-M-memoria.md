@@ -182,6 +182,14 @@ cabeçalho; o enxuto corta ~45% dos tokens sem mudar as probabilidades
 guardado junto das conversas da pessoa. O trecho aberto é vetorizado de
 novo quando muda. O `/esquecer` apaga o índice com as conversas (I4).
 
+O índice é construído **entre os turnos**, não na consulta: depois de um
+turno com a memória ligada, os trechos que a conversa ganhou são vetorizados
+em segundo plano, no máximo uma vez a cada cinco minutos, com a admissão do
+ledger como qualquer chamada. A consulta então paga só o vetor da pergunta.
+Sem isso, a primeira pergunta depois de uma semana parada vetorizava a semana
+inteira dentro do tempo-limite do `lembrar` e chegava perto dos 15 s
+(`supernova_memory_warm_total`, `supernova_memory_warm_embedded_total`).
+
 **Lista curta.** Para cada consulta: os 30 trechos mais próximos pelo vetor
 mais os 10 com mais palavras em comum (sem acento, prefixo de 5 letras), sem
 repetir. No LongMemEval, a lista conteve o trecho com a resposta em 59 de 59

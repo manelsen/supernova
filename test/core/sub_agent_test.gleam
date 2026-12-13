@@ -12,11 +12,11 @@ pub fn main() -> Nil {
 // Test: Sub-agent can be spawned with default config
 pub fn spawn_agent_test() {
   let config = sub_agent.default_config()
-  let assert Ok(agent) = sub_agent.spawn("parent-001", "Test goal", config)
+  let assert Ok(agent) = spawn_fixture("parent-001", "Test goal", config)
 
   // Verify the agent is running by getting its status
   let status = sub_agent.get_status(agent)
-  // Status should be completed (goal executes immediately in mock)
+  // Status should be completed (the fixture returns immediately)
   assert status == sub_agent_types.SubAgentCompleted
 
   // Clean up
@@ -26,7 +26,7 @@ pub fn spawn_agent_test() {
 // Test: Sub-agent can be spawned with custom timeout config
 pub fn spawn_with_timeout_test() {
   let config = sub_agent.config_with_timeout(10_000)
-  let assert Ok(agent) = sub_agent.spawn("parent-002", "Quick task", config)
+  let assert Ok(agent) = spawn_fixture("parent-002", "Quick task", config)
 
   // Verify the agent completed
   let result = sub_agent.get_result(agent)
@@ -40,7 +40,7 @@ pub fn spawn_with_timeout_test() {
 // Test: Sub-agent can be spawned with custom depth config
 pub fn spawn_with_depth_test() {
   let config = sub_agent.config_with_depth(3, 1)
-  let assert Ok(agent) = sub_agent.spawn("parent-003", "Nested task", config)
+  let assert Ok(agent) = spawn_fixture("parent-003", "Nested task", config)
 
   // Verify the agent completed
   let status = sub_agent.get_status(agent)
@@ -53,7 +53,7 @@ pub fn spawn_with_depth_test() {
 // Test: Sub-agent executes goal and produces typed output
 pub fn execute_goal_test() {
   let config = sub_agent.default_config()
-  let assert Ok(agent) = sub_agent.spawn("parent-004", "Analyze code", config)
+  let assert Ok(agent) = spawn_fixture("parent-004", "Analyze code", config)
 
   // Get the result
   let result = sub_agent.get_result(agent)
@@ -63,7 +63,7 @@ pub fn execute_goal_test() {
 
   // Verify output is accessible as dynamic string
   let assert Ok(output) = decode.run(result.output, decode.string)
-  assert output == "Goal 'Analyze code' completed by agent " <> result.agent_id
+  assert output == "review: Analyze code"
 
   // Clean up
   sub_agent.stop(agent)
@@ -72,7 +72,7 @@ pub fn execute_goal_test() {
 // Test: Sub-agent can be cancelled
 pub fn cancel_agent_test() {
   let config = sub_agent.default_config()
-  let assert Ok(agent) = sub_agent.spawn("parent-005", "Long task", config)
+  let assert Ok(agent) = spawn_fixture("parent-005", "Long task", config)
 
   // Cancel the agent
   let result = sub_agent.cancel(agent)
@@ -89,7 +89,7 @@ pub fn cancel_agent_test() {
 // Test: Sub-agent await returns result
 pub fn await_result_test() {
   let config = sub_agent.default_config()
-  let assert Ok(agent) = sub_agent.spawn("parent-006", "Awaited task", config)
+  let assert Ok(agent) = spawn_fixture("parent-006", "Awaited task", config)
 
   // Await the result
   let assert Ok(result) = sub_agent.await(agent, 5000)
@@ -105,7 +105,7 @@ pub fn await_result_test() {
 // Test: Sub-agent await with timeout
 pub fn await_timeout_test() {
   let config = sub_agent.config_with_timeout(100)
-  let assert Ok(agent) = sub_agent.spawn("parent-007", "Timeout task", config)
+  let assert Ok(agent) = spawn_fixture("parent-007", "Timeout task", config)
 
   // Await with a very short timeout
   let result = sub_agent.await(agent, 50)
@@ -121,7 +121,7 @@ pub fn await_timeout_test() {
 // Test: Sub-agent respects max depth limit
 pub fn max_depth_test() {
   let config = sub_agent.config_with_depth(1, 1)
-  let assert Ok(agent) = sub_agent.spawn("parent-008", "Deep task", config)
+  let assert Ok(agent) = spawn_fixture("parent-008", "Deep task", config)
 
   // Get the result - should fail due to depth limit
   let result = sub_agent.get_result(agent)
@@ -136,7 +136,7 @@ pub fn max_depth_test() {
 // Test: Sub-agent result has correct structure (US-018)
 pub fn result_structure_test() {
   let config = sub_agent.default_config()
-  let assert Ok(agent) = sub_agent.spawn("parent-009", "Structure test", config)
+  let assert Ok(agent) = spawn_fixture("parent-009", "Structure test", config)
 
   // Get the result
   let result = sub_agent.get_result(agent)
@@ -156,9 +156,9 @@ pub fn multiple_agents_test() {
   let config = sub_agent.default_config()
 
   // Spawn multiple agents
-  let assert Ok(agent1) = sub_agent.spawn("parent-010", "Task 1", config)
-  let assert Ok(agent2) = sub_agent.spawn("parent-010", "Task 2", config)
-  let assert Ok(agent3) = sub_agent.spawn("parent-010", "Task 3", config)
+  let assert Ok(agent1) = spawn_fixture("parent-010", "Task 1", config)
+  let assert Ok(agent2) = spawn_fixture("parent-010", "Task 2", config)
+  let assert Ok(agent3) = spawn_fixture("parent-010", "Task 3", config)
 
   // Verify all completed with ResultSuccess
   assert sub_agent.get_result(agent1).status == sub_agent_types.ResultSuccess
@@ -174,7 +174,7 @@ pub fn multiple_agents_test() {
 // Test: Sub-agent can be stopped gracefully
 pub fn stop_agent_test() {
   let config = sub_agent.default_config()
-  let assert Ok(agent) = sub_agent.spawn("parent-011", "Stop test", config)
+  let assert Ok(agent) = spawn_fixture("parent-011", "Stop test", config)
 
   // Stop the agent - should not crash
   sub_agent.stop(agent)
@@ -185,8 +185,8 @@ pub fn unique_ids_test() {
   let config = sub_agent.default_config()
 
   // Spawn two agents with same parent
-  let assert Ok(agent1) = sub_agent.spawn("parent-012", "Task A", config)
-  let assert Ok(agent2) = sub_agent.spawn("parent-012", "Task B", config)
+  let assert Ok(agent1) = spawn_fixture("parent-012", "Task A", config)
+  let assert Ok(agent2) = spawn_fixture("parent-012", "Task B", config)
 
   // Get results
   let result1 = sub_agent.get_result(agent1)
@@ -198,4 +198,20 @@ pub fn unique_ids_test() {
   // Clean up
   sub_agent.stop(agent1)
   sub_agent.stop(agent2)
+}
+
+pub fn no_runner_never_claims_success_or_produces_artifacts_test() {
+  let assert Ok(agent) =
+    sub_agent.spawn("orphan", "unassigned", sub_agent.default_config())
+  let reply = sub_agent.get_result(agent)
+  sub_agent.stop(agent)
+  assert reply.status == sub_agent_types.ResultFailure
+  assert reply.artifacts == []
+  assert reply.tokens_used == 0
+}
+
+fn spawn_fixture(parent, goal, config) {
+  sub_agent.spawn_with(parent, goal, config, fn(task) {
+    sub_agent_types.Execution(Ok("review: " <> task), 13, ["report.md"])
+  })
 }

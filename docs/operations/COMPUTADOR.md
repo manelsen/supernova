@@ -224,6 +224,10 @@ Without it, `buscar` refuses and probes read only the pages they are given. Ther
 
 The search request leaves from Supernova; the Tavily key never goes to the computer.
 
+Ordinary chat can use `web_search` with the same key and Tavily credits, without starting a browser or a probe. With an explicit member allowlist, add `web_search` to `capabilities.member.allowed`. Reading a result with `web_fetch` requires separate permission. Without a configured key the model sees no search tool in ordinary chat.
+
+The tool sends the query to Tavily. Keep private information out of it. For example, `{"consulta":"Gleam language release notes"}` requests up to eight distinct HTTP(S) links. Queries are limited to 2,000 characters, titles to 200 characters, URLs to 2,048 bytes and snippets to 300 characters.
+
 Versions are pinned in `computador/package.json`; update them by hand, after reading the changelogs. The Playwright MCP always depends on an alpha Playwright, so the service uses that one for its own browser too.
 
 ## Tests
@@ -236,3 +240,19 @@ Versions are pinned in `computador/package.json`; update them by hand, after rea
   docker run --rm --runtime=runsc --cap-drop ALL --security-opt no-new-privileges \
     --shm-size 1g supernova-computador npm test --prefix /opt/computador
   ```
+
+## Run a short program
+
+The `computador` action `run_code` accepts Python 3 and JavaScript (Node.js module syntax). Use `language` set to `python` or `javascript`, a UTF-8 `code` string up to 64 KiB, and optionally `timeout_s` (default 60, maximum 300).
+
+```json
+{"action":"run_code","language":"python","code":"print(sum(range(10)))"}
+```
+
+Deploy the updated computer image alongside Supernova. The action requires the launcher's Unix socket. It runs under the same user, scratch directory, network approvals and time limits as `exec`. The launcher sends the program to the interpreter on standard input. Each output stream keeps its beginning and end if it exceeds 20,000 characters.
+
+## Managed shell commands
+
+Use `computador` with `{"action":"process_start","command":"printf ola","timeout_s":60}`. The isolated launcher returns a random `process_id`. Pass it to `process_poll` for current output or `process_stop` to stop the running process group. `process_list` lists IDs and states. Commands should run in the foreground so the launcher can track them until exit.
+
+One launcher tracks up to four running commands and sixteen entries in total. Starting a new job at capacity evicts the oldest finished entry. Restarting the launcher clears the list. The existing shell permissions, scratch directory, network policy and 300-second timeout ceiling apply. Use the updated computer image for these operations.

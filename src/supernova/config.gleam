@@ -17,6 +17,9 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
+import supernova/channel/catalog
+import supernova/channel/traits
+import supernova/core/context_window
 import yay
 
 // ============================================================================
@@ -51,6 +54,8 @@ pub type Provider {
   ZaiCoding
   /// Mistral API (OpenAI-compatible), which also serves DeepSeek models
   Mistral
+  Groq
+  DeepSeek
   /// Google Gemini, through the Gemini API itself (generateContent)
   Gemini
   /// Deterministic mock provider (tests and CI harness)
@@ -397,6 +402,8 @@ pub type ConversationConfig {
     /// sees. The disk keeps every message, so a conversation survives
     /// restarts and the agent can search what is older.
     history_limit: Int,
+    /// Estimated input tokens per turn, including tools. Zero disables it.
+    prompt_token_limit: Int,
     /// Remembering what is older (PRD-M): a gate that tells when a message
     /// asks about the past, and the `lembrar` tool.
     recall: RecallConfig,
@@ -410,6 +417,8 @@ pub type ConversationConfig {
 pub type RecallConfig {
   RecallConfig(
     enabled: Bool,
+    /// Experimental per-line selection with time and speaker attribution.
+    temporal: Bool,
     /// "perplexity" (default) or "gemini".
     provider: String,
     /// Cutoffs; when absent, the ones measured for the provider
@@ -430,6 +439,7 @@ pub type RecallConfig {
 pub fn default_recall_config() -> RecallConfig {
   RecallConfig(
     enabled: False,
+    temporal: False,
     provider: "perplexity",
     gate_threshold: None,
     unlikely_below: None,
@@ -441,7 +451,11 @@ pub fn default_recall_config() -> RecallConfig {
 }
 
 pub fn default_conversation_config() -> ConversationConfig {
-  ConversationConfig(history_limit: 100, recall: default_recall_config())
+  ConversationConfig(
+    history_limit: 100,
+    prompt_token_limit: context_window.default_limit,
+    recall: default_recall_config(),
+  )
 }
 
 /// recall on needs a known provider and its key: without them the boot
@@ -520,12 +534,6 @@ pub type DriftConfig {
 /// connection. See `docs/operations/OBSERVABILITY.md`.
 pub fn otlp_endpoint() -> String {
   option.unwrap(get_env("SUPERNOVA_OTLP_ENDPOINT"), "")
-}
-
-/// Support level for a channel adapter.
-pub type ChannelSupport {
-  Supported
-  Experimental
 }
 
 /// Tools configuration section
@@ -695,10 +703,11 @@ pub fn default_capabilities_config() -> CapabilitiesConfig {
   CapabilitiesConfig(
     member: RoleCapabilitiesConfig(
       allowed: [
-        "web", "web_fetch", "file_system", "canvas", "github", "agenda",
+        "web", "web_fetch", "web_search", "file_system", "canvas", "github",
+        "agenda",
         // The person's Google Calendar, read only (PRD-G, fase 1).
-        "agenda_google", "buscar_conversa", "lembrar", "tarefa", "sonda",
-        "permissoes",
+        "agenda_google", "buscar_conversa", "lembrar", "habilidade", "kanban",
+        "tarefa", "sonda", "permissoes",
         // How the agent starts conversations on its own (PRD-Q).
         "proativa",
         // Each person has a computer of their own, behind the gate (PRD-K,
@@ -808,6 +817,8 @@ fn parse_provider(s: String) -> Result(Provider, ConfigError) {
     "ollama" | "local" -> Ok(Ollama)
     "zai" -> Ok(Zai)
     "zai_coding" -> Ok(ZaiCoding)
+    "groq" -> Ok(Groq)
+    "deepseek" -> Ok(DeepSeek)
     "mistral" -> Ok(Mistral)
     "gemini" -> Ok(Gemini)
     "mock" -> Ok(Mock)
@@ -815,7 +826,7 @@ fn parse_provider(s: String) -> Result(Provider, ConfigError) {
       Error(InvalidField(
         "provider",
         s,
-        "must be openai, anthropic, openrouter, opencode_zen, opencode_go, subq, zhipu, zhipu_coding, minimax, ollama, zai, zai_coding, mistral, or gemini",
+        "must be openai, anthropic, openrouter, opencode_zen, opencode_go, subq, zhipu, zhipu_coding, minimax, ollama, zai, zai_coding, mistral, groq, deepseek, or gemini",
       ))
   }
 }
@@ -1445,7 +1456,17 @@ fn decode_conversation(root: yay.Node) -> ConversationConfig {
     Ok(node) -> {
       let limit =
         int.max(get_int_or(node, "history_limit", default.history_limit), 2)
-      ConversationConfig(history_limit: limit, recall: decode_recall(node))
+      let tokens = case
+        get_int_or(node, "prompt_token_limit", default.prompt_token_limit)
+      {
+        n if n >= 0 -> n
+        _ -> default.prompt_token_limit
+      }
+      ConversationConfig(
+        history_limit: limit,
+        prompt_token_limit: tokens,
+        recall: decode_recall(node),
+      )
     }
     Error(_) -> default
   }
@@ -1457,6 +1478,7 @@ fn decode_recall(conversation: yay.Node) -> RecallConfig {
     Ok(node) ->
       RecallConfig(
         enabled: get_bool_or(node, "enabled", default.enabled),
+        temporal: get_bool_or(node, "temporal", default.temporal),
         provider: option.unwrap(
           get_optional_string(node, "provider"),
           default.provider,
@@ -2222,7 +2244,7 @@ pub fn provider_requires_api_key(provider: Provider) -> Bool {
     Ollama -> False
     Zai -> True
     ZaiCoding -> True
-    Mistral -> True
+    Mistral | Groq | DeepSeek -> True
     Gemini -> True
     Mock -> False
   }
@@ -2243,6 +2265,8 @@ pub fn provider_runtime_name(provider: Provider) -> String {
     Ollama -> "ollama"
     Zai -> "zai"
     ZaiCoding -> "zai_coding"
+    Groq -> "groq"
+    DeepSeek -> "deepseek"
     Mistral -> "mistral"
     Gemini -> "gemini"
     Mock -> "mock"
@@ -2264,6 +2288,8 @@ pub fn provider_default_model(provider: Provider) -> String {
     Ollama -> "llama3"
     Zai -> "glm-5"
     ZaiCoding -> "glm-5.1"
+    Groq -> "llama-3.3-70b-versatile"
+    DeepSeek -> "deepseek-flash"
     Mistral -> "deepseek-v4-1-flash-1017"
     Gemini -> "gemini-3.8-flash"
     Mock -> "mock-model"
@@ -2472,11 +2498,11 @@ pub fn incomplete_channels(config: Config) -> List(#(String, String)) {
 ///
 /// Telegram and Discord are covered end to end. The remaining channels are
 /// experimental and warn at boot.
-pub fn channel_support(channel: String) -> ChannelSupport {
-  case channel {
-    "telegram" | "discord" -> Supported
-    _ -> Experimental
-  }
+/// Support level of a channel: whatever the channel declared in its traits.
+/// The core does not keep a list of supported names (AGENTS.md, "Adding new
+/// channels"; PENDENCIAS 3.2).
+pub fn channel_support(channel: String) -> traits.ChannelSupport {
+  catalog.get(channel).support
 }
 
 /// All channel names known to the registry, in stable order.

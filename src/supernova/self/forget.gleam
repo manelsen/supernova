@@ -162,7 +162,11 @@ pub fn forget(
   // erasing them rewrites the inbox log without the text of finished turns.
   let inbox_left = forget_inbox(principal)
   // The conversations kept on disk are what the owner said, word for word.
-  use _ <- result.try(clear_dir(history_store.dir(data_dir, principal)))
+  use _ <- result.try(
+    history_store.with_private_lock(data_dir, principal, fn() {
+      clear_dir(history_store.dir(data_dir, principal))
+    }),
+  )
   // Files the agent wrote for the owner are also what came from the owner.
   use workspace_count <- result.try(
     clear_dir(agent_identity.workspace_dir(data_dir, principal)),

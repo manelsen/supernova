@@ -415,3 +415,80 @@ pub fn a_captcha_is_told_test() {
   string.contains(text, "Não tente resolver: use pedir_tela") |> should.be_true
   stop_fake(fake)
 }
+
+pub fn run_code_sends_only_typed_source_and_timeout_to_the_sandbox_test() {
+  let assert Ok(request) =
+    computador.build_request(
+      "{\"action\":\"run_code\",\"language\":\"python\",\"code\":\"print('olá')\\n\",\"timeout_s\":999,\"path\":\"ignore-me\"}",
+    )
+  request.body |> string.contains("\"op\":\"run_code\"") |> should.be_true()
+  request.body |> string.contains("\"language\":\"python\"") |> should.be_true()
+  request.body
+  |> string.contains("\"code\":\"print('olá')\\n\"")
+  |> should.be_true()
+  request.body |> string.contains("ignore-me") |> should.be_false()
+  request.body |> string.contains("\"command\"") |> should.be_false()
+  request.timeout_ms |> should.equal(315_000)
+  let assert Ok(js) =
+    computador.build_request(
+      "{\"action\":\"run_code\",\"language\":\"javascript\",\"code\":\"console.log(42)\"}",
+    )
+  js.timeout_ms |> should.equal(75_000)
+  list.each(
+    [
+      "{\"action\":\"run_code\",\"code\":\"42\"}",
+      "{\"action\":\"run_code\",\"language\":\"other\",\"code\":\"42\"}",
+      "{\"action\":\"run_code\",\"language\":\"python\",\"code\":\"  \"}",
+      "{\"action\":\"run_code\",\"language\":\"python\",\"command\":\"echo test\",\"code\":\"42\"}",
+      "{\"action\":\"run_code\",\"language\":\"python\",\"code\":\""
+        <> string.repeat("á", 32_769)
+        <> "\"}",
+    ],
+    fn(args) { computador.build_request(args) |> should.be_error() },
+  )
+}
+
+pub fn run_code_uses_the_same_person_and_sites_as_the_shell_test() {
+  let fake =
+    start_fake(fn(body) {
+      case string.contains(body, "\"sites\"") {
+        True -> #(200, "{\"ok\":true}")
+        False -> #(200, "{\"ok\":true,\"exit_code\":0,\"stdout\":\"42\"}")
+      }
+    })
+  let assert Ok(output) =
+    with_url("http://127.0.0.1:" <> int.to_string(fake_port(1, fake)), fn() {
+      computador.execute(
+        "telegram:2",
+        "{\"action\":\"run_code\",\"language\":\"python\",\"code\":\"print(42)\"}",
+      )
+    })
+  let requests = fake_requests(fake)
+  stop_fake(fake)
+  let hash = computer.person_hash("telegram:2")
+  let assert [sites, run] = requests
+  sites
+  |> string.starts_with("POST /v1/pessoas/" <> hash <> "/sites ")
+  |> should.be_true()
+  run
+  |> string.starts_with("POST /v1/pessoas/" <> hash <> "/run ")
+  |> should.be_true()
+  output |> string.starts_with(computador.header) |> should.be_true()
+  output |> string.contains("42") |> should.be_true()
+}
+
+pub fn managed_process_requests_test() {
+  let assert Ok(req) =
+    computador.build_request(
+      "{\"action\":\"process_start\",\"command\":\"printf ola\",\"timeout_s\":999}",
+    )
+  req.body |> string.contains("\"timeout_s\":300") |> should.be_true()
+  computador.build_request("{\"action\":\"process_stop\",\"pid\":1}")
+  |> should.be_error()
+  let assert Ok(poll) =
+    computador.build_request(
+      "{\"action\":\"process_poll\",\"process_id\":\"abc\",\"command\":\"ignored\"}",
+    )
+  poll.body |> string.contains("abc") |> should.be_true()
+  poll.body |> string.contains("ignored") |> should.be_false()
+}
