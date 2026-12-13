@@ -27,7 +27,8 @@ import gleam/order
 import gleam/otp/actor
 import gleam/string
 import supernova/core/session/history_store.{type HistoryStore}
-import supernova/core/session/server
+import supernova/core/session/server/actor as server
+import supernova/core/session/server/types as server_types
 import supernova/infra/safe_io
 
 // ============================================================================
@@ -38,7 +39,7 @@ import supernova/infra/safe_io
 pub type SupervisorMessage {
   /// Start a new session with the given ID
   StartSession(
-    reply_to: Subject(Result(server.Session, SupervisorError)),
+    reply_to: Subject(Result(server_types.Session, SupervisorError)),
     session_id: String,
   )
   /// Stop a session by ID
@@ -50,7 +51,7 @@ pub type SupervisorMessage {
   ListSessions(reply_to: Subject(List(String)))
   /// Get a session subject by ID
   GetSession(
-    reply_to: Subject(Result(server.Session, SupervisorError)),
+    reply_to: Subject(Result(server_types.Session, SupervisorError)),
     session_id: String,
   )
   /// Stop the supervisor
@@ -77,7 +78,7 @@ pub type SessionSupervisor =
 /// Internal supervisor state.
 type SupervisorState {
   SupervisorState(
-    sessions: Dict(String, server.Session),
+    sessions: Dict(String, server_types.Session),
     store: Option(HistoryStore),
   )
 }
@@ -86,7 +87,7 @@ type SupervisorState {
 fn start_session_actor(
   session_id: String,
   store: Option(HistoryStore),
-) -> Result(server.Session, actor.StartError) {
+) -> Result(server_types.Session, actor.StartError) {
   case store {
     Some(store) -> server.new_with_store(session_id, store)
     None -> server.new(session_id)
@@ -281,7 +282,7 @@ fn start_with(
 pub fn start_session(
   supervisor: SessionSupervisor,
   session_id: String,
-) -> Result(server.Session, SupervisorError) {
+) -> Result(server_types.Session, SupervisorError) {
   actor.call(supervisor, waiting: 5000, sending: StartSession(_, session_id))
 }
 
@@ -310,7 +311,7 @@ pub fn list_sessions(supervisor: SessionSupervisor) -> List(String) {
 pub fn get_session(
   supervisor: SessionSupervisor,
   session_id: String,
-) -> Result(server.Session, SupervisorError) {
+) -> Result(server_types.Session, SupervisorError) {
   actor.call(supervisor, waiting: 5000, sending: GetSession(_, session_id))
 }
 

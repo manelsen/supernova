@@ -56,7 +56,8 @@ import supernova/core/persona/loader as persona_loader
 import supernova/core/persona/types as persona_types
 import supernova/core/preferences
 import supernova/core/prompt_assembly
-import supernova/core/session/server as rich_session
+import supernova/core/session/server/actor as rich_session
+import supernova/core/session/server/types as rich_session_types
 import supernova/core/session/supervisor as session_supervisor
 import supernova/core/syscall/actor as syscall_actor
 import supernova/core/ux
@@ -1856,7 +1857,7 @@ fn ensure_profile_for_turn(
   state: InteractiveRouterState,
   session_id: String,
   user_id: String,
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, SessionProfile) {
   let profile =
@@ -1881,7 +1882,7 @@ fn ensure_profile_for_turn(
 
 fn is_bootstrap_pending(
   profile: SessionProfile,
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
 ) -> Bool {
   case rich_session {
     None -> False
@@ -1950,7 +1951,7 @@ fn maybe_handle_legacy_bootstrap(
   state: InteractiveRouterState,
   session_id: String,
   profile: SessionProfile,
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(
   #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)),
@@ -2083,7 +2084,7 @@ fn maybe_handle_identity_bootstrap(
   state: InteractiveRouterState,
   session_id: String,
   profile: SessionProfile,
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(
   #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)),
@@ -2651,7 +2652,7 @@ fn start_streamed_message_reply(
   msg: port.ChannelMessage,
   session_id: String,
   llm_config: provider.ProviderConfig,
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   stream_events: process.Subject(port.ChannelStreamEvent),
   profile: SessionProfile,
   context: Option(closed_group_types.PrincipalContext),
@@ -2708,7 +2709,7 @@ fn run_streamed_message_reply(
   msg: port.ChannelMessage,
   session_id: String,
   llm_config: provider.ProviderConfig,
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   profile: SessionProfile,
   context: Option(closed_group_types.PrincipalContext),
   ambiente ambiente: closed_group_types.Ambiente,
@@ -2768,7 +2769,7 @@ fn consume_executor_stream(
   msg: port.ChannelMessage,
   session_id: String,
   llm_config: provider.ProviderConfig,
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   messages: List(provider.ChatMessage),
   tools: List(provider.ToolDefinition),
   accumulated: String,
@@ -2871,7 +2872,7 @@ fn fallback_to_non_streaming_reply(
   msg: port.ChannelMessage,
   session_id: String,
   llm_config: provider.ProviderConfig,
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   messages: List(provider.ChatMessage),
   tools: List(provider.ToolDefinition),
   profile: SessionProfile,
@@ -2956,7 +2957,7 @@ fn maybe_handle_control(
   profile: SessionProfile,
   dispatch: fn(String, String) -> String,
   supervisor: Option(session_supervisor.SessionSupervisor),
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(#(InteractiveRouterState, String)) {
   // A password goes to the vault and nowhere else, before anything else
@@ -3063,7 +3064,7 @@ fn maybe_handle_control_rest(
   profile: SessionProfile,
   dispatch: fn(String, String) -> String,
   supervisor: Option(session_supervisor.SessionSupervisor),
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   ambiente ambiente: closed_group_types.Ambiente,
 ) -> Option(#(InteractiveRouterState, String)) {
   case
@@ -3245,7 +3246,7 @@ fn maybe_handle_approvals(
 /// history, so the agent can talk about it later.
 fn maybe_forwarded_transcript(
   msg: port.ChannelMessage,
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
 ) -> Option(String) {
   case string.split_once(msg.content, media_reading.forwarded_marker) {
     Ok(#("", transcript)) -> {
@@ -3253,11 +3254,11 @@ fn maybe_forwarded_transcript(
         Some(session) -> {
           let _ =
             rich_session.append_messages(session, [
-              rich_session.ChatMessage(
+              rich_session_types.ChatMessage(
                 role: "user",
                 content: "[áudio encaminhado]\n" <> transcript,
               ),
-              rich_session.ChatMessage(
+              rich_session_types.ChatMessage(
                 role: "assistant",
                 content: "[transcrição devolvida à pessoa]",
               ),
@@ -3492,7 +3493,7 @@ fn forgotten_without_pending_reply() -> String {
 fn ensure_rich_session(
   supervisor: Option(session_supervisor.SessionSupervisor),
   session_id: String,
-) -> Option(rich_session.Session) {
+) -> Option(rich_session_types.Session) {
   case supervisor {
     None -> None
     Some(supervisor) -> {
@@ -3526,7 +3527,7 @@ fn ensure_rich_session(
 /// The turn's messages; with the memory on, the gate may add the
 /// pre-search (PRD-M). Every turn path builds its messages here.
 fn executor_messages_for_turn(
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   content: String,
   profile: SessionProfile,
   ambiente ambiente: closed_group_types.Ambiente,
@@ -3591,7 +3592,7 @@ fn has_words(text: String) -> Bool {
 }
 
 fn turn_messages(
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   content: String,
   profile: SessionProfile,
   ambiente ambiente: closed_group_types.Ambiente,
@@ -3825,7 +3826,7 @@ fn with_turn_context(
 /// and digits: Mistral refuses any other shape). A result whose call is not
 /// there (cut by the window) is left out, as the APIs refuse it.
 pub fn provider_messages_from_session_history(
-  history: List(rich_session.ChatMessage),
+  history: List(rich_session_types.ChatMessage),
 ) -> List(provider.ChatMessage) {
   history
   |> list.index_map(fn(message, index) { #(index, message) })
@@ -3835,7 +3836,7 @@ pub fn provider_messages_from_session_history(
     let #(out, pending) = acc
     let #(index, message) = item
     case message {
-      rich_session.ChatMessage(role: "tool_call", content: content) ->
+      rich_session_types.ChatMessage(role: "tool_call", content: content) ->
         case json.parse(content, kept_tool_call_decoder()) {
           Ok(#(name, arguments)) -> {
             let id = "h" <> string.pad_start(int.to_string(index), 8, "0")
@@ -3850,7 +3851,7 @@ pub fn provider_messages_from_session_history(
           }
           Error(_) -> #(out, None)
         }
-      rich_session.ChatMessage(role: "tool", content: content) ->
+      rich_session_types.ChatMessage(role: "tool", content: content) ->
         case pending {
           Some(#(id, call)) -> #(
             [provider.tool_result_message(id, content), call, ..out],
@@ -3858,15 +3859,15 @@ pub fn provider_messages_from_session_history(
           )
           None -> #(out, None)
         }
-      rich_session.ChatMessage(role: "system", content: content) -> #(
+      rich_session_types.ChatMessage(role: "system", content: content) -> #(
         [provider.system_message(content), ..out],
         None,
       )
-      rich_session.ChatMessage(role: "assistant", content: content) -> #(
+      rich_session_types.ChatMessage(role: "assistant", content: content) -> #(
         [provider.assistant_message(content), ..out],
         None,
       )
-      rich_session.ChatMessage(_, content) -> #(
+      rich_session_types.ChatMessage(_, content) -> #(
         [provider.user_message(content), ..out],
         None,
       )
@@ -3917,7 +3918,7 @@ fn toggle_reasoning_preference(
 /// `max_tool_result_chars`), and the reply An agenda turn that called no tool keeps the
 /// kernel's note after the reply (`agenda/turno`).
 fn record_session_turn(
-  rich_session: Option(rich_session.Session),
+  rich_session: Option(rich_session_types.Session),
   message_id: String,
   user_content: String,
   rounds: List(ToolRound),
@@ -3928,7 +3929,7 @@ fn record_session_turn(
       let tool_messages =
         list.flat_map(rounds, fn(round) {
           [
-            rich_session.ChatMessage(
+            rich_session_types.ChatMessage(
               role: "tool_call",
               content: json.to_string(
                 json.object([
@@ -3937,7 +3938,7 @@ fn record_session_turn(
                 ]),
               ),
             ),
-            rich_session.ChatMessage(
+            rich_session_types.ChatMessage(
               role: "tool",
               content: cut_tool_result(round.result),
             ),
@@ -3948,14 +3949,14 @@ fn record_session_turn(
           session,
           list.flatten([
             [
-              rich_session.ChatMessage(
+              rich_session_types.ChatMessage(
                 role: "user",
                 content: inbound_media.for_history(user_content),
               ),
             ],
             tool_messages,
             [
-              rich_session.ChatMessage(
+              rich_session_types.ChatMessage(
                 role: "assistant",
                 content: agenda_turno.resposta_para_historico(
                   message_id,
