@@ -107,7 +107,7 @@ fn handle_message(
               status: status,
               parent_span_id: span.parent_span_id,
             )
-          otlp.export(
+          export_off_the_mailbox(
             state.config.otlp_endpoint,
             state.config.service_name,
             [ended],
@@ -199,6 +199,30 @@ fn handle_message(
       safe_println("[TRACE] tracer shutdown")
       actor.send(reply_to, Nil)
       actor.stop()
+    }
+  }
+}
+
+/// Exports one batch in its own process.
+///
+/// The POST can take seconds when the collector stops answering, and an
+/// exporter can blow up: either would hold or kill the tracer, and the turn
+/// that produced the span is already over. `spawn_unlinked` keeps a crashing
+/// exporter from taking the tracer down with it.
+fn export_off_the_mailbox(
+  endpoint: String,
+  service_name: String,
+  spans: List(tracing_types.Span),
+  send: tracing_types.Exporter,
+) -> Nil {
+  case otlp.should_export(endpoint, spans) {
+    False -> Nil
+    True -> {
+      let _ =
+        process.spawn_unlinked(fn() {
+          otlp.export(endpoint, service_name, spans, send)
+        })
+      Nil
     }
   }
 }

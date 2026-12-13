@@ -102,7 +102,11 @@ One POST per ended span, sent as soon as it ends. Volume here is a handful of sp
 | `events` | name, `timeUnixNano` and attributes |
 | `status` | `code` 0 unset, 1 ok, 2 error, with `message` on error |
 
+The POST runs in its own process, spawned by the tracer, so a collector that stops answering cannot hold the tracer: `start_span`, `force_flush` and the other ended spans keep being handled while a POST hangs. An exporter that crashes takes only that process down. Nothing waits for the export to finish, so a `force_flush` answers before the batch lands — it never claimed otherwise.
+
 A failed POST is logged as `warn: otlp export failed url=... error=...` and dropped: tracing never fails a turn. HTTP status 2xx is success; anything else, including a timeout after 5 s, is a failure.
+
+The transport brings up the OTP applications `httpc` posts through, `inets` and `ssl`, so an `https` collector works without the rest of the node having started TLS. Verification follows the machine's CA certificates when it has any: an `https` endpoint is checked against them, and a container with none posts unverified rather than losing every span.
 
 The circuit breaker opens for a provider after 5 consecutive failures that mean the provider is unavailable (network errors, 5xx, 429) and blocks its calls for 30 s; a request error (4xx) does not count. The person sees "o provedor do modelo ficou fora por um tempo, depois de várias falhas seguidas".
 

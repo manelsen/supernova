@@ -36,19 +36,28 @@ pub fn traces_url(endpoint: String) -> String {
   base <> "/v1/traces"
 }
 
-/// Hands the payload to `send`, or does nothing.
+/// Whether this batch goes out at all.
 ///
 /// Nothing is sent when no endpoint is configured — no socket is opened by a
-/// mistake — and nothing is sent for an empty batch.
+/// mistake — and nothing is sent for an empty batch. The tracer asks this
+/// before it spawns the export, so an unconfigured collector costs no process.
+pub fn should_export(endpoint: String, spans: List(types.Span)) -> Bool {
+  endpoint != "" && !list.is_empty(spans)
+}
+
+/// Hands the payload to `send`, or does nothing.
+///
+/// The caller decides where this runs: it posts over the network, so the
+/// tracer runs it off its own process (see `actor.end_span`).
 pub fn export(
   endpoint: String,
   service_name: String,
   spans: List(types.Span),
   send: types.Exporter,
 ) -> Nil {
-  case endpoint == "" || list.is_empty(spans) {
-    True -> Nil
-    False -> send(traces_url(endpoint), encode(service_name, spans))
+  case should_export(endpoint, spans) {
+    True -> send(traces_url(endpoint), encode(service_name, spans))
+    False -> Nil
   }
 }
 

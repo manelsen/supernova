@@ -356,3 +356,13 @@ pub fn a_collector_that_is_down_is_a_failure_test() {
     exporter.post("http://127.0.0.1:1/v1/traces", body_of([simple_span()]))
   string.contains(reason, "econnrefused") |> should.be_true()
 }
+
+// `httpc` posts https through the `ssl` application. Bringing up only `inets`
+// leaves every span of a hosted collector in the failure line, and nothing
+// says why: the transport must declare both.
+pub fn the_transport_brings_up_the_tls_application_test() {
+  // A fresh container has neither application up, and nothing else in the node
+  // promises `ssl` is up or down: start from the empty case.
+  exporter.stop_tls_for_the_test()
+  exporter.bring_up_transports() |> should.equal(["inets", "ssl"])
+}

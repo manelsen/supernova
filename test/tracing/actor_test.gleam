@@ -4,6 +4,7 @@ import gleam/erlang/process
 import gleam/json
 import gleam/list
 import gleam/option.{None, Some}
+import gleam/otp/actor
 import gleam/string
 import gleeunit
 import gleeunit/should
@@ -195,5 +196,78 @@ pub fn without_a_collector_nothing_leaves_test() {
   // answers.
   tracing_actor.force_flush(tracer) |> should.equal(Nil)
   process.receive(subject, within: 0) |> should.be_error()
+  tracing_actor.shutdown(tracer)
+}
+
+// A collector that never answers: no RST, so the POST hangs until the
+// timeout. The tracer must keep answering while that hangs — a turn that
+// starts a span cannot wait for a dead collector.
+pub fn a_stuck_collector_does_not_hold_the_tracer_test() {
+  let export_started = process.new_subject()
+  let config =
+    tracing_types.TracerConfig(
+      service_name: "supernova-test",
+      otlp_endpoint: "http://collector:4318",
+      sampling_rate: 1.0,
+      exporter: fn(_url, _body) {
+        process.send(export_started, Nil)
+        // Nobody answers this subject: the export sits there, like a POST to
+        // a collector that stopped answering.
+        let _ = process.receive(process.new_subject(), 3000)
+        Nil
+      },
+    )
+  let assert Ok(tracer) = tracing_actor.start(config)
+
+  let assert Ok(span) =
+    tracing_actor.start_span(
+      tracer,
+      "llm.chat",
+      tracing_types.SpanKindClient,
+      None,
+    )
+  tracing_actor.end_span(
+    tracer,
+    span.span_context.span_id,
+    tracing_types.SpanStatusOk,
+  )
+
+  // The export is under way and has not returned.
+  let assert Ok(Nil) = process.receive(export_started, within: 5000)
+
+  let reply = process.new_subject()
+  actor.send(tracer, tracing_types.ForceFlush(reply_to: reply))
+  process.receive(reply, within: 500) |> should.equal(Ok(Nil))
+  tracing_actor.shutdown(tracer)
+}
+
+// An exporter that blows up cannot take the tracer with it: the turn that
+// produced the span already went through.
+pub fn a_crashing_collector_does_not_take_the_tracer_down_test() {
+  let config =
+    tracing_types.TracerConfig(
+      service_name: "supernova-test",
+      otlp_endpoint: "http://collector:4318",
+      sampling_rate: 1.0,
+      exporter: fn(_url, _body) { panic as "collector on fire" },
+    )
+  let assert Ok(tracer) = tracing_actor.start(config)
+
+  let assert Ok(span) =
+    tracing_actor.start_span(
+      tracer,
+      "llm.chat",
+      tracing_types.SpanKindClient,
+      None,
+    )
+  tracing_actor.end_span(
+    tracer,
+    span.span_context.span_id,
+    tracing_types.SpanStatusOk,
+  )
+
+  let reply = process.new_subject()
+  actor.send(tracer, tracing_types.ForceFlush(reply_to: reply))
+  process.receive(reply, within: 500) |> should.equal(Ok(Nil))
   tracing_actor.shutdown(tracer)
 }
