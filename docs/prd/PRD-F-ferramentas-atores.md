@@ -429,7 +429,10 @@ Orçamento esgotado guarda a entrega para a próxima mensagem da pessoa (D5).
 **Aceite:**
 - [ ] I8 passa, inclusive com uma entrega já a caminho.
 - [ ] Teste do aviso de interrupção no boot.
-- [ ] O cenário de harness entra marcado como crítico, com calibração.
+- [x] O cenário de harness entra marcado como crítico, com calibração.
+      `priv/harness/scenarios/levantamento_demorado.json`, `long: true`,
+      rubrica `levantamento_demorado` (C1 a C4) e calibração provisória;
+      revisão do mantenedor pendente.
 - [ ] Atualize `docs/operations/INTERACTION.md` (a agente pode trabalhar em
       segundo plano), o `PENDENCIAS` e `docs/ESTRESSE.md`.
 - [ ] Commit: `feat(self): tarefas respeitam o esquecimento e o reinício`.

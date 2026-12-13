@@ -66,5 +66,10 @@ numa PR à parte, com a sua revisão da rubrica.
 
 **Atualização (26/11):** o passo `wait_tasks` entrou (decisão do
 mantenedor), com o canal `sim` marcando o fim do turno também das mensagens
-injetadas ([`HARNESS.md`](../HARNESS.md)). O cenário "levantamento demorado",
-com rubrica e calibração, continua para o mantenedor.
+injetadas ([`HARNESS.md`](../HARNESS.md)).
+
+**Atualização (11/12):** o cenário "levantamento demorado" e a rubrica
+entraram em `priv/harness/`, marcados como provisórios, `long: true` e
+críticos. A calibração é escrita à mão, para o juiz ter os dois lados; a
+revisão da rubrica e os transcripts de uma execução real continuam com o
+mantenedor.
