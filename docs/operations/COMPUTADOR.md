@@ -236,3 +236,19 @@ Versions are pinned in `computador/package.json`; update them by hand, after rea
   docker run --rm --runtime=runsc --cap-drop ALL --security-opt no-new-privileges \
     --shm-size 1g supernova-computador npm test --prefix /opt/computador
   ```
+
+## Run a short program
+
+The `computador` action `run_code` accepts Python 3 and JavaScript (Node.js module syntax). Use `language` set to `python` or `javascript`, a UTF-8 `code` string up to 64 KiB, and optionally `timeout_s` (default 60, maximum 300).
+
+```json
+{"action":"run_code","language":"python","code":"print(sum(range(10)))"}
+```
+
+Deploy the updated computer image alongside Supernova. The action requires the launcher's Unix socket. It runs under the same user, scratch directory, network approvals and time limits as `exec`. The launcher sends the program to the interpreter on standard input. Each output stream keeps its beginning and end if it exceeds 20,000 characters.
+
+## Managed shell commands
+
+Use `computador` with `{"action":"process_start","command":"printf ola","timeout_s":60}`. The isolated launcher returns a random `process_id`. Pass it to `process_poll` for current output or `process_stop` to stop the running process group. `process_list` lists IDs and states. Commands should run in the foreground so the launcher can track them until exit.
+
+One launcher tracks up to four running commands and sixteen entries in total. Starting a new job at capacity evicts the oldest finished entry. Restarting the launcher clears the list. The existing shell permissions, scratch directory, network policy and 300-second timeout ceiling apply. Use the updated computer image for these operations.
