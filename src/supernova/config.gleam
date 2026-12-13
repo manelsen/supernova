@@ -51,6 +51,8 @@ pub type Provider {
   ZaiCoding
   /// Mistral API (OpenAI-compatible), which also serves DeepSeek models
   Mistral
+  Groq
+  DeepSeek
   /// Google Gemini, through the Gemini API itself (generateContent)
   Gemini
   /// Deterministic mock provider (tests and CI harness)
@@ -800,6 +802,8 @@ fn parse_provider(s: String) -> Result(Provider, ConfigError) {
     "ollama" | "local" -> Ok(Ollama)
     "zai" -> Ok(Zai)
     "zai_coding" -> Ok(ZaiCoding)
+    "groq" -> Ok(Groq)
+    "deepseek" -> Ok(DeepSeek)
     "mistral" -> Ok(Mistral)
     "gemini" -> Ok(Gemini)
     "mock" -> Ok(Mock)
@@ -807,7 +811,7 @@ fn parse_provider(s: String) -> Result(Provider, ConfigError) {
       Error(InvalidField(
         "provider",
         s,
-        "must be openai, anthropic, openrouter, opencode_zen, opencode_go, subq, zhipu, zhipu_coding, minimax, ollama, zai, zai_coding, mistral, or gemini",
+        "must be openai, anthropic, openrouter, opencode_zen, opencode_go, subq, zhipu, zhipu_coding, minimax, ollama, zai, zai_coding, mistral, groq, deepseek, or gemini",
       ))
   }
 }
@@ -2214,7 +2218,7 @@ pub fn provider_requires_api_key(provider: Provider) -> Bool {
     Ollama -> False
     Zai -> True
     ZaiCoding -> True
-    Mistral -> True
+    Mistral | Groq | DeepSeek -> True
     Gemini -> True
     Mock -> False
   }
@@ -2235,6 +2239,8 @@ pub fn provider_runtime_name(provider: Provider) -> String {
     Ollama -> "ollama"
     Zai -> "zai"
     ZaiCoding -> "zai_coding"
+    Groq -> "groq"
+    DeepSeek -> "deepseek"
     Mistral -> "mistral"
     Gemini -> "gemini"
     Mock -> "mock"
@@ -2256,6 +2262,8 @@ pub fn provider_default_model(provider: Provider) -> String {
     Ollama -> "llama3"
     Zai -> "glm-5"
     ZaiCoding -> "glm-5.1"
+    Groq -> "llama-3.3-70b-versatile"
+    DeepSeek -> "deepseek-flash"
     Mistral -> "deepseek-v4-1-flash-1017"
     Gemini -> "gemini-3.8-flash"
     Mock -> "mock-model"
