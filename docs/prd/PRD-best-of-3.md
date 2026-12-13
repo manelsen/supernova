@@ -1,7 +1,7 @@
 [PRD]
 # PRD: Best-of-3 com um modelo decisório
 
-> **Situação em 13/12/2026:** proposta. O experimento é de 07/12 e as
+> **Situação em 13/12/2026:** aprovada pelo mantenedor em 13/12 ("lgtm"). O experimento é de 07/12 e as
 > decisões de gerador, de fornecedor do decisor e das frases de defesa são de
 > 08/12. Nada disto está no código: o único decisor em uso é o da memória
 > (`memory/decision.gleam`). As decisões da seção 3 marcadas **aberta**
@@ -111,7 +111,7 @@ O Best-of-3 **sobre o DeepSeek** não foi medido. O ganho medido é da SubQ.
 
 ## 4. Épicos e histórias
 
-### E1 · A porta do decisor
+### E1 · A porta do decisor · [#189](https://github.com/manelsen/supernova/issues/189)
 
 Uma porta única, com o formato que a memória já usa, para julgar um conteúdo
 com perguntas fechadas e devolver probabilidades e o custo da chamada.
@@ -131,7 +131,7 @@ timeout); teste de que a frase de defesa vai em toda pergunta.
 **História E1-02:** as perguntas de fidelidade com a frase de defesa. Commit:
 `feat(decisor): as cinco perguntas de fidelidade (PRD BO3, E1-02)`
 
-### E2 · O risco e a escolha
+### E2 · O risco e a escolha · [#190](https://github.com/manelsen/supernova/issues/190)
 
 Função pura: probabilidades por pergunta, pesos, risco de cada candidato,
 vencedor, e desempate quando a margem é pequena (D8).
@@ -146,7 +146,7 @@ média cai num critério determinístico (o primeiro candidato).
 **História E2-02:** a escolha e o desempate. Commit:
 `feat(best_of): a escolha do candidato de menor risco`
 
-### E3 · O turno com três candidatos
+### E3 · O turno com três candidatos · [#191](https://github.com/manelsen/supernova/issues/191)
 
 No `core/executor`, atrás de `best_of.enabled`: três gerações em paralelo com
 o mesmo prompt, julgamento, e apenas as ferramentas do vencedor executadas.
@@ -173,7 +173,7 @@ cobrada no ledger.
 **História E3-03:** só as ferramentas do vencedor. Commit:
 `feat(best_of): só o vencedor dispara ferramentas`
 
-### E4 · A medida antes de ligar
+### E4 · A medida antes de ligar · [#192](https://github.com/manelsen/supernova/issues/192)
 
 - Um cenário de harness com a rubrica de fidelidade, rodando em duas
   configurações: DeepSeek sozinho e DeepSeek Best-of-3, com juiz de outro
