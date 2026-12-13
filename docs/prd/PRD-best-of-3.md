@@ -49,7 +49,7 @@ ser o ponto de custo e benefício), e o placar simétrico contra o Hydrogen foi
 22 × 8 (`p = 0,016`).
 
 **(b) A replicação de 300 turnos, com o DeepSeek.** O relatório de 07/12
-(`relatorio.md`, na raiz e fora do git) replicou a seleção em 300 turnos
+(arquivado fora do repositório; os números estão aqui) replicou a seleção em 300 turnos
 inéditos de 240 conversas privadas da Amélie, com juiz independente e os
 mesmos prompts nos braços de cada comparação. Alertas de fidelidade do braço
 selecionado contra o controle, e preferência (vitórias–derrotas–empates):
