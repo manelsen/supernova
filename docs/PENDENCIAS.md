@@ -289,7 +289,7 @@ O `/start` com onboarding e a criação de uma agente por sessão (`TODO.md` P0,
   - `COVER_FUNCTIONS="modulo1 modulo2" make coverage` lista as funções descobertas de cada módulo.
   - Origem: retomada.
 - **Teste instável.** `sim_denied_name_extraction_is_rejected_test` falha de vez em quando. Corrigir numa PR própria, com a causa achada, sem `process.sleep`.
-- **Outro teste instável (11/12).** `guarded_sweep_survives_a_crash_test` (`test/self/review_fixes_test.gleam`) reprovou numa execução da suíte inteira (3214 de 3215) e passou na seguinte; sozinho e com `test/self` inteiro (173) passa. Um módulo anterior deixa estado global que muda o desfecho; a causa não foi investigada. Reproduzir e corrigir numa PR própria.
+- **Outro teste instável (11/12).** Numa execução da suíte inteira, 1 dos 3214 testes reprovou e a execução seguinte passou inteira (3215). O nome não foi capturado porque a saída foi lida só no fim; a linha `error: reflection sweep crashed: ...` que apareceu no log é ruído esperado do teste do `reflection.guarded`, não a falha. Reproduzir com o log completo e corrigir numa PR própria.
 - **Testes com Chromium real no CI.** Hoje só rodam com `SUPERNOVA_BROWSER_TESTS=1`. O computador já roda os testes dele no CI. Origem: auditoria 3.4.
 - **Failover entre provedores.** O ator de cooldown sobe no boot. O fluxo de conversa usa o provedor selecionado e ainda precisa ser ligado a `failover.chat`. Origem na medição de cobertura de 22/11.
 
