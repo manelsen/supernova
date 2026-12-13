@@ -8,6 +8,8 @@ import supernova/memory/decision
 pub type Settings {
   Settings(
     transport: decision.Transport,
+    /// Use the experimental source-line selector instead of whole excerpts.
+    temporal: Bool,
     /// Provider, key and models.
     endpoint: decision.Endpoint,
     /// Cutoffs measured for that provider: probabilities are not on the same

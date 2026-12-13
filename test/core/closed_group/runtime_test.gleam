@@ -569,7 +569,9 @@ pub fn exhausted_budget_blocks_before_llm_test() {
 pub fn usage_self_is_private_and_all_is_admin_test() {
   let cfg = config_with_access(["telegram:1"], ["telegram:123"], [])
   with_runtime(cfg, fn(runtime) {
-    ledger_actor.record_llm_usage(
+    // The spend is the setup of the assertion below: if the ledger refuses the
+    // record, fail here instead of on the reply.
+    ledger_actor.try_record_llm_usage(
       runtime.ledger,
       "telegram:123",
       "mock",
@@ -578,6 +580,7 @@ pub fn usage_self_is_private_and_all_is_admin_test() {
       50,
       0.01,
     )
+    |> should.equal(Ok(Nil))
     case cg_runtime.gate(runtime, "telegram", "123", "123", "/uso") {
       cg_types.Reply(text) ->
         should.be_true(string.contains(text, "telegram:123"))
@@ -607,7 +610,7 @@ pub fn instance_cap_blocks_even_admin_until_raised_test() {
       ),
     )
   with_runtime(cfg, fn(runtime) {
-    ledger_actor.record_llm_usage(
+    ledger_actor.try_record_llm_usage(
       runtime.ledger,
       "telegram:1",
       "mock",
@@ -616,6 +619,7 @@ pub fn instance_cap_blocks_even_admin_until_raised_test() {
       1000,
       10.0,
     )
+    |> should.equal(Ok(Nil))
     case cg_runtime.gate(runtime, "telegram", "1", "1", "oi") {
       cg_types.Reply(text) -> should.equal(text, pure.instance_cap_reply)
       _ -> should.fail()

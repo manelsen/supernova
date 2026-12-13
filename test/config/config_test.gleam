@@ -1246,3 +1246,16 @@ pub fn channel_support_comes_from_the_catalog_test() {
   config.channel_support("pombo") |> should_equal(Experimental)
   config.channel_support("telegram") |> should_equal(Supported)
 }
+
+pub fn groq_and_deepseek_config_test() {
+  let assert Ok(cfg) =
+    parse_yaml(
+      "providers:\n  groq:\n    provider: groq\n    model: llama-3.3-70b-versatile\n  deepseek:\n    provider: deepseek\n    model: deepseek-flash\n",
+    )
+  let assert Some(g) = get_provider(cfg, "groq")
+  let assert Some(d) = get_provider(cfg, "deepseek")
+  config.provider_runtime_name(g.provider) |> should_equal("groq")
+  config.provider_runtime_name(d.provider) |> should_equal("deepseek")
+  config.provider_requires_api_key(d.provider) |> should_equal(True)
+  config.provider_requires_api_key(g.provider) |> should_equal(True)
+}

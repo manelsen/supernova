@@ -61,7 +61,7 @@ A primeira rodada deixou em aberto a aprovação em turno paralelo, o aviso de l
 ### 0.3 Pequenos, para encaixar entre os grandes
 
 - **Mudança lenta com uma pessoa só** ([3.1](#31-conversa-e-memória)): a decisão de 22/11 é disparar depois de uma semana de encorajamento; falta recalibrar o limiar ou o desconto.
-- **Memória:** vetorizar em segundo plano, a cada turno, para a primeira consulta não chegar perto dos 15 s ([3.1](#31-conversa-e-memória)).
+- **Memória:** a vetorização em segundo plano entrou: depois do turno, os trechos novos são vetorizados no máximo uma vez a cada cinco minutos, e a consulta paga só o vetor da pergunta ([3.1](#31-conversa-e-memória), [PRD-M §6.4](prd/PRD-M-memoria.md)).
 - **`/voz` no Telegram:** a A-11 abriu a mídia de entrada, mas a resposta em voz pede o `sendVoice`.
 - **Exportação OTLP dos spans** ([3.4](#34-observabilidade-e-desempenho)).
 - **Defeitos de canal:** `StartHooks` por canal ([3.2](#32-canais)).

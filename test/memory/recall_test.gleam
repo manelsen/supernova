@@ -62,7 +62,7 @@ fn seed(dir: String) {
   ])
 }
 
-/// Vectors by topic; the Decision says excerpt 3 (the doctor) is it.
+/// Vectors by topic. The doctor starts a new excerpt in a different chat.
 fn fake(general: Float, calls: process.Subject(String)) -> decision.Transport {
   fn(url, _headers, body) {
     case url == decision.embed_url(decision.Gemini) {
@@ -84,7 +84,7 @@ fn fake(general: Float, calls: process.Subject(String)) -> decision.Transport {
           200,
           "{\"answers\":{\"falado\":{\"noul\":"
             <> float_json(general)
-            <> "},\"t3\":{\"noul\":0.9},\"t1\":{\"noul\":0.05}},\"usage\":{\"total_input_tokens\":700}}",
+            <> "},\"t4\":{\"noul\":0.9},\"t1\":{\"noul\":0.05}},\"usage\":{\"total_input_tokens\":700}}",
         ))
       }
     }
@@ -104,6 +104,7 @@ fn settings(transport: decision.Transport) -> runtime.Settings {
     transport: transport,
     endpoint: decision.endpoint(decision.Gemini, "k"),
     thresholds: runtime.default_thresholds(decision.Gemini),
+    temporal: False,
     gate_timeout_ms: 2000,
     recall_timeout_ms: 5000,
     admit: runtime.no_ledger,
@@ -200,15 +201,16 @@ pub fn recall_shows_the_excerpt_word_for_word_test() {
   )
   |> should.be_true()
   text |> string.contains("pessoa: é o dr. Otávio Lacerda") |> should.be_true()
-  // Only the excerpt the Decision pointed to (3); the one it gave 0.05 (1)
-  // and the one it did not mention (2) are not shown.
-  text |> string.contains("### Trecho 3\n") |> should.be_true()
+  // Only the excerpt the Decision pointed to. The private chat stays out.
+  text |> string.contains("### Trecho 4\n") |> should.be_true()
+  text |> string.contains("### Trecho 3\n") |> should.be_false()
+  text |> string.contains("bolo de fubá") |> should.be_false()
   text |> string.contains("### Trecho 1\n") |> should.be_false()
   text |> string.contains("### Trecho 2\n") |> should.be_false()
   text |> string.ends_with(buscar_conversa.found_hint) |> should.be_true()
-  // 27 messages: three excerpts, each embedded once, plus the query.
+  // 24 messages in one chat, 3 in another. Four excerpts and the query.
   let kinds = drain(calls, [])
-  list.count(kinds, fn(k) { k == "document" }) |> should.equal(3)
+  list.count(kinds, fn(k) { k == "document" }) |> should.equal(4)
   list.count(kinds, fn(k) { k == "query" }) |> should.equal(1)
 
   // The second call reads the index: only the query is embedded.
@@ -345,7 +347,7 @@ pub fn the_index_is_per_embedding_model_test() {
     case url == decision.embed_url(decision.Perplexity) {
       True -> {
         process.send(calls, "batch")
-        let n = list.length(string.split(body, "\"P: ")) - 1
+        let n = list.length(string.split(body, "\"### Trecho ")) - 1
         let n = case n {
           0 -> 1
           _ -> n
@@ -362,7 +364,7 @@ pub fn the_index_is_per_embedding_model_test() {
       False ->
         Ok(#(
           200,
-          "{\"answers\":{\"falado\":{\"noul\":0.7},\"t3\":{\"noul\":0.9}},\"usage\":{\"input_tokens\":500}}",
+          "{\"answers\":{\"falado\":{\"noul\":0.7},\"t4\":{\"noul\":0.9}},\"usage\":{\"input_tokens\":500}}",
         ))
     }
   }
@@ -376,7 +378,7 @@ pub fn the_index_is_per_embedding_model_test() {
   outcome.band |> should.equal("likely")
   outcome.decision_tokens |> should.equal(500)
   { outcome.embed_tokens > 0 } |> should.be_true()
-  // Three excerpts in one batch, then the query.
+  // Four excerpts in one batch, then the query.
   drain(calls, []) |> list.length |> should.equal(2)
   // Gemini next: its vectors are not Perplexity's, so it embeds again.
   let gemini_calls = process.new_subject()
@@ -390,5 +392,148 @@ pub fn the_index_is_per_embedding_model_test() {
     )
   drain(gemini_calls, [])
   |> list.count(fn(k) { k == "document" })
-  |> should.equal(3)
+  |> should.equal(4)
+}
+
+/// A reply in a private chat must never appear to answer a message in a
+/// different chat, even when both were sent by the same principal.
+pub fn recall_keeps_each_exchange_in_its_own_chat_test() {
+  use dir <- with_dir
+  say(dir, "telegram:42:42", [
+    #("user", "qual era a cor do presente?", 0),
+    #("assistant", "a caixa azul", 2),
+  ])
+  say(dir, "telegram:-100:42", [
+    #("user", "a reunião é hoje?", 1),
+    #("assistant", "é amanhã", 3),
+  ])
+  let respond = fn(url, _, _) {
+    case url == decision.embed_url(decision.Gemini) {
+      True -> Ok(#(200, "{\"embedding\":{\"values\":[1,0]}}"))
+      False ->
+        Ok(#(
+          200,
+          "{\"answers\":{\"falado\":{\"noul\":0.95},\"t1\":{\"noul\":0.99}}}",
+        ))
+    }
+  }
+  let outcome =
+    recall.recall(settings(respond), dir, "telegram:42", 0, "presente")
+  outcome.text |> string.contains("a caixa azul") |> should.be_true()
+  outcome.text |> string.contains("reunião") |> should.be_false()
+  outcome.text |> string.contains("é amanhã") |> should.be_false()
+  outcome.shortlist |> should.equal(2)
+}
+
+pub fn a_new_excerpt_in_another_chat_does_not_invalidate_old_vectors_test() {
+  use dir <- with_dir
+  let calls = process.new_subject()
+  let recall_settings = settings(fake(0.9, calls))
+  say(dir, "telegram:42:42", [#("user", "outro assunto", 5)])
+  let _ = recall.recall(recall_settings, dir, "telegram:42", 0, "assunto")
+  let _ = drain(calls, [])
+  // An older session becomes available. The ordinal changes, the text does not.
+  say(dir, "telegram:-100:42", [#("user", "antes", 0)])
+  let outcome = recall.recall(recall_settings, dir, "telegram:42", 0, "antes")
+  outcome.shortlist |> should.equal(2)
+  drain(calls, []) |> list.count(fn(k) { k == "document" }) |> should.equal(1)
+}
+
+/// Hold the semantic decisions fixed. Exercise the real transport contract,
+/// source lookup, abstention, and rendering, without asking a live model.
+pub fn temporal_recall_selects_the_source_line_for_the_question_test() {
+  use dir <- with_dir
+  say(dir, "telegram:42:42", [
+    #("user", "treino às 7h", 0),
+    #("assistant", "que tal às 6h?", 1),
+    #("user", "o Paulo treina às 5h", 2),
+    #("user", "mudei meu treino para as 8h", 3),
+  ])
+  let calls = process.new_subject()
+  let respond = fn(url, _, body) {
+    case url == decision.embed_url(decision.Gemini) {
+      True -> Ok(#(200, "{\"embedding\":{\"values\":[1,0]}}"))
+      False -> {
+        process.send(calls, body)
+        let answer = case
+          string.contains(body, "horário antigo"),
+          string.contains(body, "do Paulo")
+        {
+          True, _ -> "{\"l1\":0.91,\"l4\":0.09}"
+          _, True -> "{\"l3\":0.90,\"nenhuma\":0.10}"
+          _, _ -> "{\"l4\":0.85,\"l1\":0.11,\"l2\":0.04}"
+        }
+        Ok(#(
+          200,
+          "{\"answers\":{\"falado\":{\"noul\":0.99},\"t1\":{\"probabilities\":"
+            <> answer
+            <> "}},\"usage\":{\"input_tokens\":321}}",
+        ))
+      }
+    }
+  }
+  let cfg = runtime.Settings(..settings(respond), temporal: True)
+  let ask = fn(q) { recall.recall(cfg, dir, "telegram:42", -180, q) }
+  let now = ask("meu horário atual")
+  now.decision_tokens |> should.equal(321)
+  now.text
+  |> string.contains("[26/11/2026 09:03] pessoa: mudei meu treino para as 8h")
+  |> should.be_true()
+  now.text |> string.contains("7h") |> should.be_false()
+  now.text |> string.contains("6h") |> should.be_false()
+  now.text |> string.contains("Paulo") |> should.be_false()
+  let then = ask("meu horário antigo")
+  then.text |> string.contains("treino às 7h") |> should.be_true()
+  then.text |> string.contains("8h") |> should.be_false()
+  let other = ask("horário do Paulo")
+  other.text |> string.contains("o Paulo treina às 5h") |> should.be_true()
+  other.text |> string.contains("7h") |> should.be_false()
+  let assert [first, _, _] = drain(calls, [])
+  first |> string.contains("\"type\":\"choice\"") |> should.be_true()
+  first |> string.contains("l4") |> should.be_true()
+  first |> string.contains("nenhuma") |> should.be_true()
+  first |> string.contains("09:03") |> should.be_true()
+  let assert Ok(messages) = recall.said(dir, "telegram:42")
+  list.length(messages) |> should.equal(4)
+}
+
+pub fn temporal_recall_abstains_on_missing_ambiguous_or_unusable_evidence_test() {
+  use dir <- with_dir
+  say(dir, "telegram:42:42", [
+    #("assistant", "sugeri a cor amarela", 1),
+    #("user", "talvez azul", 2),
+  ])
+  list.each(
+    [
+      "{\"probabilities\":{\"nenhuma\":0.95,\"l2\":0.05}}",
+      "{\"probabilities\":{\"l1\":0.5,\"l2\":0.5}}",
+      "{\"probabilities\":{\"l9\":1.0}}",
+      "{\"probabilities\":{\"l2\":0.91,\"l9\":0.09}}",
+      "{\"probabilities\":{\"l2\":0.61}}",
+      "{\"probabilities\":{\"l1\":0.8,\"l2\":0.8}}",
+      "{\"probabilities\":{\"l1\":1.1,\"l2\":-0.1}}",
+      "{\"probabilities\":{\"l1\":0.4,\"l2\":0.35,\"nenhuma\":0.25}}",
+      "{\"noul\":0.99}",
+    ],
+    fn(answer) {
+      let respond = fn(url, _, _) {
+        case url == decision.embed_url(decision.Gemini) {
+          True -> Ok(#(200, "{\"embedding\":{\"values\":[1,0]}}"))
+          False ->
+            Ok(#(
+              200,
+              "{\"answers\":{\"falado\":{\"noul\":0.98},\"t1\":"
+                <> answer
+                <> "}}",
+            ))
+        }
+      }
+      let cfg = runtime.Settings(..settings(respond), temporal: True)
+      let result =
+        recall.recall(cfg, dir, "telegram:42", 0, "qual a cor que escolhi?")
+      result.text |> string.contains("amarela") |> should.be_false()
+      result.text |> string.contains("azul") |> should.be_false()
+      result.text |> string.contains("confirme") |> should.be_true()
+    },
+  )
 }
