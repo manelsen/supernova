@@ -420,7 +420,8 @@ fn capability_denied(
 fn tool_touches_write(tool_name: String, args: String) -> Bool {
   tool_name == "file_system"
   && case file_system.action(args) {
-    Ok(action) -> action == "write"
+    Ok("read") | Ok("list") | Ok("search") -> False
+    Ok(_) -> True
     Error(_) -> True
   }
 }
@@ -486,6 +487,7 @@ fn tool_path_check(
     _ -> argument_path(args)
   }
   case host_path {
+    None if tool_name == "file_system" -> Error("file_system needs a path")
     None -> Ok(None)
     Some(path) ->
       case actor_state.workspace_policy {

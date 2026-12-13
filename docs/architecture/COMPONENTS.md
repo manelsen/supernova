@@ -127,3 +127,4 @@ The layers, the dependency rule and what runs in each container are in [ARCHITEC
 ## Conversation memory and execution
 
 - [Research and pilot settings](../research/memoria-agentica-20261213.md) describe the opt-in source-line selector in `memory/evidence`. Excerpts belong to one chat. The search covers the principal's chats.
+- The workspace tool supports numbered `read` pages and literal `search` with `start_line` and `max_lines` (1–200). A search requires `query`. An `edit` needs write access, one exact `old_text` match and explicit `new_text`. These operations accept one UTF-8 file up to 1 MiB. The syscall gateway fixes the path before execution.
