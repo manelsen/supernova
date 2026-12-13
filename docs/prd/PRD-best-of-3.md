@@ -30,9 +30,10 @@ se vale ligar.
 
 ## 2. Contexto (conferido em 07–08/12/2026)
 
-### 2.1 O experimento
+### 2.1 Os experimentos
 
-30 turnos reais da Selene, 39 mil tokens de contexto, juiz independente
+**(a) A bancada de 30 turnos.** Turnos reais da Selene, 39 mil tokens de
+contexto, juiz independente
 (`pplx-decider-v1.3`, de outro fornecedor que o gerador, para não cair na Lei
 de Goodhart):
 
@@ -46,6 +47,33 @@ de Goodhart):
 `N = 1 → N = 3` captura ~93% da redução total de risco (é o que faz `N = 3`
 ser o ponto de custo e benefício), e o placar simétrico contra o Hydrogen foi
 22 × 8 (`p = 0,016`).
+
+**(b) A replicação de 300 turnos, com o DeepSeek.** O relatório de 07/12
+(`relatorio.md`, na raiz e fora do git) replicou a seleção em 300 turnos
+inéditos de 240 conversas privadas da Amélie, com juiz independente e os
+mesmos prompts nos braços de cada comparação. Alertas de fidelidade do braço
+selecionado contra o controle, e preferência (vitórias–derrotas–empates):
+
+| Braço contra controle | Preferência | Alertas | Redução (IC 95%) |
+|---|---:|---:|---:|
+| Savant Best-of-3 contra Savant sorteado | 119–59–122 | 39 vs 51 | **4,0 pp** (0,6 a 7,6) |
+| Savant Best-of-3 contra DeepSeek de uma resposta | 166–123–11 | 39 vs 51 | 4,0 pp (−0,7 a 8,8) |
+| **DeepSeek Best-of-3 contra DeepSeek de uma resposta** | **118–68–114** | **43 vs 51** | **2,7 pp** (−0,7 a 6,1) |
+| DeepSeek Best-of-3 contra Savant Best-of-3 | 149–132–19 | 43 vs 39 | −1,3 pp (−5,8 a 3,0) |
+
+Leituras que o PRD carrega:
+
+1. **O Best-of-3 no DeepSeek já foi medido em bancada.** Ganha em preferência
+   sobre a resposta única do mesmo modelo (118 a 68), e o ganho de fidelidade
+   existe mas ainda é incerto: 2,7 pontos percentuais, com intervalo que
+   cruza o zero.
+2. **O ganho grande e firme é do Savant** (4,0 pp, intervalo acima de zero).
+   O DeepSeek escolheu a resposta original em 103 dos 300 casos: com
+   candidatos de um modelo já estável, sobra menos para a seleção melhorar.
+3. **Latência medida pelo relatório**: uma chamada DeepSeek, 4,69 s de
+   mediana (p95 9,72); a mais lenta das duas chamadas novas no Best-of-3,
+   6,26 s (p95 13,81); a etapa de seleção, 0,90 s (p95 1,30). O p95 no canal,
+   com três gerações novas e rodadas de ferramenta, é o que a E4 mede.
 
 ### 2.2 As duas decisões de 08/12
 
@@ -61,7 +89,18 @@ ser o ponto de custo e benefício), e o placar simétrico contra o Hydrogen foi
 
 ### 2.3 O que falta medir
 
-O Best-of-3 **sobre o DeepSeek** não foi medido. O ganho medido é da SubQ.
+A bancada está feita (2.1b) e não decide sozinha: o ganho no DeepSeek é
+incerto, e os 300 turnos vieram de conversas recortadas, com lembranças
+reconstruídas e o juiz vendo histórico cortado em 500 caracteres. O próprio
+relatório pede o passo seguinte, que é o aceite da E4:
+
+1. **Rodar em sombra na conversa privada da Selene**, em 50 a 100 turnos:
+   enviar a resposta do DeepSeek normalmente e registrar a que o Best-of-3
+   teria escolhido, com o contexto daquele instante.
+2. **Medir o tempo no canal**, da mensagem da pessoa à primeira resposta útil,
+   com o critério inicial de até 3 s a mais no p95 e menos de 5% de fallback.
+3. **Validar que só o vencedor age**, em cenário simulado, antes de permitir
+   ações no piloto — é o D4.
 
 ### 2.4 O que o código tem hoje
 
@@ -94,9 +133,10 @@ O Best-of-3 **sobre o DeepSeek** não foi medido. O ganho medido é da SubQ.
   o desempate são admitidos e cobrados um a um, no principal do turno. Sem
   admissão, a chamada não acontece, e o turno segue com os candidatos que
   conseguiu.
-- **D6. Desligado por padrão.** `best_of.enabled: false`. Ligar exige a
-  medição da E4: o Best-of-3 no DeepSeek contra o DeepSeek sozinho, no
-  harness, com juiz de outro fornecedor.
+- **D6. Desligado por padrão.** `best_of.enabled: false`. A bancada de 300
+  turnos (2.1b) já foi feita, e o ganho no DeepSeek é incerto; ligar depende da
+  E4 — sombra nas conversas da Selene, tempo no canal e só-o-vencedor-age
+  validado.
 - **D7 (aberta). O recorte da chamada decisória:** três chamadas de ~39 mil
   tokens (~117 mil no total) contra uma chamada com os três candidatos
   (~40 mil, 3× mais barata, e com risco de viés de posição). O experimento
