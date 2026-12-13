@@ -118,7 +118,7 @@ pub fn yaml(r: Respostas) -> String {
     "\n",
     "capabilities:\n",
     "  member:\n",
-    "    allowed: [\"web\", \"web_fetch\", \"web_search\", \"file_system\", \"canvas\", \"github\", \"agenda\", \"buscar_conversa\", \"lembrar\", \"tarefa\", \"sonda\", \"permissoes\", \"computador\", \"proativa\"]\n",
+    "    allowed: [\"web\", \"web_fetch\", \"web_search\", \"file_system\", \"canvas\", \"github\", \"agenda\", \"buscar_conversa\", \"lembrar\", \"kanban\", \"tarefa\", \"sonda\", \"permissoes\", \"computador\", \"proativa\"]\n",
     "    denied: [\"safe_shell\"]\n",
     "  admin:\n",
     "    allowed: [\"*\"]\n",
