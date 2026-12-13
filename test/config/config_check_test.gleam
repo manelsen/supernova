@@ -233,10 +233,24 @@ pub fn conversation_history_limit_test() {
   example.conversation.history_limit |> should.equal(100)
 }
 
+pub fn prompt_token_limit_defaults_and_override_test() {
+  parsed("data_dir: d\n").conversation.prompt_token_limit
+  |> should.equal(32_000)
+  parsed("conversation:\n  prompt_token_limit: 48000\n").conversation.prompt_token_limit
+  |> should.equal(48_000)
+  parsed("conversation:\n  prompt_token_limit: 0\n").conversation.prompt_token_limit
+  |> should.equal(0)
+  parsed("conversation:\n  prompt_token_limit: -1\n").conversation.prompt_token_limit
+  |> should.equal(32_000)
+}
+
 /// recall (PRD-M): off by default; thresholds and timeouts from the yaml;
 /// the key only from the environment.
 pub fn conversation_recall_test() {
   let default = parsed("data_dir: d\n").conversation.recall
+  default.temporal |> should.be_false()
+  parsed("conversation:\n  recall:\n    temporal: true\n").conversation.recall.temporal
+  |> should.be_true()
   default.enabled |> should.be_false()
   default.provider |> should.equal("perplexity")
   default.gate_threshold |> should.equal(option.None)
