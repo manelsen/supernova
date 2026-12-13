@@ -572,12 +572,48 @@ fn vectors(
   compact: List(String),
 ) -> #(Dict(Int, List(Float)), Int) {
   let known = read_index(path)
-  let model = settings.endpoint.embed_model
-  let keyed =
-    list.index_map(compact, fn(text, i) {
-      #(i, hash(model <> "\n" <> text), text)
+  let keyed = keyed(settings.endpoint.embed_model, compact)
+  let missing = missing(keyed, known)
+  let #(fresh, tokens, _failures) = embed_missing(settings, path, missing)
+  let all = dict.merge(known, dict.from_list(fresh))
+  let by_position =
+    list.filter_map(keyed, fn(item) {
+      dict.get(all, item.1) |> result.map(fn(v) { #(item.0, v) })
     })
-  let missing = list.filter(keyed, fn(item) { !dict.has_key(known, item.1) })
+    |> dict.from_list
+  #(by_position, tokens)
+}
+
+/// Every excerpt with the key its vector is stored under: the embedding model
+/// and a hash of the text, so a changed excerpt is embedded again and another
+/// provider does not reuse someone else's vectors.
+pub fn keyed(
+  model: String,
+  compact: List(String),
+) -> List(#(Int, String, String)) {
+  list.index_map(compact, fn(text, i) {
+    #(i, hash(model <> "\n" <> text), text)
+  })
+}
+
+/// The excerpts the index does not have yet.
+pub fn missing(
+  keyed: List(#(Int, String, String)),
+  known: Dict(String, List(Float)),
+) -> List(#(Int, String, String)) {
+  list.filter(keyed, fn(item) { !dict.has_key(known, item.1) })
+}
+
+/// Embeds `missing` in batches, remembering each vector in the index as it
+/// arrives: the vectors, the tokens billed and the batches that failed.
+///
+/// A failed batch is not written and not retried here; those excerpts stay
+/// missing for the next call.
+pub fn embed_missing(
+  settings: runtime.Settings,
+  path: String,
+  missing: List(#(Int, String, String)),
+) -> #(List(#(String, List(Float))), Int, Int) {
   let batches =
     parallel(
       list.sized_chunk(missing, decision.embed_batch),
@@ -606,18 +642,15 @@ fn vectors(
         })
       },
     )
-    |> list.filter_map(fn(r) { r })
-  let fresh = list.flat_map(batches, fn(b) { b.0 })
-  let all = dict.merge(known, dict.from_list(fresh))
-  let by_position =
-    list.filter_map(keyed, fn(item) {
-      dict.get(all, item.1) |> result.map(fn(v) { #(item.0, v) })
-    })
-    |> dict.from_list
-  #(by_position, list.fold(batches, 0, fn(sum, b) { sum + b.1 }))
+  let done = list.filter_map(batches, fn(r) { r })
+  let fresh = list.flat_map(done, fn(b) { b.0 })
+  let tokens = list.fold(done, 0, fn(sum, b) { sum + b.1 })
+  let failures = list.length(batches) - list.length(done)
+  #(fresh, tokens, failures)
 }
 
-fn read_index(path: String) -> Dict(String, List(Float)) {
+/// The vectors already in the index, by key.
+pub fn read_index(path: String) -> Dict(String, List(Float)) {
   let decoder = {
     use h <- decode.field("h", decode.string)
     use v <- decode.field(
@@ -646,6 +679,10 @@ fn index_line(h: String, vector: List(Float)) -> String {
   ])
   |> json.to_string
   <> "\n"
+}
+
+pub fn text_key(model: String, text: String) -> String {
+  hash(model <> "\n" <> text)
 }
 
 fn hash(text: String) -> String {
