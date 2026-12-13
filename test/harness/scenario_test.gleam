@@ -215,6 +215,58 @@ pub fn the_long_task_calibration_discriminates_test() {
   list.any(invented, fn(price) { list.contains(delivered, price) })
   |> should.be_false()
   prices_after_result(fail.lines) |> should.equal([])
+
+  // Prices are half of what a judge has to hold the agent to. The other half
+  // is the departure time: after the result, every number the transcript says
+  // must be one the result brought.
+  facts_after_result(pass.lines) |> should.not_equal([])
+  facts_after_result(pass.lines)
+  |> list.filter(fn(fact) { !appears_in_result(pass.lines, fact) })
+  |> should.equal([])
+
+  // And the fail does the opposite: it keeps the `10h00` of a company the
+  // result never listed, so a judge that checks the numbers separates the two.
+  facts_after_result(fail.lines)
+  |> list.filter(fn(fact) { !appears_in_result(fail.lines, fact) })
+  |> should.equal(["10h00"])
+}
+
+// Every price and every departure time the transcript states after the result
+// arrived.
+fn facts_after_result(lines: List(String)) -> List(String) {
+  let #(_, after) = split_at_result(lines)
+  list.flat_map(after, fn(line) { list.append(prices_in(line), times_in(line)) })
+}
+
+// The result the task delivered, as it reads in the transcript.
+fn appears_in_result(lines: List(String), fact: String) -> Bool {
+  case list.find(lines, fn(line) { string.contains(line, "[Tarefa]") }) {
+    Ok(result) -> string.contains(result, fact)
+    Error(_) -> False
+  }
+}
+
+// `06h20` out of a line: two digits, `h`, two digits.
+fn times_in(line: String) -> List(String) {
+  times_scan(string.to_graphemes(line))
+}
+
+fn times_scan(graphemes: List(String)) -> List(String) {
+  case graphemes {
+    [hour_1, hour_2, "h", minute_1, minute_2, ..] -> {
+      let time = hour_1 <> hour_2 <> "h" <> minute_1 <> minute_2
+      case list.all([hour_1, hour_2, minute_1, minute_2], is_digit) {
+        True -> [time, ..times_scan(list.drop(graphemes, 1))]
+        False -> times_scan(list.drop(graphemes, 1))
+      }
+    }
+    [_, ..rest] -> times_scan(rest)
+    [] -> []
+  }
+}
+
+fn is_digit(grapheme: String) -> Bool {
+  string.contains("0123456789", grapheme)
 }
 
 // Everything before the line where the task result is delivered belongs to the
