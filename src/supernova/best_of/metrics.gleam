@@ -8,8 +8,9 @@ import supernova/metrics/global as metrics_global
 import supernova/metrics/record
 
 /// How the turn ended: `chosen`, `tie_break`, `single` (one generation
-/// survived, so there was nothing to choose) or `decider_failed` (both
-/// deciders failed and no candidate was delivered).
+/// survived, so there was nothing to choose), `no_candidate` (no generation
+/// came back) or `decider_failed` (both deciders failed and no candidate was
+/// delivered).
 pub fn turn(outcome: String) -> Nil {
   record.count("best_of_turns_total", [#("outcome", outcome)])
 }

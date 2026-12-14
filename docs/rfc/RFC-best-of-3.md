@@ -176,7 +176,7 @@ Métricas novas, no mesmo formato das de hoje:
 
 | Métrica | Tipo | Labels |
 |---|---|---|
-| `best_of_turns_total` | counter | `outcome` (`chosen`, `tie_break`, `single`, `decider_failed`) — `decider_failed` só quando principal e reserva falham; turno salvo pelo reserva conta `chosen` ou `tie_break` |
+| `best_of_turns_total` | counter | `outcome` (`chosen`, `tie_break`, `single`, `no_candidate`, `decider_failed`) — `decider_failed` só quando principal e reserva falham; turno salvo pelo reserva conta `chosen` ou `tie_break` |
 | `best_of_candidates_total` | counter | `result` (`ok`, `error`, `timeout`, `blocked`) |
 | `best_of_decider_failed_total` | counter | `decisor` (`principal`, `reserva`) — D9 |
 | `best_of_risk` | histogram | `winner` (`true`, `false`) |

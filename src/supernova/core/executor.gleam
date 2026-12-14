@@ -777,18 +777,33 @@ fn run_best_of_call(
       base_call_id,
       ambiente:,
     )
+  // Whoever the deadline cut left an admission open: settle it here, with the
+  // call id that generation was admitted under (AGENTS.md: every call is
+  // charged).
+  let killed_generation = fn(index: Int) {
+    settle_failed_attempt(
+      context,
+      generation_call_id(base_call_id, index),
+      config,
+      view.prompt_tokens,
+      provider.NetworkError("prazo da geração esgotado"),
+    )
+  }
   case
     best_of_actor.generate_in_parallel(
       settings.candidates,
       settings.generation_timeout_ms,
       current_timestamp,
       generate,
+      killed_generation,
     )
   {
     Error(failure) -> {
       // `generate_in_parallel` only fails as `NoCandidate`; the other variant
       // belongs to the judgement below, and both are described the same way.
-      best_of_metrics.turn("single")
+      // No candidate at all is its own outcome: counting it as `single` would
+      // report a failed turn as a saved one, and the E4 compares outcomes.
+      best_of_metrics.turn("no_candidate")
       Error(LLMError(provider.NetworkError(failure_summary(failure))))
     }
     Ok([single]) -> {
@@ -797,7 +812,7 @@ fn run_best_of_call(
       Ok(single.1)
     }
     Ok(candidates) ->
-      judge_candidates(context, candidates, settings, base_call_id)
+      judge_candidates(context, config, candidates, settings, base_call_id)
   }
 }
 
@@ -816,7 +831,7 @@ fn generate_candidate(
   ambiente ambiente: cg_types.Ambiente,
 ) -> fn(Int) -> Result(provider.ChatResponse, provider.LLMError) {
   fn(index) {
-    let call_id = base_call_id <> ":b" <> int.to_string(index + 1)
+    let call_id = generation_call_id(base_call_id, index)
     case
       admit_llm(
         context,
@@ -880,14 +895,28 @@ fn generate_candidate(
 /// Judge every candidate and deliver the one of least risk. The judgement is
 /// admitted and charged like any other call, and a decider that fails is
 /// counted by name: the reserve taking over is a `principal` failure (PRD-D9).
+fn decision_call_id(
+  base_call_id: String,
+  decider: best_of_types.Decider,
+  key: String,
+) -> String {
+  base_call_id <> ":d:" <> decider_name(decider) <> ":" <> key
+}
+
+fn generation_call_id(base_call_id: String, index: Int) -> String {
+  base_call_id <> ":b" <> int.to_string(index + 1)
+}
+
 fn judge_candidates(
   context: RunContext,
+  config: provider.ProviderConfig,
   candidates: List(#(best_of_types.Candidate, provider.ChatResponse)),
   settings: best_of_types.Settings,
   base_call_id: String,
 ) -> Result(provider.ChatResponse, ExecutorError) {
   let judge = fn(
     decider: best_of_types.Decider,
+    key: String,
     questions: List(decision_types.Question),
     input: String,
   ) -> Result(decision_types.Answers, decision_types.DecisionError) {
@@ -897,24 +926,28 @@ fn judge_candidates(
           status: 0,
           summary: "nenhum decisor-reserva configurado",
         ))
-      Some(endpoint) -> {
-        let call_id =
-          base_call_id
-          <> ":d"
-          <> decider_name(decider)
-          <> ":"
-          <> int.to_string(unique_integer())
+      Some(endpoint) ->
         ask_decider(
           context,
           settings,
           endpoint,
           questions,
           input,
-          call_id,
+          decision_call_id(base_call_id, decider, key),
           decider,
         )
-      }
     }
+  }
+  // A judgement the deadline cut left an admission open: settle it, as with a
+  // generation.
+  let killed_decider = fn(decider: best_of_types.Decider, key: String) {
+    settle_failed_attempt(
+      context,
+      decision_call_id(base_call_id, decider, key),
+      config,
+      decision_pure.estimate_tokens(key),
+      provider.NetworkError("prazo do julgamento esgotado"),
+    )
   }
   case
     best_of_actor.choose(
@@ -923,6 +956,7 @@ fn judge_candidates(
       settings.decision_timeout_ms,
       current_timestamp,
       judge,
+      killed_decider,
     )
   {
     Ok(outcome) -> {

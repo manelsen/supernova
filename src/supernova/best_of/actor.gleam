@@ -25,6 +25,7 @@ pub fn generate_in_parallel(
   deadline_ms: Int,
   now: fn() -> Int,
   generate: fn(Int) -> Result(provider.ChatResponse, provider.LLMError),
+  killed: fn(Int) -> Nil,
 ) -> Result(List(#(types.Candidate, provider.ChatResponse)), types.Failure) {
   let replies = process.new_subject()
   let indexes = indexes(count)
@@ -41,11 +42,23 @@ pub fn generate_in_parallel(
   // One deadline for the turn, not one per wait: three slow generations do not
   // add up to three times the patience.
   let deadline = now() + deadline_ms
-  let #(survivors, failures) = collect(replies, workers, [], [], deadline, now)
+  let #(survivors, failures) =
+    collect(replies, workers, [], [], deadline, now, killed)
   case survivors {
     [] -> Error(types.NoCandidate(failures))
-    _ -> Ok(survivors)
+    _ -> Ok(sort_by_index(survivors))
   }
+}
+
+/// Whoever the deadline cut: the caller settles the admission of that
+/// generation, which a killed worker never settles itself.
+/// The candidates in the order the generations started in, never in the order
+/// their answers happened to arrive: `index` is what settles an exact tie, and
+/// the turn reads it.
+fn sort_by_index(
+  survivors: List(#(types.Candidate, provider.ChatResponse)),
+) -> List(#(types.Candidate, provider.ChatResponse)) {
+  list.sort(survivors, fn(a, b) { int.compare(a.0.index, b.0.index) })
 }
 
 /// Wait for whoever answers within `deadline_ms`, leaving out the ones that
@@ -60,6 +73,7 @@ fn collect(
   failures: List(String),
   deadline: Int,
   now: fn() -> Int,
+  killed: fn(Int) -> Nil,
 ) -> #(List(#(types.Candidate, provider.ChatResponse)), List(String)) {
   case pending {
     [] -> #(list.reverse(survivors), list.reverse(failures))
@@ -67,12 +81,18 @@ fn collect(
       case process.receive(replies, left(deadline, now)) {
         Error(Nil) -> {
           // Whoever is still running at the deadline did not compete: it is
-          // killed, and the turn counts it as a timeout.
+          // killed, the turn counts it as a timeout, and the caller settles
+          // the admission it left open.
           list.each(pending, fn(worker) {
             process.kill(worker.1)
             metrics.candidate("timeout")
+            killed(worker.0)
           })
-          #(list.reverse(survivors), list.reverse(failures))
+          let late =
+            list.map(pending, fn(worker) {
+              int.to_string(worker.0) <> ": não voltou a tempo"
+            })
+          #(list.reverse(survivors), list.reverse(list.append(failures, late)))
         }
         Ok(#(index, result)) -> {
           let pending = list.filter(pending, fn(worker) { worker.0 != index })
@@ -85,6 +105,7 @@ fn collect(
                 failures,
                 deadline,
                 now,
+                killed,
               )
             Error(error) ->
               collect(
@@ -94,6 +115,7 @@ fn collect(
                 [int.to_string(index) <> ": " <> error_name(error), ..failures],
                 deadline,
                 now,
+                killed,
               )
           }
         }
@@ -143,10 +165,11 @@ fn indexes_until(index: Int, count: Int, acc: List(Int)) -> List(Int) {
 }
 
 /// One judgement, as the caller provides it: with which decider, the questions
-/// asked, and what the candidate said. Admission, ledger and the call itself
-/// stay with the caller.
+/// asked, what the candidate said, and the key this call is known by. Admission,
+/// ledger and the call itself stay with the caller, and the key is what lets it
+/// settle a call the deadline cut.
 pub type Judge =
-  fn(types.Decider, List(decision.Question), String) ->
+  fn(types.Decider, String, List(decision.Question), String) ->
     Result(decision.Answers, decision.DecisionError)
 
 /// Judge every candidate and pick one (PRD BO3, E3-02; RFC BO3, §5).
@@ -160,8 +183,13 @@ pub fn choose(
   deadline_ms: Int,
   now: fn() -> Int,
   judge: Judge,
+  killed: fn(types.Decider, String) -> Nil,
 ) -> Result(types.Outcome, types.Failure) {
-  use scored <- result.try(score_all(candidates, deadline_ms, now, judge))
+  // One deadline for the whole judgement — the principal, the reserve and the
+  // tie-break — as the generations have one for the turn:waiting for each ask
+  // on its own would add up to six times the patience.
+  let deadline = now() + deadline_ms
+  use scored <- result.try(score_all(candidates, deadline, now, judge, killed))
   // The answers come back in the order they arrived, not in the order the
   // candidates were asked in: each score is paired with its own candidate by
   // the index it was asked with, never by position in a list.
@@ -180,7 +208,7 @@ pub fn choose(
       case pure.needs_tie_break(lowest.1, runner_up.1, margin) {
         False -> deliver(candidates, lowest, types.LowestRisk, risks)
         True ->
-          case tie_break(lowest.0, runner_up.0, deadline_ms, now, judge) {
+          case tie_break(lowest.0, runner_up.0, deadline, now, judge, killed) {
             Error(reasons) -> Error(types.JudgeFailed(reasons))
             Ok(winner) ->
               case winner.index == lowest.0.index {
@@ -192,6 +220,7 @@ pub fn choose(
   }
 }
 
+/// A judgement the deadline cut: the caller settles that call.
 /// A candidate without an answer risks everything: fail closed, never clean.
 fn unjudged() -> decision.Answers {
   decision.Answers(
@@ -228,14 +257,15 @@ fn deliver(
 /// first and the reserve only if the principal failed anywhere.
 fn score_all(
   candidates: List(#(types.Candidate, provider.ChatResponse)),
-  deadline_ms: Int,
+  deadline: Int,
   now: fn() -> Int,
   judge: Judge,
+  killed: fn(types.Decider, String) -> Nil,
 ) -> Result(List(#(Int, decision.Answers)), types.Failure) {
-  case ask_all(candidates, types.Principal, deadline_ms, now, judge) {
+  case ask_all(candidates, types.Principal, deadline, now, judge, killed) {
     Ok(answers) -> Ok(answers)
     Error(principal) ->
-      case ask_all(candidates, types.Reserve, deadline_ms, now, judge) {
+      case ask_all(candidates, types.Reserve, deadline, now, judge, killed) {
         Ok(answers) -> Ok(answers)
         Error(reserve) ->
           Error(types.JudgeFailed(list.append(principal, reserve)))
@@ -246,26 +276,29 @@ fn score_all(
 fn ask_all(
   candidates: List(#(types.Candidate, provider.ChatResponse)),
   decider: types.Decider,
-  deadline_ms: Int,
+  deadline: Int,
   now: fn() -> Int,
   judge: Judge,
+  killed: fn(types.Decider, String) -> Nil,
 ) -> Result(List(#(Int, decision.Answers)), List(String)) {
   let questions = port.fidelity_questions()
   let replies = process.new_subject()
   let workers =
     list.map(candidates, fn(candidate) {
+      let key = score_key(candidate.0.index)
       #(
         candidate.0.index,
         process.spawn_unlinked(fn() {
           process.send(replies, #(
             candidate.0.index,
-            judge(decider, questions, candidate.0.text),
+            judge(decider, key, questions, candidate.0.text),
           ))
         }),
       )
     })
-  let deadline = now() + deadline_ms
-  case collect_scores(replies, workers, [], [], deadline, now) {
+  case
+    collect_scores(replies, workers, [], [], deadline, now, decider, killed)
+  {
     #(scored, []) -> Ok(scored)
     #(_, failures) -> Error(failures)
   }
@@ -280,13 +313,18 @@ fn collect_scores(
   failures: List(String),
   deadline: Int,
   now: fn() -> Int,
+  decider: types.Decider,
+  killed: fn(types.Decider, String) -> Nil,
 ) -> #(List(#(Int, decision.Answers)), List(String)) {
   case pending {
     [] -> #(list.reverse(scored), list.reverse(failures))
     _ -> {
       case process.receive(replies, left(deadline, now)) {
         Error(Nil) -> {
-          list.each(pending, fn(worker) { process.kill(worker.1) })
+          list.each(pending, fn(worker) {
+            process.kill(worker.1)
+            killed(decider, score_key(worker.0))
+          })
           let late =
             list.map(pending, fn(worker) {
               int.to_string(worker.0) <> ": não julgado a tempo"
@@ -304,6 +342,8 @@ fn collect_scores(
                 failures,
                 deadline,
                 now,
+                decider,
+                killed,
               )
             Error(error) ->
               collect_scores(
@@ -316,6 +356,8 @@ fn collect_scores(
                 ],
                 deadline,
                 now,
+                decider,
+                killed,
               )
           }
         }
@@ -328,17 +370,33 @@ fn collect_scores(
 /// hands the tie-break to the reserve, like the judgement itself: the reserve
 /// decides the whole thing, never half of it. Both failing ends the turn in an
 /// explicit error instead of a coin toss.
+/// The key a judgement is known by, so the caller can settle one the deadline
+/// cut: the candidate's index for the scores, and its index plus the order for
+/// the tie-break.
+fn score_key(index: Int) -> String {
+  "#" <> int.to_string(index)
+}
+
+fn tie_key(index: Int) -> String {
+  "#t" <> int.to_string(index)
+}
+
 fn tie_break(
   first: types.Candidate,
   second: types.Candidate,
-  deadline_ms: Int,
+  deadline: Int,
   now: fn() -> Int,
   judge: Judge,
+  killed: fn(types.Decider, String) -> Nil,
 ) -> Result(types.Candidate, List(String)) {
-  case both_orders(types.Principal, first, second, deadline_ms, now, judge) {
+  case
+    both_orders(types.Principal, first, second, deadline, now, judge, killed)
+  {
     Ok(winner) -> Ok(winner)
     Error(principal) ->
-      case both_orders(types.Reserve, first, second, deadline_ms, now, judge) {
+      case
+        both_orders(types.Reserve, first, second, deadline, now, judge, killed)
+      {
         Ok(winner) -> Ok(winner)
         Error(reserve) -> Error(list.append(principal, reserve))
       }
@@ -349,22 +407,35 @@ fn both_orders(
   decider: types.Decider,
   first: types.Candidate,
   second: types.Candidate,
-  deadline_ms: Int,
+  deadline: Int,
   now: fn() -> Int,
   judge: Judge,
+  killed: fn(types.Decider, String) -> Nil,
 ) -> Result(types.Candidate, List(String)) {
+  let forward_key = tie_key(first.index)
+  let reverse_key = tie_key(second.index)
   case
-    ask(decider, first.text <> "\n\n" <> second.text, deadline_ms, now, judge)
+    ask(
+      decider,
+      forward_key,
+      first.text <> "\n\n" <> second.text,
+      deadline,
+      now,
+      judge,
+      killed,
+    )
   {
     Error(reasons) -> Error(reasons)
     Ok(forward) ->
       case
         ask(
           decider,
+          reverse_key,
           second.text <> "\n\n" <> first.text,
-          deadline_ms,
+          deadline,
           now,
           judge,
+          killed,
         )
       {
         Error(reasons) -> Error(reasons)
@@ -375,17 +446,21 @@ fn both_orders(
 
 fn ask(
   decider: types.Decider,
+  key: String,
   input: String,
-  deadline_ms: Int,
+  deadline: Int,
   now: fn() -> Int,
   judge: Judge,
+  killed: fn(types.Decider, String) -> Nil,
 ) -> Result(decision.Answers, List(String)) {
   let replies = process.new_subject()
   let worker =
     process.spawn_unlinked(fn() {
-      process.send(replies, judge(decider, [pure.tie_break_question()], input))
+      process.send(
+        replies,
+        judge(decider, key, [pure.tie_break_question()], input),
+      )
     })
-  let deadline = now() + deadline_ms
   case process.receive(replies, left(deadline, now)) {
     Ok(Ok(answers)) -> Ok(answers)
     Ok(Error(error)) -> {
@@ -394,6 +469,7 @@ fn ask(
     }
     Error(Nil) -> {
       process.kill(worker)
+      killed(decider, key)
       Error(["desempate não julgado a tempo"])
     }
   }

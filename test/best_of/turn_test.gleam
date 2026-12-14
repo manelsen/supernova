@@ -286,3 +286,30 @@ pub fn every_generation_and_every_decision_is_admitted_test() {
   |> list.length
   |> should.equal(3)
 }
+
+/// Not one candidate came back: the turn has nothing to deliver, and it is
+/// counted as its own outcome — a failed turn reported as `single` would look
+/// like a saved one in the E4 comparison.
+pub fn a_turn_without_any_candidate_is_its_own_outcome_test() {
+  let assert Ok(metrics) = metrics_actor.start()
+  metrics_global.set_metrics(metrics)
+  let refusing = fn(
+    _url: String,
+    _headers: List(#(String, String)),
+    _body: String,
+  ) {
+    Ok(#(200, answers_body(0.0)))
+  }
+  // `[mock-400]` makes every generation fail, so no judgement is ever asked.
+  let result =
+    turn("[mock-candidatos:t7] [mock-400] conte uma história", refusing)
+  case result {
+    Ok(_) -> should.fail()
+    Error(_) -> {
+      metrics_actor.get_metrics(metrics)
+      |> string.contains("best_of_turns_total{outcome=\"no_candidate\"} 1")
+      |> should.be_true()
+    }
+  }
+  metrics_global.clear_metrics()
+}

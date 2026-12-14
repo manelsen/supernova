@@ -65,7 +65,7 @@ fn clean() -> decision.Answers {
 fn judge_by_text(
   scores: List(#(String, Result(decision.Answers, decision.DecisionError))),
 ) -> actor.Judge {
-  fn(_decider, _questions, input) {
+  fn(_decider, _key, _questions, input) {
     case list.find(scores, fn(score) { string.contains(input, score.0) }) {
       Ok(score) -> score.1
       Error(Nil) -> Error(decision.BadResponse("sem nota para: " <> input))
@@ -88,6 +88,7 @@ pub fn the_lowest_risk_wins_test() {
       2000,
       clock(),
       judge,
+      fn(_decider, _key) { Nil },
     )
   outcome.winner.index |> should.equal(1)
   outcome.risk.total |> should.equal(0.0)
@@ -98,7 +99,7 @@ pub fn the_lowest_risk_wins_test() {
 /// A candidate the judge cannot score is left out, and the choice happens
 /// between the ones that were judged.
 pub fn a_candidate_the_judge_cannot_score_is_left_out_test() {
-  let judge = fn(decider, _questions, input) {
+  let judge = fn(decider, _key, _questions, input) {
     case decider, string.contains(input, "resposta 1") {
       // The principal cannot score the second one; the reserve can score all.
       types.Principal, True -> Error(decision.TimedOut)
@@ -113,6 +114,7 @@ pub fn a_candidate_the_judge_cannot_score_is_left_out_test() {
       2000,
       clock(),
       judge,
+      fn(_decider, _key) { Nil },
     )
   // The reserve judged all three, so the tie between them falls on the first.
   outcome.winner.index |> should.equal(0)
@@ -122,7 +124,7 @@ pub fn a_candidate_the_judge_cannot_score_is_left_out_test() {
 /// the principal sends **all** the scores to the reserve, never a mix.
 pub fn the_principal_failing_hands_every_score_to_the_reserve_test() {
   let asked = process.new_subject()
-  let judge = fn(decider, _questions, _input) {
+  let judge = fn(decider, _key, _questions, _input) {
     process.send(asked, decider)
     case decider {
       types.Principal ->
@@ -137,6 +139,7 @@ pub fn the_principal_failing_hands_every_score_to_the_reserve_test() {
       2000,
       clock(),
       judge,
+      fn(_decider, _key) { Nil },
     )
   let deciders = [
     process.receive(asked, 2000),
@@ -158,7 +161,7 @@ pub fn the_principal_failing_hands_every_score_to_the_reserve_test() {
 /// Both deciders failing leaves the turn with nothing judged: an explicit
 /// failure, and no candidate delivered (PRD-D9).
 pub fn both_deciders_failing_is_an_explicit_failure_test() {
-  let judge = fn(_decider, _questions, _input) {
+  let judge = fn(_decider, _key, _questions, _input) {
     Error(decision.Blocked("filtro"))
   }
   let assert Error(types.JudgeFailed(reasons)) =
@@ -168,6 +171,7 @@ pub fn both_deciders_failing_is_an_explicit_failure_test() {
       2000,
       clock(),
       judge,
+      fn(_decider, _key) { Nil },
     )
   list.length(reasons) |> should.equal(6)
 }

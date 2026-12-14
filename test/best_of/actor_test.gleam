@@ -54,7 +54,10 @@ pub fn the_three_generations_are_asked_at_once_test() {
     Ok(answer("resposta " <> int.to_string(index)))
   }
   process.spawn_unlinked(fn() {
-    process.send(done, actor.generate_in_parallel(3, 2000, clock(), generate))
+    process.send(
+      done,
+      actor.generate_in_parallel(3, 2000, clock(), generate, fn(_index) { Nil }),
+    )
   })
   let announced = [
     process.receive(started, 2000),
@@ -89,7 +92,7 @@ pub fn a_candidate_that_fails_is_left_out_test() {
     }
   }
   let assert Ok(candidates) =
-    actor.generate_in_parallel(3, 2000, clock(), generate)
+    actor.generate_in_parallel(3, 2000, clock(), generate, fn(_index) { Nil })
   indexes(candidates) |> should.equal([0, 2])
 }
 
@@ -107,9 +110,14 @@ pub fn a_candidate_that_arrives_late_is_left_out_test() {
       _ -> Ok(answer("resposta " <> int.to_string(index)))
     }
   }
+  let settled = process.new_subject()
+  let killed = fn(index: Int) { process.send(settled, index) }
   let assert Ok(candidates) =
-    actor.generate_in_parallel(3, 100, clock(), generate)
+    actor.generate_in_parallel(3, 100, clock(), generate, killed)
   indexes(candidates) |> should.equal([0, 2])
+  // And whoever the deadline cut comes back to the caller, which is the only
+  // one that can settle the admission a killed worker leaves open.
+  process.receive(settled, 0) |> should.equal(Ok(1))
 }
 
 /// Nobody answered: there is nothing to judge and nothing to deliver, and the
@@ -119,8 +127,30 @@ pub fn no_candidate_at_all_is_a_failure_test() {
     Error(provider.APIError(status: 500, message: "fora do ar"))
   }
   let assert Error(types.NoCandidate(reasons)) =
-    actor.generate_in_parallel(3, 2000, clock(), generate)
+    actor.generate_in_parallel(3, 2000, clock(), generate, fn(_index) { Nil })
   list.length(reasons) |> should.equal(3)
+}
+
+/// A turn where nobody answers in time is not a turn without a diagnosis: each
+/// one that the deadline cut says so, with its index.
+pub fn a_turn_cut_by_the_deadline_says_who_was_cut_test() {
+  let generate = fn(_index: Int) {
+    let stuck = process.new_subject()
+    let _ = process.receive(stuck, 3000)
+    Ok(answer("tarde"))
+  }
+  let killed = process.new_subject()
+  let assert Error(types.NoCandidate(reasons)) =
+    actor.generate_in_parallel(2, 100, clock(), generate, fn(index) {
+      process.send(killed, index)
+    })
+  list.length(reasons) |> should.equal(2)
+  list.each(reasons, fn(reason) {
+    should.be_true(string.contains(reason, "não voltou a tempo"))
+  })
+  [process.receive(killed, 0), process.receive(killed, 0)]
+  |> list.sort(fn(a, b) { int.compare(order_of(a), order_of(b)) })
+  |> should.equal([Ok(0), Ok(1)])
 }
 
 /// What a candidate proposes to do is judged with what it says (PRD-D4): the
@@ -147,4 +177,11 @@ pub fn the_tool_calls_travel_inside_the_judged_text_test() {
   should.be_true(string.contains(judged, "praia"))
   // And a call with no tools is judged as the text it is, unchanged.
   pure.judged_text("só texto", None) |> should.equal("só texto")
+}
+
+fn order_of(index: Result(Int, Nil)) -> Int {
+  case index {
+    Ok(value) -> value
+    Error(_) -> -1
+  }
 }

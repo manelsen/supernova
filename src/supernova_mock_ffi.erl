@@ -52,21 +52,25 @@ prompts() ->
 -define(candidates_table, supernova_mock_candidates).
 
 clear_candidates() ->
-    case ets:info(?candidates_table, size) of
-        undefined ->
-            Table = ets:new(?candidates_table, [named_table, public, set, {write_concurrency, true}]),
-            %% The table outlives the process that made it, so a worker's
-            %% death never takes the counter with it.
-            catch ets:give_away(Table, whereis(init), []),
-            ok;
-        _ ->
-            ets:delete_all_objects(?candidates_table),
-            ok
-    end.
+    ensure_candidates_table(),
+    ets:delete_all_objects(?candidates_table),
+    ok.
 
 candidate_index(Key) ->
-    case ets:info(?candidates_table, size) of
-        undefined -> _ = clear_candidates();
-        _ -> ok
-    end,
+    ensure_candidates_table(),
     ets:update_counter(?candidates_table, Key, {2, 1}, {Key, 0}).
+
+%% Two parallel generations can both find no table; the loser of the race gets
+%% badarg instead of a crash, and both go on to the same counter.
+ensure_candidates_table() ->
+    case ets:info(?candidates_table, size) of
+        undefined ->
+            try ets:new(?candidates_table, [named_table, public, set, {write_concurrency, true}]) of
+                Table ->
+                    catch ets:give_away(Table, whereis(init), []),
+                    ok
+            catch
+                error:badarg -> ok
+            end;
+        _ -> ok
+    end.
