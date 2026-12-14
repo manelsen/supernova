@@ -62,6 +62,45 @@ Cada nó recebe objetivo, referências somente aos resultados necessários e a i
 
 **E5-01.** Cruzar `channel/catalog`, os adaptadores iniciados em `casca/registry`, ferramentas registradas e permissões do papel. Expor na TUI a mesma lista efetiva do roteador. Diferenciar ausente, desabilitado, sem credencial, sem permissão e operacional. Para usuários comuns, ocultar detalhes de credenciais e políticas alheias.
 
+#### O desenho
+
+Uma função pura, `channel/capabilities`, recebe os **fatos** e devolve a matriz; quem monta os fatos é a casca, que é quem tem `config`, o catálogo e o registro de ferramentas. Assim o núcleo não aprende nome de canal (AGENTS.md, "Adding new channels") e o cálculo não abre socket, relógio nem arquivo.
+
+```gleam
+// O que o boot sabe de um canal, já em dado.
+pub type ChannelFacts {
+  ChannelFacts(
+    name: String,
+    support: ChannelSupport,      // o que o canal declarou em traits
+    in_catalogue: Bool,           // o catálogo conhece o nome
+    enabled: Bool,                // ligado na configuração
+    missing_credentials: List(String),
+  )
+}
+
+pub type Availability {
+  Operational                       // em código, homologado e configurado
+  Experimental                      // em código e configurado, sem homologação
+  Disabled                          // em código e desligado
+  MissingCredentials(fields: List(String))
+  NotInCode                         // nome na configuração, sem adaptador
+}
+
+pub fn channel_matrix(facts: List(ChannelFacts)) -> List(ChannelEntry)
+pub fn tool_matrix(names: List(String), role: RoleFacts) -> List(ToolEntry)
+pub fn render(matrix: Matrix, role_label: String, is_admin: Bool) -> String
+```
+
+Três decisões que a matriz carrega:
+
+- **A lista é a união**, não o catálogo: nome que aparece na configuração e não no catálogo sai como `NotInCode`. É o defeito que passa hoje em silêncio — canal ligado no `supernova.yaml` que nenhum adaptador atende.
+- **O motivo é do mais grave para o mais brando:** `NotInCode` > `MissingCredentials` > `Disabled` > `Experimental` > `Operational`. Quem lê quer o primeiro impedimento, não a lista inteira.
+- **Papel:** `tool_matrix` recebe `allowed` e `denied` do papel e devolve cada ferramenta com `Allowed`, `Denied` (negada explicitamente) ou `NotListed` (fora da lista). Para membro, o texto **não** mostra a lista do admin nem o valor de credencial nenhuma: mostra o nome do campo que falta, como `incomplete_channels` já faz no boot.
+
+O que a matriz **não** precisa fazer: impedir a execução. O executor já recusa ferramenta fora da lista oferecida (`executor.is_declared_tool` → `Undeclared`), e a lista oferecida é a do papel (`closed_group.pure.tools_for`). A E5-01 publica o que já é verdade; se um dia a oferta deixar de ser a mesma lista, o teste da matriz não cobre isso e o do executor cobre.
+
+A superfície é `/capacidades` (`ux.Command.Capabilities`), respondida pelo mesmo caminho de `/status`: a matriz sai do roteador, com o papel de quem perguntou. Sem canal iniciado, a resposta diz que o canal está desligado em vez de fingir suporte.
+
 **E5-02.** Aplicar a suíte de contrato primeiro a Matrix. Escolher um canal adicional com base em demanda, autenticação verificável, IDs estáveis e suporte a chat privado. Implementar identidade, eventos, entrega e reconexão pelo contrato de canal já existente. Entregar texto primeiro e publicar mídia e interações só após homologação.
 
 **Teste e reversão.** Gravar eventos sintéticos por canal, executar a mesma matriz de autorização e repetir após reconexão. Desabilitar o adaptador individualmente e drenar sua fila.

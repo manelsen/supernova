@@ -74,12 +74,13 @@ Uma issue e uma PR por épico após aprovação. Cada história abaixo dá a men
 
 [Desenho](../rfc/RFC-extensoes.md#e5) · Pode avançar com E4
 
-- **E5-01** `feat(channels): publicar capacidades efetivas por canal e papel`. Mostrar recursos disponíveis e o motivo de indisponibilidade.
+- **E5-01** `feat(channels): publicar capacidades efetivas por canal e papel`. Mostrar recursos disponíveis e o motivo de indisponibilidade. A resposta sai em `/capacidades`, pelo mesmo caminho de `/status`, com o papel de quem perguntou.
 - **E5-02** `feat(channels): homologar Matrix e integrar um novo canal`. Usar Matrix como referência existente. Selecionar o novo canal com o mantenedor conforme demanda e possibilidade de piloto.
 
 **Aceite**
 
 - [ ] A matriz distingue suporte em código, configuração local e piloto concluído. Uma ferramenta bloqueada não aparece como disponível nem executa por chamada direta.
+- [ ] O motivo é o primeiro impedimento, não a lista: sem adaptador vence desligado, que vence falta de credencial, que vence experimental. Credencial aparece pelo nome do campo, nunca pelo valor, e a lista de ferramentas é a do papel de quem perguntou.
 - [ ] Matrix e o canal escolhido passam por entrada, resposta, autorização privada, reconexão, duplicata e recusa em grupo. Registrar mídias e interações realmente suportadas.
 
 ### E6 — Navegador avançado e desktop isolado
