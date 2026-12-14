@@ -170,7 +170,8 @@ relatório pede o passo seguinte, que é o aceite da E4:
 - **D10. A E4 não tem sombra.** Fechada em 14/12, por decisão do mantenedor:
   "vamos pra E4 sem sombra". A sombra eram 50 a 100 turnos reais na conversa
   privada da Selene, e cada turno aciona o gerador três vezes e o juiz até
-  quatro; o mantenedor prefere gastar esses acionamentos com a chave já ligada
+  seis — as três do principal e, se uma falhar, as três do reserva refeitas
+  (D9); o mantenedor prefere gastar esses acionamentos com a chave já ligada
   e a D6 já decidida, e não antes. Ficam os outros três passos: a bancada no
   harness (E4-01, E4-02), o tempo no canal (E4-03) e o só-o-vencedor-age no
   cenário simulado (E4-04). **O que se perde está registrado:** a sombra era a
@@ -258,8 +259,8 @@ cada decisão — principal ou reserva — foi admitida e cobrada no ledger.
 
 ### E4 · A medida antes de ligar · [#192](https://github.com/manelsen/supernova/issues/192)
 
-Os passos 2 e 3 da seção 2.3 são o aceite desta E4, não só a bancada (o passo
-1, a sombra, saiu de pauta pela D10):
+O aceite desta E4 é a bancada mais os passos 2 e 3 da seção 2.3 (o passo 1, a
+sombra, saiu de pauta pela D10):
 
 1. **A bancada**, em duas configurações: DeepSeek sozinho e DeepSeek
    Best-of-3, com juiz de outro fornecedor, num cenário de harness com a

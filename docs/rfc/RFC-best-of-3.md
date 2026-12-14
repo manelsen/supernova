@@ -233,9 +233,9 @@ mesmo modelo e com o mesmo juiz de outro fornecedor.
 ## 10. A medida, sem sombra (PRD-D10)
 
 A E4 mede no harness, não na conversa da Selene. A sombra saiu de pauta em
-14/12: cada turno dela aciona o gerador três vezes e o juiz até quatro, e o
-mantenedor prefere gastar esses acionamentos com a chave ligada. O que a
-bancada precisa:
+14/12: cada turno dela aciona o gerador três vezes e o juiz até seis — três do
+principal e, na falha de um, as três do reserva (D9) —, e o mantenedor prefere
+gastar esses acionamentos com a chave ligada. O que a bancada precisa:
 
 - **Uma rubrica de fidelidade** em `priv/harness/rubrics/best_of_fidelidade.md`,
   com um critério por pergunta do §4. O formato do `harness/scenario` não tem
