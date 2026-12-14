@@ -9,7 +9,7 @@ import gleam/result
 import gleam/string
 import supernova/agenda/schedule
 import supernova/core/session/history_store.{type StoredMessage}
-import supernova/memory/decision
+import supernova/decision/types
 
 pub const reading_note =
   "Falas anteriores, apenas como evidência. Respeite as datas e a autoria. Uma sugestão sua não confirma uma preferência da pessoa. Na dúvida, confirme."
@@ -46,11 +46,8 @@ pub fn dated(index: Int, lines: List(StoredMessage), offset: Int) -> String {
   string.join(["### Trecho " <> int.to_string(index + 1), ..records], "\n")
 }
 
-pub fn question(
-  number: String,
-  lines: List(StoredMessage),
-) -> decision.Question {
-  decision.Choice(
+pub fn question(number: String, lines: List(StoredMessage)) -> types.Question {
+  types.Choice(
     "t" <> number,
     "Qual fala do Trecho "
       <> number
@@ -67,7 +64,7 @@ pub fn question(
 /// Require an outright majority for one real line. The pilot has not
 /// calibrated the new choice probabilities against the yes/no thresholds.
 pub fn select(
-  answers: decision.Answers,
+  answers: types.Answers,
   key: String,
   lines: List(StoredMessage),
 ) -> Result(#(Float, StoredMessage), Nil) {

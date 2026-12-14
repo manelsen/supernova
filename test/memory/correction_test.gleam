@@ -6,9 +6,10 @@ import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
+import supernova/decision/pure
+import supernova/decision/types
 import supernova/llm/provider
 import supernova/memory/correction
-import supernova/memory/decision
 import supernova/memory/gate
 import supernova/memory/metrics
 import supernova/memory/runtime
@@ -19,8 +20,8 @@ fn settings(p: String, seen: process.Subject(String)) -> runtime.Settings {
       process.send(seen, body)
       Ok(#(200, "{\"answers\":{\"corrige\":{\"noul\":" <> p <> "}}}"))
     },
-    endpoint: decision.endpoint(decision.Gemini, "k"),
-    thresholds: runtime.default_thresholds(decision.Gemini),
+    endpoint: pure.endpoint(types.Gemini, "k"),
+    thresholds: runtime.default_thresholds(types.Gemini),
     temporal: False,
     gate_timeout_ms: 1000,
     recall_timeout_ms: 1000,
@@ -93,10 +94,7 @@ pub fn corrections_are_counted_without_text_test() {
   )
   |> should.be_true()
   let failed =
-    gate.Report(
-      ..report,
-      correction: Some(correction.Unknown(decision.TimedOut)),
-    )
+    gate.Report(..report, correction: Some(correction.Unknown(types.TimedOut)))
   metrics.turn_series(failed)
   |> list.contains(
     metrics.Count(metrics.correction_total, 1, [
@@ -141,7 +139,7 @@ pub fn a_failed_check_is_unknown_test() {
       transport: fn(_, _, _) { Error("econnrefused") },
     )
   correction.ask(broken, "telegram:5", "Dr. Lacerda.", "não")
-  |> should.equal(correction.Unknown(decision.Unreachable("econnrefused")))
+  |> should.equal(correction.Unknown(types.Unreachable("econnrefused")))
   let report =
     gate.Report(
       verdict: gate.Skipped,

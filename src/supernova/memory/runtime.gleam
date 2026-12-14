@@ -3,15 +3,15 @@
 //// the syscall gateway, and the gate, in the turn, read them here.
 
 import gleam/option.{type Option, None, Some}
-import supernova/memory/decision
+import supernova/decision/types
 
 pub type Settings {
   Settings(
-    transport: decision.Transport,
+    transport: types.Transport,
     /// Use the experimental source-line selector instead of whole excerpts.
     temporal: Bool,
     /// Provider, key and models.
-    endpoint: decision.Endpoint,
+    endpoint: types.Endpoint,
     /// Cutoffs measured for that provider: probabilities are not on the same
     /// scale from one model to another.
     thresholds: Thresholds,
@@ -43,18 +43,18 @@ pub type Thresholds {
 
 /// The cutoffs measured on the bench and on LongMemEval for each provider
 /// (docs/relatorios/BUSCA-bancada.md).
-pub fn default_thresholds(provider: decision.Provider) -> Thresholds {
+pub fn default_thresholds(provider: types.Provider) -> Thresholds {
   case provider {
     // Gate: four-way choice, 20/20 and 0/40 on unseen messages. Tone: 2/60
     // answerable questions below 0.05, none of 30 abstentions from 0.6.
-    decision.Perplexity ->
+    types.Perplexity ->
       Thresholds(
         gate: 0.25,
         unlikely_below: 0.05,
         likely_from: 0.6,
         shown_from: 0.1,
       )
-    decision.Gemini ->
+    types.Gemini ->
       Thresholds(
         gate: 0.1,
         unlikely_below: 0.2,

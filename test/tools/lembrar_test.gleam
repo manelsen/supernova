@@ -13,7 +13,8 @@ import supernova/core/capability_manifest/types as cap_types
 import supernova/core/session/history_store.{HistoryStore, StoredMessage}
 import supernova/core/syscall/actor
 import supernova/core/tool_dispatch
-import supernova/memory/decision
+import supernova/decision/pure
+import supernova/decision/types
 import supernova/memory/runtime
 import supernova/tools/lembrar
 import test_budget
@@ -28,9 +29,9 @@ fn with_dir(body: fn(String) -> a) -> a {
 }
 
 /// Every excerpt has the same vector; the Decision says excerpt 1.
-fn fake() -> decision.Transport {
+fn fake() -> types.Transport {
   fn(url, _headers, _body) {
-    case url == decision.embed_url(decision.Gemini) {
+    case url == pure.embed_url(types.Gemini) {
       True -> Ok(#(200, "{\"embedding\":{\"values\":[1,0]}}"))
       False ->
         Ok(#(
@@ -44,8 +45,8 @@ fn fake() -> decision.Transport {
 fn with_memory(dir: String, body: fn() -> a) -> a {
   runtime.configure(runtime.Settings(
     transport: fake(),
-    endpoint: decision.endpoint(decision.Gemini, "k"),
-    thresholds: runtime.default_thresholds(decision.Gemini),
+    endpoint: pure.endpoint(types.Gemini, "k"),
+    thresholds: runtime.default_thresholds(types.Gemini),
     temporal: False,
     gate_timeout_ms: 2000,
     recall_timeout_ms: 5000,

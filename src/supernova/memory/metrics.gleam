@@ -6,8 +6,8 @@
 
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import supernova/decision/types
 import supernova/memory/correction
-import supernova/memory/decision
 import supernova/memory/gate
 import supernova/memory/recall
 import supernova/metrics/record
@@ -108,13 +108,13 @@ pub fn recall_series(
   ]
 }
 
-fn failure(error: decision.DecisionError) -> String {
+fn failure(error: types.DecisionError) -> String {
   case error {
-    decision.TimedOut -> "timeout"
-    decision.Blocked(_) -> "blocked"
-    decision.HttpError(..) -> "http"
-    decision.Unreachable(_) -> "unreachable"
-    decision.BadResponse(_) -> "bad_response"
+    types.TimedOut -> "timeout"
+    types.Blocked(_) -> "blocked"
+    types.HttpError(..) -> "http"
+    types.Unreachable(_) -> "unreachable"
+    types.BadResponse(_) -> "bad_response"
   }
 }
 

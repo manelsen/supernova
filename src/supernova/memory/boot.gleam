@@ -5,7 +5,9 @@
 import gleam/option.{type Option, None, Some}
 import supernova/config
 import supernova/core/closed_group/types as cg_types
-import supernova/memory/decision
+import supernova/decision/client
+import supernova/decision/pure
+import supernova/decision/types
 import supernova/memory/ledger
 import supernova/memory/runtime
 
@@ -13,7 +15,7 @@ import supernova/memory/runtime
 /// boot refuses that before getting here).
 pub fn settings(
   cfg: config.Config,
-  transport: decision.Transport,
+  transport: types.Transport,
   _now: fn() -> Int,
   ambiente ambiente: cg_types.Ambiente,
 ) -> Option(runtime.Settings) {
@@ -21,10 +23,10 @@ pub fn settings(
   case recall.enabled, recall.api_key {
     True, Some(key) -> {
       let provider = case recall.provider {
-        "gemini" -> decision.Gemini
-        _ -> decision.Perplexity
+        "gemini" -> types.Gemini
+        _ -> types.Perplexity
       }
-      let endpoint = decision.endpoint(provider, key)
+      let endpoint = pure.endpoint(provider, key)
       let defaults = runtime.default_thresholds(provider)
       Some(runtime.Settings(
         transport: transport,
@@ -66,7 +68,7 @@ pub fn publish(
   cfg: config.Config,
   ambiente ambiente: cg_types.Ambiente,
 ) -> Bool {
-  case settings(cfg, decision.hackney_transport(), now_ms, ambiente:) {
+  case settings(cfg, client.hackney_transport(), now_ms, ambiente:) {
     Some(s) -> {
       runtime.configure(s)
       True

@@ -9,9 +9,9 @@
 import gleam/erlang/process
 import gleam/list
 import gleam/option
+import supernova/decision/pure
 
 import supernova/infra/safe_io
-import supernova/memory/decision
 import supernova/memory/metrics
 import supernova/memory/recall
 import supernova/memory/runtime
@@ -143,7 +143,7 @@ fn run(
 /// side, never the low.
 fn estimate(missing: List(#(Int, String, String))) -> Int {
   missing
-  |> list.map(fn(item) { decision.estimate_tokens(item.2) })
+  |> list.map(fn(item) { pure.estimate_tokens(item.2) })
   |> list.fold(0, fn(sum, tokens) { sum + tokens })
 }
 

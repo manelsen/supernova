@@ -15,9 +15,10 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
+import supernova/decision/client
+import supernova/decision/types
 import supernova/llm/provider
 import supernova/memory/correction
-import supernova/memory/decision
 import supernova/memory/recall
 import supernova/memory/runtime
 
@@ -71,7 +72,7 @@ pub type Verdict {
   /// Not asked: the day's spend reached the cap.
   OverBudget
   /// The Decision did not answer; the turn goes on without it.
-  Failed(decision.DecisionError)
+  Failed(types.DecisionError)
 }
 
 /// What the gate and the pre-search did in one turn, for the metrics.
@@ -107,7 +108,7 @@ pub fn ask_for(
     Error(verdict) -> verdict
     Ok(settle) ->
       case
-        decision.decide(
+        client.decide(
           settings.transport,
           settings.endpoint,
           framing <> text,
@@ -131,16 +132,16 @@ pub fn ask_for(
   }
 }
 
-fn gate_question(provider: decision.Provider) -> decision.Question {
+fn gate_question(provider: types.Provider) -> types.Question {
   case provider {
-    decision.Gemini -> decision.YesNo("passado", question)
-    decision.Perplexity -> decision.Choice("passado", kinds_question, kinds)
+    types.Gemini -> types.YesNo("passado", question)
+    types.Perplexity -> types.Choice("passado", kinds_question, kinds)
   }
 }
 
 /// The probability that the message asks about the past: the yes of the
 /// yes/no question, or the two kinds about the past of the choice.
-fn past_probability(answers: decision.Answers) -> Float {
+fn past_probability(answers: types.Answers) -> Float {
   case dict.get(answers.yes, "passado") {
     Ok(p) -> p
     Error(Nil) ->

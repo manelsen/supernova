@@ -9,8 +9,9 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/core/session/history_store.{HistoryStore, StoredMessage}
+import supernova/decision/pure
+import supernova/decision/types
 import supernova/llm/provider
-import supernova/memory/decision
 import supernova/memory/gate
 import supernova/memory/metrics
 import supernova/memory/runtime
@@ -18,11 +19,11 @@ import test_workspace
 
 const base = 1_795_694_400_000
 
-fn settings(transport: decision.Transport) -> runtime.Settings {
+fn settings(transport: types.Transport) -> runtime.Settings {
   runtime.Settings(
     transport: transport,
-    endpoint: decision.endpoint(decision.Gemini, "k"),
-    thresholds: runtime.default_thresholds(decision.Gemini),
+    endpoint: pure.endpoint(types.Gemini, "k"),
+    thresholds: runtime.default_thresholds(types.Gemini),
     temporal: False,
     gate_timeout_ms: 200,
     recall_timeout_ms: 5000,
@@ -31,11 +32,11 @@ fn settings(transport: decision.Transport) -> runtime.Settings {
 }
 
 /// The gate answers `past`; lembrar finds excerpt 1 at 0.9.
-fn fake(past: String, seen: process.Subject(String)) -> decision.Transport {
+fn fake(past: String, seen: process.Subject(String)) -> types.Transport {
   fn(url, _headers, body) {
     process.send(seen, body)
     case
-      url == decision.embed_url(decision.Gemini),
+      url == pure.embed_url(types.Gemini),
       string.contains(body, "\"passado\"")
     {
       True, _ -> Ok(#(200, "{\"embedding\":{\"values\":[1,0]}}"))
@@ -79,7 +80,7 @@ pub fn the_gate_never_holds_a_turn_past_its_timeout_test() {
     Ok(#(200, "{}"))
   }
   gate.ask(settings(never), "lembra do médico?")
-  |> should.equal(gate.Failed(decision.TimedOut))
+  |> should.equal(gate.Failed(types.TimedOut))
 }
 
 fn with_dir(body: fn(String) -> a) -> a {
@@ -183,7 +184,7 @@ pub fn metrics_carry_no_text_test() {
   |> should.be_true()
   let failed =
     metrics.turn_series(gate.Report(
-      verdict: gate.Failed(decision.Blocked("Input blocked: palavra")),
+      verdict: gate.Failed(types.Blocked("Input blocked: palavra")),
       gate_ms: 10,
       recall: None,
       recall_ms: 0,
@@ -304,8 +305,8 @@ pub fn the_decider_gate_is_a_choice_test() {
   let decider =
     runtime.Settings(
       ..settings(transport),
-      endpoint: decision.endpoint(decision.Perplexity, "k"),
-      thresholds: runtime.default_thresholds(decision.Perplexity),
+      endpoint: pure.endpoint(types.Perplexity, "k"),
+      thresholds: runtime.default_thresholds(types.Perplexity),
     )
   // 0.2 + 0.1 = 0.3, over the Decider's 0.25.
   let assert gate.Fired(p) = gate.ask(decider, "qual é o telefone da clínica?")

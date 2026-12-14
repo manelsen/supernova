@@ -31,7 +31,9 @@ import gleam/set
 import gleam/string
 import supernova/agenda/schedule
 import supernova/core/session/history_store
-import supernova/memory/decision
+import supernova/decision/client
+import supernova/decision/pure
+import supernova/decision/types
 import supernova/memory/evidence
 import supernova/memory/runtime
 import supernova/tools/buscar_conversa
@@ -72,7 +74,7 @@ pub type Outcome {
     embed_tokens: Int,
     /// What the call cost, in millionths of a dollar.
     cost_microusd: Int,
-    failure: Option(decision.DecisionError),
+    failure: Option(types.DecisionError),
   )
 }
 
@@ -108,22 +110,22 @@ pub fn recall(
       )
     subject, Ok(settle) -> {
       let outcome = case
-        decision.within(settings.recall_timeout_ms, fn() {
+        client.within(settings.recall_timeout_ms, fn() {
           run(settings, data_dir, principal, offset, subject)
         })
       {
         Ok(outcome) -> outcome
-        Error(Nil) -> failed(decision.TimedOut, 0, 0)
+        Error(Nil) -> failed(types.TimedOut, 0, 0)
       }
       settle(outcome.decision_tokens, outcome.embed_tokens)
       let cost =
         microusd(
           outcome.decision_tokens,
-          decision.decision_usd_per_million(settings.endpoint.provider),
+          pure.decision_usd_per_million(settings.endpoint.provider),
         )
         + microusd(
           outcome.embed_tokens,
-          decision.embed_usd_per_million(settings.endpoint.provider),
+          pure.embed_usd_per_million(settings.endpoint.provider),
         )
       Outcome(..outcome, cost_microusd: cost)
     }
@@ -148,11 +150,11 @@ fn run(
       let #(vectors, embedded) =
         vectors(settings, index_path(data_dir, principal), compact)
       case
-        decision.embed(
+        client.embed(
           settings.transport,
           settings.endpoint,
           subject,
-          decision.Query,
+          types.Query,
           settings.recall_timeout_ms,
         )
       {
@@ -172,7 +174,7 @@ fn run(
             list,
             subject,
             offset,
-            embedded + decision.estimate_tokens(subject),
+            embedded + pure.estimate_tokens(subject),
           )
         }
       }
@@ -203,13 +205,13 @@ fn decide(
     False -> list.map(candidates, fn(pair) { pair.1 }) |> string.join("\n\n")
   }
   let questions = [
-    decision.YesNo("falado", string.replace(general_question, "{m}", subject)),
+    types.YesNo("falado", string.replace(general_question, "{m}", subject)),
     ..list.map(candidates, fn(pair) {
       let n = int.to_string(pair.0.index + 1)
       case settings.temporal {
         True -> evidence.question(n, pair.0.messages)
         False ->
-          decision.YesNo(
+          types.YesNo(
             "t" <> n,
             "O Trecho "
               <> n
@@ -221,7 +223,7 @@ fn decide(
     })
   ]
   case
-    decision.decide(
+    client.decide(
       settings.transport,
       settings.endpoint,
       input,
@@ -351,15 +353,11 @@ fn microusd(tokens: Int, usd_per_million: Float) -> Int {
   float.round(int.to_float(tokens) *. usd_per_million)
 }
 
-fn failed(
-  error: decision.DecisionError,
-  tokens: Int,
-  embedded: Int,
-) -> Outcome {
+fn failed(error: types.DecisionError, tokens: Int, embedded: Int) -> Outcome {
   let why = case error {
-    decision.Blocked(_) ->
+    types.Blocked(_) ->
       "o serviço de memória recusou ler estas conversas (filtro de segurança)"
-    decision.TimedOut -> "a memória demorou demais"
+    types.TimedOut -> "a memória demorou demais"
     _ -> "a memória não respondeu"
   }
   Outcome(
@@ -685,14 +683,14 @@ pub fn embed_missing(
 ) -> #(List(#(String, List(Float))), Int, Int) {
   let batches =
     parallel(
-      list.sized_chunk(missing, decision.embed_batch),
+      list.sized_chunk(missing, types.embed_batch),
       index_workers,
       fn(batch) {
-        decision.embed_many(
+        client.embed_many(
           settings.transport,
           settings.endpoint,
           list.map(batch, fn(item) { item.2 }),
-          decision.Document,
+          types.Document,
           settings.recall_timeout_ms,
         )
         |> result.map(fn(answer) {

@@ -10,7 +10,8 @@ import gleam/result
 import gleam/string
 import gleeunit/should
 import supernova/core/session/history_store.{HistoryStore, StoredMessage}
-import supernova/memory/decision
+import supernova/decision/pure
+import supernova/decision/types
 import supernova/memory/recall
 import supernova/memory/runtime
 import supernova/memory/warm
@@ -52,9 +53,9 @@ fn seed(dir: String) {
 fn embed_transport(
   calls: process.Subject(String),
   status: Int,
-) -> decision.Transport {
+) -> types.Transport {
   fn(url, _headers, body) {
-    case url == decision.embed_url(decision.Gemini) {
+    case url == pure.embed_url(types.Gemini) {
       True -> {
         let kind = case string.contains(body, "RETRIEVAL_QUERY") {
           True -> "query"
@@ -77,12 +78,12 @@ fn embed_transport(
   }
 }
 
-fn settings(transport: decision.Transport) -> runtime.Settings {
+fn settings(transport: types.Transport) -> runtime.Settings {
   runtime.Settings(
     transport: transport,
     temporal: False,
-    endpoint: decision.endpoint(decision.Gemini, "k"),
-    thresholds: runtime.default_thresholds(decision.Gemini),
+    endpoint: pure.endpoint(types.Gemini, "k"),
+    thresholds: runtime.default_thresholds(types.Gemini),
     gate_timeout_ms: 2000,
     recall_timeout_ms: 5000,
     admit: runtime.no_ledger,

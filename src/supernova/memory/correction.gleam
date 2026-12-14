@@ -11,7 +11,8 @@ import gleam/dict
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
-import supernova/memory/decision
+import supernova/decision/client
+import supernova/decision/types
 import supernova/memory/runtime
 
 pub const question =
@@ -23,7 +24,7 @@ const estimate = 1500
 pub type Correction {
   Corrected
   NotCorrected
-  Unknown(decision.DecisionError)
+  Unknown(types.DecisionError)
   /// Not asked: the day's spend reached the cap.
   NotChecked
 }
@@ -75,11 +76,11 @@ pub fn ask(
     Error(Nil) -> NotChecked
     Ok(settle) ->
       case
-        decision.decide(
+        client.decide(
           settings.transport,
           settings.endpoint,
           input,
-          [decision.YesNo("corrige", question)],
+          [types.YesNo("corrige", question)],
           settings.gate_timeout_ms,
         )
       {

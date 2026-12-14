@@ -169,7 +169,10 @@ pub fn camada(modulo: String) -> Camada {
   let porta =
     modulo == "supernova/channel/port"
     || modulo == "supernova/llm/provider"
-    || em(["channel/traits"])
+    // The decision port carries its own transport (`decision/client`), so the
+    // whole directory answers as a port: the core asks, and no adapter may
+    // reach in.
+    || em(["channel/traits", "decision"])
   let casca =
     modulo == "supernova"
     || string.ends_with(modulo, "_main")
