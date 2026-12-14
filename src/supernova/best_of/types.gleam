@@ -59,6 +59,10 @@ pub type Outcome {
 pub type Failure {
   /// Not one candidate came back: each failure, in the order it was asked.
   NoCandidate(reasons: List(String))
+  /// Not one candidate was even attempted: the ledger or the policy refused
+  /// every generation. That is a denial, not a bad network, and the turn says
+  /// so (AGENTS.md: if admission is denied, the operation does not happen).
+  Denied(reasons: List(String))
   /// Nothing was judged, so nothing is delivered: the principal and the
   /// reserve both failed (PRD-D9), with why each call came back empty.
   JudgeFailed(reasons: List(String))

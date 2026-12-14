@@ -793,12 +793,16 @@ fn run_best_of_call(
     )
   {
     Error(failure) -> {
-      // `generate_in_parallel` only fails as `NoCandidate`; the other variant
-      // belongs to the judgement below, and both are described the same way.
       // No candidate at all is its own outcome: counting it as `single` would
       // report a failed turn as a saved one, and the E4 compares outcomes.
       best_of_metrics.turn("no_candidate")
-      Error(LLMError(provider.NetworkError(failure_summary(failure))))
+      case failure {
+        // Every generation was refused by admission: the call never happened,
+        // so the turn says denied instead of blaming the network.
+        best_of_types.Denied(reasons) ->
+          Error(PolicyDenied(message: string.join(reasons, "; ")))
+        _ -> Error(LLMError(provider.NetworkError(failure_summary(failure))))
+      }
     }
     Ok([single]) -> {
       // One survivor is today's turn: nothing to choose, nothing to judge.
@@ -937,6 +941,9 @@ fn judge_candidates(
   // not charged, for the same reason as a generation: no double settlement, and
   // no charge for a call we cannot know was billed.
   let killed_decider = fn(decider: best_of_types.Decider, key: String) {
+    // A judgement cut by the deadline is a failed judgement, and a principal
+    // timeout is the failure D9 exists for: the metric has to see it.
+    best_of_metrics.decider_failed(decider_name(decider))
     report_llm_failure(context, decision_call_id(base_call_id, decider, key))
   }
   case
@@ -959,6 +966,13 @@ fn judge_candidates(
       })
       Ok(outcome.response)
     }
+    Error(best_of_types.Denied(reasons)) ->
+      Error(
+        LLMError(provider.APIError(
+          502,
+          "nada a entregar: " <> string.join(reasons, "; "),
+        )),
+      )
     Error(best_of_types.JudgeFailed(reasons)) -> {
       // Both deciders failed: no candidate is delivered (PRD-D9).
       best_of_metrics.turn("decider_failed")
@@ -1034,6 +1048,7 @@ fn ask_decider(
 fn failure_summary(failure: best_of_types.Failure) -> String {
   let reasons = case failure {
     best_of_types.NoCandidate(reasons) -> reasons
+    best_of_types.Denied(reasons) -> reasons
     best_of_types.JudgeFailed(reasons) -> reasons
   }
   "nenhum candidato voltou: " <> string.join(reasons, "; ")

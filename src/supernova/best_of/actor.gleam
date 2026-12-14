@@ -14,6 +14,7 @@ import gleam/result
 import supernova/best_of/metrics
 import supernova/best_of/pure
 import supernova/best_of/types
+import supernova/core/exception_guard
 import supernova/decision/pure as port
 import supernova/decision/types as decision
 import supernova/llm/provider
@@ -35,17 +36,27 @@ pub fn generate_in_parallel(
       #(
         index,
         process.spawn_unlinked(fn() {
-          process.send(replies, #(index, generate(index)))
+          // A crash inside the call comes back as a failure: a worker that
+          // dies silently would hold the turn until the deadline.
+          let result = case exception_guard.attempt(fn() { generate(index) }) {
+            Ok(value) -> value
+            Error(reason) -> Error(provider.NetworkError(crash(reason)))
+          }
+          process.send(replies, #(index, result))
         }),
       )
     })
   // One deadline for the turn, not one per wait: three slow generations do not
   // add up to three times the patience.
   let deadline = now() + deadline_ms
-  let #(survivors, failures) =
-    collect(replies, workers, [], [], deadline, now, killed)
+  let #(survivors, failures, denials) =
+    collect(replies, workers, [], [], [], deadline, now, killed)
   case survivors {
-    [] -> Error(types.NoCandidate(failures))
+    [] ->
+      case list.all(denials, fn(denied) { denied }) && denials != [] {
+        True -> Error(types.Denied(failures))
+        False -> Error(types.NoCandidate(failures))
+      }
     _ -> Ok(sort_by_index(survivors))
   }
 }
@@ -71,12 +82,17 @@ fn collect(
   pending: List(#(Int, process.Pid)),
   survivors: List(#(types.Candidate, provider.ChatResponse)),
   failures: List(String),
+  denials: List(Bool),
   deadline: Int,
   now: fn() -> Int,
   killed: fn(Int) -> Nil,
-) -> #(List(#(types.Candidate, provider.ChatResponse)), List(String)) {
+) -> #(
+  List(#(types.Candidate, provider.ChatResponse)),
+  List(String),
+  List(Bool),
+) {
   case pending {
-    [] -> #(list.reverse(survivors), list.reverse(failures))
+    [] -> #(list.reverse(survivors), list.reverse(failures), denials)
     _ ->
       case process.receive(replies, left(deadline, now)) {
         Error(Nil) -> {
@@ -93,7 +109,12 @@ fn collect(
             list.map(pending, fn(worker) {
               int.to_string(worker.0) <> ": não voltou a tempo"
             })
-          #(list.reverse(survivors), list.reverse(list.append(failures, late)))
+          #(
+            list.reverse(survivors),
+            list.reverse(list.append(failures, late)),
+            // A generation cut by the deadline was attempted: never a denial.
+            list.append(denials, list.repeat(False, list.length(late))),
+          )
         }
         Ok(#(index, result)) -> {
           let pending = list.filter(pending, fn(worker) { worker.0 != index })
@@ -104,6 +125,7 @@ fn collect(
                 pending,
                 [#(candidate(index, response), response), ..survivors],
                 failures,
+                denials,
                 deadline,
                 now,
                 killed,
@@ -114,6 +136,7 @@ fn collect(
                 pending,
                 survivors,
                 [int.to_string(index) <> ": " <> error_name(error), ..failures],
+                [is_denial(error), ..denials],
                 deadline,
                 now,
                 killed,
@@ -124,6 +147,8 @@ fn collect(
   }
 }
 
+/// Whether each failure so far was a denial by admission, never a failed
+/// call: the turn says "denied" only when all of them were.
 /// How long is left until `deadline`, never negative: a spent deadline means
 /// the waiting is over, not that it waits forever.
 fn left(deadline: Int, now: fn() -> Int) -> Int {
@@ -138,6 +163,27 @@ fn candidate(index: Int, response: provider.ChatResponse) -> types.Candidate {
     index: index,
     text: pure.judged_text(response.content, response.tool_calls),
   )
+}
+
+/// A crash inside a judgement, as the failure it is: nobody judged, and the
+/// reason says the call fell over.
+fn decision_error(
+  reason: String,
+) -> Result(decision.Answers, decision.DecisionError) {
+  Error(decision.BadResponse(crash(reason)))
+}
+
+/// A generation refused by admission: the call never happened, and the turn
+/// must say that instead of blaming the network.
+fn is_denial(error: provider.LLMError) -> Bool {
+  case error {
+    provider.ConfigError(_) -> True
+    _ -> False
+  }
+}
+
+fn crash(reason: String) -> String {
+  "a chamada caiu: " <> reason
 }
 
 fn error_name(error: provider.LLMError) -> String {
@@ -316,10 +362,15 @@ fn ask_all(
       #(
         candidate.0.index,
         process.spawn_unlinked(fn() {
-          process.send(replies, #(
-            candidate.0.index,
-            judge(decider, key, questions, candidate.0.text),
-          ))
+          let result = case
+            exception_guard.attempt(fn() {
+              judge(decider, key, questions, candidate.0.text)
+            })
+          {
+            Ok(value) -> value
+            Error(reason) -> decision_error(reason)
+          }
+          process.send(replies, #(candidate.0.index, result))
         }),
       )
     })
@@ -502,10 +553,15 @@ fn ask(
   let replies = process.new_subject()
   let worker =
     process.spawn_unlinked(fn() {
-      process.send(
-        replies,
-        judge(decider, key, [pure.tie_break_question()], input),
-      )
+      let result = case
+        exception_guard.attempt(fn() {
+          judge(decider, key, [pure.tie_break_question()], input)
+        })
+      {
+        Ok(value) -> value
+        Error(reason) -> decision_error(reason)
+      }
+      process.send(replies, result)
     })
   case process.receive(replies, left(deadline, now)) {
     Ok(Ok(answers)) -> Ok(answers)

@@ -362,3 +362,59 @@ pub fn a_generation_cut_by_the_deadline_is_released_test() {
   |> list.sort(string.compare)
   |> should.equal(["b1", "b2", "b3"])
 }
+
+/// A generation that crashes answers with its failure instead of holding the
+/// turn: a worker that dies silently would keep everyone waiting for the whole
+/// deadline.
+pub fn a_generation_that_crashes_does_not_hold_the_turn_test() {
+  let started = monotonic_ms()
+  let result =
+    turn(
+      "[mock-candidatos:t9] [mock-crash] conte uma história",
+      judging("candidato 2", process.new_subject()),
+    )
+  let elapsed = monotonic_ms() - started
+  case result {
+    Ok(_) -> should.fail()
+    Error(executor.LLMError(provider.NetworkError(message))) ->
+      string.contains(message, "caiu") |> should.be_true()
+    Error(_) -> should.fail()
+  }
+  // Nowhere near the 5 s deadline of `settings`: the crash came back at once.
+  { elapsed < 2000 } |> should.be_true()
+}
+
+/// A turn whose three generations the ledger refused is a denial, not a bad
+/// network: the call never happened, and whoever reads the error must be able
+/// to tell the two apart.
+pub fn a_turn_the_ledger_refused_is_a_denial_test() {
+  let admit = fn(
+    _call_id: String,
+    _provider: String,
+    _model: String,
+    _tokens: Int,
+  ) -> Result(Nil, String) {
+    Error("orçamento da hora estourado")
+  }
+  let context =
+    executor.RunContext(..executor.empty_run_context(), admit_llm: Some(admit))
+  let result =
+    with_best_of(settings(judging("candidato 2", process.new_subject())), fn() {
+      executor.run_with_context(
+        [provider.user_message("[mock-candidatos:t10] conte uma história")],
+        mock_config(),
+        [],
+        context,
+        ambiente: closed_group_global.ambiente(),
+      )
+    })
+  case result {
+    Ok(_) -> should.fail()
+    Error(executor.PolicyDenied(message)) ->
+      string.contains(message, "orçamento") |> should.be_true()
+    Error(_) -> should.fail()
+  }
+}
+
+@external(erlang, "supernova_ledger_ffi", "current_timestamp")
+fn monotonic_ms() -> Int

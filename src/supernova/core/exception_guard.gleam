@@ -10,3 +10,13 @@ fn ffi_run(body: fn() -> Nil) -> Result(Nil, String)
 pub fn run(body: fn() -> Nil) -> Result(Nil, String) {
   ffi_run(body)
 }
+
+@external(erlang, "supernova_exception_guard_ffi", "attempt")
+fn ffi_attempt(body: fn() -> a) -> Result(a, String)
+
+/// Run `body` and keep its value: a crash comes back as an error with the
+/// class, the reason and the stack, so whoever was waiting on it still gets an
+/// answer.
+pub fn attempt(body: fn() -> a) -> Result(a, String) {
+  ffi_attempt(body)
+}
