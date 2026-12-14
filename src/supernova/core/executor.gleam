@@ -781,13 +781,7 @@ fn run_best_of_call(
   // call id that generation was admitted under (AGENTS.md: every call is
   // charged).
   let killed_generation = fn(index: Int) {
-    settle_failed_attempt(
-      context,
-      generation_call_id(base_call_id, index),
-      config,
-      view.prompt_tokens,
-      provider.NetworkError("prazo da geração esgotado"),
-    )
+    report_llm_failure(context, generation_call_id(base_call_id, index))
   }
   case
     best_of_actor.generate_in_parallel(
@@ -812,7 +806,7 @@ fn run_best_of_call(
       Ok(single.1)
     }
     Ok(candidates) ->
-      judge_candidates(context, config, candidates, settings, base_call_id)
+      judge_candidates(context, candidates, settings, base_call_id)
   }
 }
 
@@ -909,7 +903,6 @@ fn generation_call_id(base_call_id: String, index: Int) -> String {
 
 fn judge_candidates(
   context: RunContext,
-  config: provider.ProviderConfig,
   candidates: List(#(best_of_types.Candidate, provider.ChatResponse)),
   settings: best_of_types.Settings,
   base_call_id: String,
@@ -940,14 +933,11 @@ fn judge_candidates(
   }
   // A judgement the deadline cut left an admission open: settle it, as with a
   // generation.
+  // A judgement the deadline cut leaves its reservation open; it is released,
+  // not charged, for the same reason as a generation: no double settlement, and
+  // no charge for a call we cannot know was billed.
   let killed_decider = fn(decider: best_of_types.Decider, key: String) {
-    settle_failed_attempt(
-      context,
-      decision_call_id(base_call_id, decider, key),
-      config,
-      decision_pure.estimate_tokens(key),
-      provider.NetworkError("prazo do julgamento esgotado"),
-    )
+    report_llm_failure(context, decision_call_id(base_call_id, decider, key))
   }
   case
     best_of_actor.choose(

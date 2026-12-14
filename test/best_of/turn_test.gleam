@@ -313,3 +313,52 @@ pub fn a_turn_without_any_candidate_is_its_own_outcome_test() {
   }
   metrics_global.clear_metrics()
 }
+
+/// A generation the deadline cut leaves an admission open. The turn releases
+/// it by the id it was admitted under, once per generation, and charges
+/// nothing: the provider may have billed it, and a call we gave up on is not
+/// one we can price.
+pub fn a_generation_cut_by_the_deadline_is_released_test() {
+  let released = process.new_subject()
+  let context =
+    executor.RunContext(
+      ..executor.empty_run_context(),
+      on_llm_failure: Some(fn(call_id) { process.send(released, call_id) }),
+    )
+  let settings =
+    best_of_types.Settings(
+      ..settings(judging("candidato 2", process.new_subject())),
+      generation_timeout_ms: 80,
+    )
+  // The mock sleeps on `[mock-delay-ms=N]`, so all three arrive after the
+  // deadline: they are cut, and each one is released.
+  let result =
+    with_best_of(settings, fn() {
+      executor.run_with_context(
+        [
+          provider.user_message(
+            "[mock-candidatos:t8] [mock-delay-ms=4000] conte",
+          ),
+        ],
+        mock_config(),
+        [],
+        context,
+        ambiente: closed_group_global.ambiente(),
+      )
+    })
+  result |> should.be_error()
+  // One release per generation, by the id it was admitted under and by no
+  // other: `:b1`, `:b2` and `:b3`, once each.
+  let suffixes =
+    drain(released, [])
+    |> list.map(fn(call_id) { string.split(call_id, ":") |> list.last })
+  suffixes
+  |> list.map(fn(suffix) {
+    case suffix {
+      Ok(value) -> value
+      Error(_) -> "?"
+    }
+  })
+  |> list.sort(string.compare)
+  |> should.equal(["b1", "b2", "b3"])
+}
