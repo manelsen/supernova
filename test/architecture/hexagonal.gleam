@@ -132,10 +132,15 @@ pub fn explicadas_r1(
 fn responde_a_r1(impura: Impura) -> Bool {
   let no_core = string.starts_with(impura.modulo, "supernova/core/")
   // A `pure` module outside the core answers to R1 too while its name
-  // promises purity: the decision port's pure half is the reason the rule
-  // exists. The rest of the tree's `types` modules still mix effect and data
-  // (`llm/retry/types`), and splitting them is not this rule's job yet.
-  let porta_pura = impura.modulo == "supernova/decision/pure"
+  // promises purity: the decision port's pure half and the Best-of-3's
+  // judgement are the reason the rule exists. The rest of the tree's `types`
+  // modules still mix effect and data (`llm/retry/types`), and splitting them
+  // is not this rule's job yet.
+  let porta_pura =
+    list.contains(
+      ["supernova/decision/pure", "supernova/best_of/pure"],
+      impura.modulo,
+    )
   case no_core || porta_pura {
     True -> {
       string.ends_with(impura.modulo, "/pure")

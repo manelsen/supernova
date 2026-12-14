@@ -106,6 +106,7 @@ Each core component follows a three-layer architecture:
 | `src/supernova/tools/` | Tool implementations (shell, filesystem, web, computer, memory) |
 | `src/supernova/self/` | Each agent's private self (birth, core, reflection, drift, forgetting) |
 | `src/supernova/memory/` | The memory gate and `lembrar` |
+| `src/supernova/best_of/` | The judgement of the three candidates: `types`, `pure` (weights, risk, winner, tie-break) and, from E3, the turn's `actor` |
 | `src/supernova/decision/` | The port of the closed questions: `types`, `pure` (the body, the reading of an answer, the questions) and `client` (the call, with the injected transport) |
 | `src/supernova/agenda/`, `agenda_google/` | Scheduled requests and the person's calendar feed |
 | `src/supernova/aprovacao/` | Approvals in the channels and the password vault |

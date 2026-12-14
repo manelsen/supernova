@@ -21,7 +21,7 @@ Supernova follows a hexagonal architecture with an effectful shell ([PRD Hexagon
 | Adapters | `adapters/`, `tools/`, the rest of `llm/` | ports, channel, core |
 | Shell | `supernova.gleam`, `config`, `casca/` (composition: the channel registry, the Fênix tree and its note), the `*_main` programs, `harness/`, `sim/`, `stress/`, `instalacao/` | everything |
 
-`health/`, `metrics/`, `tracing/`, `infra/`, `proativa/`, `sondas/`, `agenda_google/` and `decision/client` have no layer yet and answer to no rule. `decision/client` is the transport of the decision port: it performs the call, so it is no contract — calling an effect a port would let the core import the network as if it were types. R1 covers `decision/pure` even outside `core/`, because its name promises purity.
+`health/`, `metrics/`, `tracing/`, `infra/`, `proativa/`, `sondas/`, `agenda_google/`, `decision/client` and `best_of/` have no layer yet and answer to no rule. `decision/client` is the transport of the decision port: it performs the call, so it is no contract — calling an effect a port would let the core import the network as if it were types. R1 covers `decision/pure` even outside `core/`, because its name promises purity.
 
 Inside the core, each component splits into `types` (data), `pure` (decisions, no effect) and `actor` (state and effects). Two rules are checked by `make arquitetura`, in CI and in the quality gates:
 
@@ -86,6 +86,7 @@ Every one of these calls is admitted through the resource ledger before it is ma
 - `aprovacao/*`: approvals in the channels and the password vault.
 - `proativa/*`: when the agent may start a conversation.
 - `sondas/*`: probes the agent sends to work for its person.
+- `best_of/*`: the Best-of-3's judgement — risk, winner and tie-break, pure, with the turn still to come in E3.
 - `decision/*`: the port of the closed questions — the body, the reading of an answer and the call, shared by the memory and by the Best-of-3.
 - `memory/*`: the memory gate and `lembrar`.
 - `tools/*`: built-in tools, including `computador`. `core/tool_dispatch` is the single place that knows the concrete tool modules.
