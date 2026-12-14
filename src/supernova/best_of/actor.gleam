@@ -111,7 +111,10 @@ fn left(deadline: Int, now: fn() -> Int) -> Int {
 }
 
 fn candidate(index: Int, response: provider.ChatResponse) -> types.Candidate {
-  types.Candidate(index: index, text: response.content)
+  types.Candidate(
+    index: index,
+    text: pure.judged_text(response.content, response.tool_calls),
+  )
 }
 
 fn error_name(error: provider.LLMError) -> String {

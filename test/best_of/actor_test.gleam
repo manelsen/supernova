@@ -8,9 +8,11 @@
 import gleam/erlang/process
 import gleam/int
 import gleam/list
-import gleam/option.{None}
+import gleam/option.{None, Some}
+import gleam/string
 import gleeunit/should
 import supernova/best_of/actor
+import supernova/best_of/pure
 import supernova/best_of/types
 import supernova/llm/provider
 
@@ -119,4 +121,30 @@ pub fn no_candidate_at_all_is_a_failure_test() {
   let assert Error(types.NoCandidate(reasons)) =
     actor.generate_in_parallel(3, 2000, clock(), generate)
   list.length(reasons) |> should.equal(3)
+}
+
+/// What a candidate proposes to do is judged with what it says (PRD-D4): the
+/// tool calls go into the text as data, serialized, so a veredito can weigh a
+/// wrong tool as a fault — and the calls of the losers never run.
+pub fn the_tool_calls_travel_inside_the_judged_text_test() {
+  let response =
+    provider.ChatResponse(
+      role: "assistant",
+      content: "vou buscar",
+      tool_calls: Some([
+        provider.ToolCall(
+          id: "c1",
+          name: "buscar_conversa",
+          arguments: "{\"termos\":\"praia\"}",
+        ),
+      ]),
+      reasoning_content: None,
+      usage: None,
+    )
+  let judged = pure.judged_text(response.content, response.tool_calls)
+  should.be_true(string.contains(judged, "vou buscar"))
+  should.be_true(string.contains(judged, "buscar_conversa"))
+  should.be_true(string.contains(judged, "praia"))
+  // And a call with no tools is judged as the text it is, unchanged.
+  pure.judged_text("só texto", None) |> should.equal("só texto")
 }

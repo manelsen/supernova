@@ -177,6 +177,12 @@ pub fn only_the_winners_tools_run_test() {
   // Each candidate asked for its own tool; only the winner's ran (D4), so the
   // effects never multiply by three.
   drain(ran, []) |> should.equal(["teste_2"])
+  // And what each one proposed to do was judged with it: the calls travel
+  // inside the judged text, as data.
+  let judged = drain(seen, [])
+  judged
+  |> list.any(string.contains(_, "[ferramenta] teste_3"))
+  |> should.be_true()
   response.content |> should.equal("pronto")
 }
 

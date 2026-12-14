@@ -8,11 +8,14 @@ import gleam/dict.{type Dict}
 import gleam/float
 import gleam/int
 import gleam/list
+import gleam/option.{type Option, None, Some}
 import gleam/order
 import gleam/result
+import gleam/string
 import supernova/best_of/types
 import supernova/decision/pure as port
 import supernova/decision/types as decision
+import supernova/llm/provider
 
 /// The weight of each fault, measured against the Opus
 /// (docs/prd/PRD-best-of-3.md, 5). The keys are the ones
@@ -154,4 +157,26 @@ pub fn tie_break(
 fn probability_of(answers: decision.Answers) -> Result(Float, Nil) {
   use probabilities <- result.try(dict.get(answers.choices, tie_break_key))
   dict.get(probabilities, first_option)
+}
+
+/// What the judge reads of a candidate: the text as the person would receive
+/// it, and, serialized as data, the tool calls it proposes (PRD-D4). The
+/// judge cannot weigh a wrong tool it never sees, and the calls stay text —
+/// nothing here executes anything.
+pub fn judged_text(
+  content: String,
+  tool_calls: Option(List(provider.ToolCall)),
+) -> String {
+  case tool_calls {
+    None -> content
+    Some([]) -> content
+    Some(calls) ->
+      content <> "\n\n" <> string.join(list.map(calls, call_line), "\n")
+  }
+}
+
+/// One tool call, in the shape a judge can read: name and arguments, nothing
+/// else.
+fn call_line(call: provider.ToolCall) -> String {
+  "[ferramenta] " <> call.name <> " " <> call.arguments
 }
