@@ -136,18 +136,35 @@ relatório pede o passo seguinte, que é o aceite da E4:
   turnos (2.1b) já foi feita, e o ganho no DeepSeek é incerto; ligar depende da
   E4 — sombra nas conversas da Selene, tempo no canal e só-o-vencedor-age
   validado.
-- **D7 (aberta). O recorte da chamada decisória:** três chamadas de ~39 mil
-  tokens (~117 mil no total) contra uma chamada com os três candidatos
-  (~40 mil, 3× mais barata, e com risco de viés de posição). O experimento
-  usou três chamadas; a consolidada é a próxima a testar.
-- **D8 (aberta). O desempate:** margem de risco `Δ < 0,15` — estritamente
-  menor, então `Δ = 0,15` **não** desempata — dispara um `choice` binário
-  simétrico, nas duas ordens, com média das probabilidades. É o que reduz o
-  viés de posição, e custa duas chamadas em parte dos turnos.
-- **D9 (aberta). O que fazer quando a decisão falha:** uma alternativa é
-  responder o primeiro candidato (o turno não trava, e o comportamento é o de
-  hoje com `N = 1`); outra é responder o turno com um aviso. Proposta: o
-  primeiro candidato, com métrica `best_of_decider_failed_total`.
+- **D7. Uma chamada de juiz por candidato, e o assunto está encerrado.**
+  Fechada em 14/12: ficam as três chamadas isoladas da D1. A consolidada, com
+  os três candidatos num prompt (~40 mil tokens contra ~117 mil), saiu de
+  pauta pelo preço: o Decider da Perplexity cobra US$ 0,02 por milhão de
+  entrada, então a diferença é ~US$ 0,0015 por turno, cerca de um centavo de
+  real — não paga o viés de posição que a D1 existe para remover. Reabrir o recorte
+  custaria uma decisão nova, com a medição de viés que a D1 exigiu; não é uma
+  alavanca deixada à mão.
+- **D8. O desempate, e ele não precisa de sombra.** Fechada em 14/12: margem de
+  risco `Δ < 0,15` — estritamente menor, então `Δ = 0,15` **não** desempata —
+  dispara um `choice` binário simétrico, nas ordens as duas, com média das
+  probabilidades, que é o que anula o viés de posição do próprio desempate. As
+  duas chamadas extras de alguns turnos custam o mesmo centavo da D7, então não
+  se gasta uma rodada de sombra para decidir isso; a fração de turnos na banda
+  entra como número a acompanhar, não como portão.
+- **D9. Decisor-reserva, e depois erro explícito.** Fechada em 14/12, por
+  escolha do mantenedor, e é mais dura que a proposta anterior: quando o
+  decisor principal falha (erro, recusa ou prazo), um **decisor-reserva** faz o
+  julgamento (`best_of.decider.reserve`, outro fornecedor do gerador, mesmo
+  protocolo da D2). Se o reserva também falhar, o turno termina em **erro
+  explícito** para a pessoa, em vez de responder um candidato que ninguém
+  julgou. A métrica `best_of_decider_failed_total` tem o rótulo `decisor`, com
+  os valores `principal` e `reserva`. Em `best_of_turns_total`, `decider_failed`
+  é só o turno que terminou em erro porque os dois falharam; o turno que o
+  reserva salvou conta `chosen` (ou `tie_break`) como qualquer outro, e a queda
+  para o reserva aparece em `best_of_decider_failed_total` com
+  `decisor="principal"`. Falha de um dos três julgamentos refaz os três com o
+  reserva: nota de um decisor nunca é comparada com nota do outro. Sem reserva
+  configurado, a falha do principal já é o erro explícito.
 
 ## 4. Épicos e histórias
 
@@ -204,14 +221,19 @@ o mesmo prompt, julgamento, e apenas as ferramentas do vencedor executadas.
   candidatos ainda competem; um só vira o turno de hoje.
 - O uso de cada candidato entra no ledger (D5), e o turno registra qual foi o
   vencedor e por quê.
+- A falha do decisor principal passa o julgamento ao reserva; se o reserva
+  também falhar, o turno termina em erro explícito e nenhum candidato é
+  entregue (D9).
 
 **Aceite:** teste com provedor falso devolvendo três respostas e um decisor
 falso escolhendo a segunda: o texto entregue é o da segunda, e apenas as
 ferramentas dela executam; teste em que duas candidatas pedem ferramentas
 diferentes e só as do vencedor rodam; teste em que um candidato falha e a
 escolha acontece entre os dois restantes; teste em que os três falham e o
-turno devolve erro; teste de que cada geração e cada decisão foi admitida e
-cobrada no ledger.
+turno devolve erro; teste em que o decisor principal falha em uma das
+três chamadas, o reserva refaz as três e a métrica diz `principal`; teste em que os dois decisores falham e o turno
+termina em erro explícito, sem entregar candidato; teste de que cada geração e
+cada decisão — principal ou reserva — foi admitida e cobrada no ledger.
 
 **História E3-01:** as três gerações em paralelo. Commit:
 `feat(best_of): três gerações em paralelo (PRD BO3, E3-01)`
@@ -281,3 +303,5 @@ menos viés de posição (0,076 contra 0,103).
 - Avaliar a resposta por um modelo do mesmo fornecedor do gerador: é o
   caminho da Lei de Goodhart.
 - Aplicar Best-of-3 na memória: lá o decisor já é usado para outra pergunta.
+- Consolidar as três chamadas de julgamento numa só: a D7 fechou o assunto, e a
+  economia é de ~US$ 0,0015 por turno.
