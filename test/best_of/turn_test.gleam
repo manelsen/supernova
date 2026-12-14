@@ -486,3 +486,112 @@ pub fn a_judgement_the_ledger_refused_is_a_denial_test() {
     Error(_) -> should.fail()
   }
 }
+
+// ============================================================================
+// E4-04: só o vencedor age (D4), e a prova fica no painel
+// ============================================================================
+
+/// A pergunta que a E4-04 responde não é "o vencedor agiu?", é "os outros não
+/// agiram?" — e a diferença entre as duas precisa ser observável num turno
+/// real, não só num teste. As três candidatas pedem ferramentas diferentes; a
+/// segunda vence. Só a dela executa, e as duas propostas que morreram ficam
+/// contadas, com o nome de cada ferramenta, para que a afirmação "os perdedores
+/// não agiram" seja lida no painel em vez de acreditada.
+pub fn the_losers_tool_calls_never_run_and_are_counted_test() {
+  let assert Ok(metrics) = metrics_actor.start()
+  metrics_global.set_metrics(metrics)
+  let ran = process.new_subject()
+  let seen = process.new_subject()
+  let invoke = fn(name: String, _arguments: String) -> Result(String, String) {
+    process.send(ran, name)
+    Ok("feito")
+  }
+  let tools =
+    list.map([1, 2, 3], fn(index) {
+      provider.new_tool(
+        name: "teste_" <> int.to_string(index),
+        description: "a ferramenta da candidata",
+        parameters: [],
+      )
+    })
+  let context =
+    executor.RunContext(
+      ..executor.empty_run_context(),
+      invoke_tool: Some(invoke),
+    )
+  let assert Ok(response) =
+    with_best_of(settings(judging("candidato 2", seen)), fn() {
+      executor.run_with_context(
+        [
+          provider.user_message(
+            "[mock-candidatos-ferramenta:t40] faça o de sempre",
+          ),
+        ],
+        mock_config(),
+        tools,
+        context,
+        ambiente: closed_group_global.ambiente(),
+      )
+    })
+  response.content |> should.equal("pronto")
+
+  // A única ferramenta que rodou é a da vencedora.
+  drain(ran, []) |> should.equal(["teste_2"])
+
+  // E as das duas que perderam ficam no painel: propostas, não execuções.
+  let exposed = metrics_actor.get_metrics(metrics)
+  exposed
+  |> string.contains("best_of_discarded_tool_calls_total{tool=\"teste_1\"} 1")
+  |> should.be_true()
+  exposed
+  |> string.contains("best_of_discarded_tool_calls_total{tool=\"teste_3\"} 1")
+  |> should.be_true()
+  // A da vencedora não é descartada: se aparecesse aqui, o painel diria que a
+  // ferramenta que rodou também foi jogada fora.
+  exposed
+  |> string.contains("best_of_discarded_tool_calls_total{tool=\"teste_2\"}")
+  |> should.be_false()
+  metrics_global.clear_metrics()
+}
+
+/// O contrário também tem de valer: quando nenhuma perdedora propõe
+/// ferramenta, não há o que descartar. Se o contador subisse só por existir
+/// perdedora, o painel diria que uma ação foi jogada fora quando nenhuma foi
+/// proposta, e o número deixaria de provar qualquer coisa.
+pub fn a_loser_that_proposes_no_tool_discards_nothing_test() {
+  let assert Ok(metrics) = metrics_actor.start()
+  metrics_global.set_metrics(metrics)
+  let ran = process.new_subject()
+  let invoke = fn(name: String, _arguments: String) -> Result(String, String) {
+    process.send(ran, name)
+    Ok("feito")
+  }
+  let context =
+    executor.RunContext(
+      ..executor.empty_run_context(),
+      invoke_tool: Some(invoke),
+    )
+  let tools = [
+    provider.new_tool(
+      name: "teste_2",
+      description: "a ferramenta da candidata",
+      parameters: [],
+    ),
+  ]
+  // Sem `-ferramenta`, nenhuma das três propõe nada: há disputa e há perdedoras,
+  // mas nenhuma ação foi pedida.
+  let assert Ok(_) =
+    with_best_of(settings(judging("candidato 2", process.new_subject())), fn() {
+      executor.run_with_context(
+        [provider.user_message("[mock-candidatos:t41] faça o de sempre")],
+        mock_config(),
+        tools,
+        context,
+        ambiente: closed_group_global.ambiente(),
+      )
+    })
+  metrics_actor.get_metrics(metrics)
+  |> string.contains("best_of_discarded_tool_calls_total")
+  |> should.be_false()
+  metrics_global.clear_metrics()
+}

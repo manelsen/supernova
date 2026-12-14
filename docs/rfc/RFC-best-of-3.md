@@ -188,6 +188,7 @@ Métricas novas, no mesmo formato das de hoje:
 | `best_of_candidates_total` | counter | `result` (`ok`, `error`, `timeout`, `blocked`) |
 | `best_of_decider_failed_total` | counter | `decisor` (`principal`, `reserva`) — D9 |
 | `best_of_risk` | histogram | `winner` (`true`, `false`) |
+| `best_of_discarded_tool_calls_total` | counter | `tool` — as ferramentas que as candidatas perdedoras propuseram e não rodaram (D4, E4-04) |
 
 Quem conta o quê: a geração que volta conta `ok` ou `error` (e `blocked` quando
 o provedor recusa por filtro), e quem conta `timeout` é o ator, que é o único a
@@ -198,7 +199,12 @@ entregue. `best_of_decider_failed_total` conta a chamada de julgamento que
 falhou, com o nome de quem foi chamado, então o reserva assumindo aparece como
 `decisor="principal"` e a falha do reserva como `decisor="reserva"`.
 
-O painel ganha os três. O relatório da E4 compara risco médio, turnos com
+O painel ganha os quatro, e `best_of_discarded_tool_calls_total` é o que torna
+a D4 verificável: um turno em que as três candidatas pedem ferramentas
+diferentes e só a da vencedora executa deixa as outras duas contadas, por nome.
+Se o número ficar em zero enquanto os turnos escolhem, ninguém propôs ação; se
+aparecer, as propostas foram jogadas fora sem efeito, que é exatamente a
+promessa. O relatório da E4 compara risco médio, turnos com
 alguma falha e custo por turno entre `best_of.enabled: false` e `true`, no
 mesmo modelo e com o mesmo juiz de outro fornecedor.
 
