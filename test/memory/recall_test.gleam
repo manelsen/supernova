@@ -12,7 +12,8 @@ import gleam/option.{None, Some}
 import gleam/string
 import gleeunit/should
 import supernova/core/session/history_store.{HistoryStore, StoredMessage}
-import supernova/memory/decision
+import supernova/decision/pure
+import supernova/decision/types
 import supernova/memory/recall
 import supernova/memory/runtime
 import supernova/tools/buscar_conversa
@@ -63,9 +64,9 @@ fn seed(dir: String) {
 }
 
 /// Vectors by topic. The doctor starts a new excerpt in a different chat.
-fn fake(general: Float, calls: process.Subject(String)) -> decision.Transport {
+fn fake(general: Float, calls: process.Subject(String)) -> types.Transport {
   fn(url, _headers, body) {
-    case url == decision.embed_url(decision.Gemini) {
+    case url == pure.embed_url(types.Gemini) {
       True -> {
         let kind = case string.contains(body, "RETRIEVAL_QUERY") {
           True -> "query"
@@ -99,11 +100,11 @@ fn float_json(f: Float) -> String {
 @external(erlang, "erlang", "round")
 fn float_round(f: Float) -> Int
 
-fn settings(transport: decision.Transport) -> runtime.Settings {
+fn settings(transport: types.Transport) -> runtime.Settings {
   runtime.Settings(
     transport: transport,
-    endpoint: decision.endpoint(decision.Gemini, "k"),
-    thresholds: runtime.default_thresholds(decision.Gemini),
+    endpoint: pure.endpoint(types.Gemini, "k"),
+    thresholds: runtime.default_thresholds(types.Gemini),
     temporal: False,
     gate_timeout_ms: 2000,
     recall_timeout_ms: 5000,
@@ -160,7 +161,7 @@ pub fn shortlist_takes_the_nearest_and_the_shared_words_test() {
 }
 
 pub fn tone_follows_the_general_probability_test() {
-  let gemini = runtime.default_thresholds(decision.Gemini)
+  let gemini = runtime.default_thresholds(types.Gemini)
   recall.tone(gemini, 0.08)
   |> string.contains("Diga que acha que não, sem afirmar com certeza")
   |> should.be_true()
@@ -172,7 +173,7 @@ pub fn tone_follows_the_general_probability_test() {
     "Provável que vocês já tenham falado disso (probabilidade 0.93).",
   )
   // The Decider's scale is lower: 0.1 is already "talvez", 0.65 confident.
-  let pplx = runtime.default_thresholds(decision.Perplexity)
+  let pplx = runtime.default_thresholds(types.Perplexity)
   recall.band(pplx, 0.03) |> should.equal("unlikely")
   recall.band(pplx, 0.1) |> should.equal("maybe")
   recall.band(pplx, 0.65) |> should.equal("likely")
@@ -281,7 +282,7 @@ pub fn recall_failures_point_to_buscar_conversa_test() {
   use dir <- with_dir
   seed(dir)
   let blocked = fn(url, _headers, _body) {
-    case url == decision.embed_url(decision.Gemini) {
+    case url == pure.embed_url(types.Gemini) {
       True -> Ok(#(200, "{\"embedding\":{\"values\":[1,0]}}"))
       False ->
         Ok(#(
@@ -291,7 +292,7 @@ pub fn recall_failures_point_to_buscar_conversa_test() {
     }
   }
   let outcome = recall.recall(settings(blocked), dir, "telegram:42", -180, "x")
-  let assert Some(decision.Blocked(_)) = outcome.failure
+  let assert Some(types.Blocked(_)) = outcome.failure
   outcome.text |> string.contains("filtro de segurança") |> should.be_true()
   outcome.text |> string.contains("buscar_conversa") |> should.be_true()
 
@@ -308,7 +309,7 @@ pub fn recall_failures_point_to_buscar_conversa_test() {
       -180,
       "x",
     )
-  slow.failure |> should.equal(Some(decision.TimedOut))
+  slow.failure |> should.equal(Some(types.TimedOut))
   slow.text |> string.contains("buscar_conversa") |> should.be_true()
 }
 
@@ -344,7 +345,7 @@ pub fn the_index_is_per_embedding_model_test() {
   let calls = process.new_subject()
   let one = "{\"index\":0,\"embedding\":\"AQ==\"}"
   let pplx_transport = fn(url, _headers, body) {
-    case url == decision.embed_url(decision.Perplexity) {
+    case url == pure.embed_url(types.Perplexity) {
       True -> {
         process.send(calls, "batch")
         let n = list.length(string.split(body, "\"### Trecho ")) - 1
@@ -371,8 +372,8 @@ pub fn the_index_is_per_embedding_model_test() {
   let pplx =
     runtime.Settings(
       ..settings(pplx_transport),
-      endpoint: decision.endpoint(decision.Perplexity, "k"),
-      thresholds: runtime.default_thresholds(decision.Perplexity),
+      endpoint: pure.endpoint(types.Perplexity, "k"),
+      thresholds: runtime.default_thresholds(types.Perplexity),
     )
   let outcome = recall.recall(pplx, dir, "telegram:42", -180, "o cardiologista")
   outcome.band |> should.equal("likely")
@@ -408,7 +409,7 @@ pub fn recall_keeps_each_exchange_in_its_own_chat_test() {
     #("assistant", "é amanhã", 3),
   ])
   let respond = fn(url, _, _) {
-    case url == decision.embed_url(decision.Gemini) {
+    case url == pure.embed_url(types.Gemini) {
       True -> Ok(#(200, "{\"embedding\":{\"values\":[1,0]}}"))
       False ->
         Ok(#(
@@ -451,7 +452,7 @@ pub fn temporal_recall_selects_the_source_line_for_the_question_test() {
   ])
   let calls = process.new_subject()
   let respond = fn(url, _, body) {
-    case url == decision.embed_url(decision.Gemini) {
+    case url == pure.embed_url(types.Gemini) {
       True -> Ok(#(200, "{\"embedding\":{\"values\":[1,0]}}"))
       False -> {
         process.send(calls, body)
@@ -517,7 +518,7 @@ pub fn temporal_recall_abstains_on_missing_ambiguous_or_unusable_evidence_test()
     ],
     fn(answer) {
       let respond = fn(url, _, _) {
-        case url == decision.embed_url(decision.Gemini) {
+        case url == pure.embed_url(types.Gemini) {
           True -> Ok(#(200, "{\"embedding\":{\"values\":[1,0]}}"))
           False ->
             Ok(#(

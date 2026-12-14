@@ -6,8 +6,9 @@ import gleeunit/should
 import supernova/casca/closed_group_global
 import supernova/config
 import supernova/core/resource_ledger/actor as ledger_actor
+import supernova/decision/pure
+import supernova/decision/types
 import supernova/memory/boot
-import supernova/memory/decision
 import supernova/memory/runtime
 
 fn cfg(enabled: Bool, key: option.Option(String)) -> config.Config {
@@ -56,7 +57,7 @@ pub fn gemini_and_overridden_cutoffs_test() {
       fn() { 0 },
       ambiente: closed_group_global.ambiente(),
     )
-  settings.endpoint.provider |> should.equal(decision.Gemini)
+  settings.endpoint.provider |> should.equal(types.Gemini)
   settings.temporal |> should.be_true()
   settings.thresholds.gate |> should.equal(0.1)
   settings.thresholds.unlikely_below |> should.equal(0.3)
@@ -108,9 +109,9 @@ pub fn on_charges_the_published_ledger_test() {
     )
   // Perplexity by default, with the cutoffs measured for it.
   settings.endpoint
-  |> should.equal(decision.endpoint(decision.Perplexity, "k"))
+  |> should.equal(pure.endpoint(types.Perplexity, "k"))
   settings.thresholds
-  |> should.equal(runtime.default_thresholds(decision.Perplexity))
+  |> should.equal(runtime.default_thresholds(types.Perplexity))
   // Admitted and settled: US$ 0,02 per million each, so 10 million decision
   // tokens and 10 million embedding tokens are US$ 0,40, past the US$ 0,25
   // cap; the next call is refused.

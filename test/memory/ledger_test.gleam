@@ -3,12 +3,13 @@
 
 import gleeunit/should
 import supernova/core/resource_ledger/actor as ledger_actor
-import supernova/memory/decision
+import supernova/decision/pure
+import supernova/decision/types
 import supernova/memory/ledger
 
 pub fn charges_count_in_the_days_spend_test() {
   let assert Ok(book) = ledger_actor.start()
-  let gemini = decision.endpoint(decision.Gemini, "k")
+  let gemini = pure.endpoint(types.Gemini, "k")
   // The ledger stamps usage with its own clock: ask about the same day.
   let now = current_timestamp()
   // 1 million Decision tokens (US$ 0,10) and 1 million embedding tokens
@@ -23,7 +24,7 @@ pub fn charges_count_in_the_days_spend_test() {
 /// refused; settled with nothing spent, its reservation goes away.
 pub fn calls_are_admitted_against_the_cap_test() {
   let assert Ok(book) = ledger_actor.start()
-  let gemini = decision.endpoint(decision.Gemini, "k")
+  let gemini = pure.endpoint(types.Gemini, "k")
   let now = current_timestamp()
   let assert Ok(settle) = ledger.admit(book, gemini, "telegram:42", 0.25, 1000)
   // Settled at US$ 0,10 + 0,20 = 0,30: past the cap.
@@ -44,7 +45,7 @@ pub fn perplexity_is_charged_at_its_price_test() {
   let now = current_timestamp()
   ledger.charge(
     book,
-    decision.endpoint(decision.Perplexity, "k"),
+    pure.endpoint(types.Perplexity, "k"),
     "telegram:42",
     1_000_000,
     1_000_000,

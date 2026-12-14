@@ -7,12 +7,13 @@
 import gleam/int
 import gleam/list
 import supernova/core/resource_ledger/actor as ledger_actor
-import supernova/memory/decision
+import supernova/decision/pure
+import supernova/decision/types
 
 /// Record decision and embedding tokens for `principal`.
 pub fn charge(
   ledger: ledger_actor.ResourceLedger,
-  endpoint: decision.Endpoint,
+  endpoint: types.Endpoint,
   principal: String,
   decision_tokens: Int,
   embed_tokens: Int,
@@ -22,13 +23,9 @@ pub fn charge(
     #(
       endpoint.decision_model,
       decision_tokens,
-      decision.decision_usd_per_million(provider),
+      pure.decision_usd_per_million(provider),
     ),
-    #(
-      endpoint.embed_model,
-      embed_tokens,
-      decision.embed_usd_per_million(provider),
-    ),
+    #(endpoint.embed_model, embed_tokens, pure.embed_usd_per_million(provider)),
   ]
   |> list.filter(fn(item) { item.1 > 0 })
   |> list.each(fn(item) {
@@ -36,7 +33,7 @@ pub fn charge(
     ledger_actor.record_llm_usage(
       ledger,
       principal,
-      decision.provider_name(provider),
+      pure.provider_name(provider),
       model,
       tokens,
       0,
@@ -51,7 +48,7 @@ pub fn charge(
 /// releases the reservation when nothing was spent.
 pub fn admit(
   ledger: ledger_actor.ResourceLedger,
-  endpoint: decision.Endpoint,
+  endpoint: types.Endpoint,
   principal: String,
   cap_usd: Float,
   estimate_tokens: Int,
@@ -60,7 +57,7 @@ pub fn admit(
   let call_id = "memory:" <> int.to_string(unique_integer())
   let estimate =
     int.to_float(estimate_tokens)
-    *. decision.decision_usd_per_million(provider)
+    *. pure.decision_usd_per_million(provider)
     /. 1_000_000.0
   case ledger_actor.admit_llm_call(ledger, call_id, cap_usd, estimate) {
     Error(_) -> Error(Nil)
@@ -73,12 +70,12 @@ pub fn admit(
               ledger_actor.try_record_llm_usage_with_call_id(
                 ledger,
                 principal,
-                decision.provider_name(provider),
+                pure.provider_name(provider),
                 endpoint.decision_model,
                 decision_tokens,
                 0,
                 int.to_float(decision_tokens)
-                  *. decision.decision_usd_per_million(provider)
+                  *. pure.decision_usd_per_million(provider)
                   /. 1_000_000.0,
                 call_id,
               )

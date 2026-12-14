@@ -9,18 +9,20 @@ import gleam/int
 import gleam/list
 import gleam/string
 import gleeunit/should
-import supernova/memory/decision
+import supernova/decision/client
+import supernova/decision/pure
+import supernova/decision/types
 
-fn answering(status: Int, body: String) -> decision.Transport {
+fn answering(status: Int, body: String) -> types.Transport {
   fn(_url, _headers, _body) { Ok(#(status, body)) }
 }
 
-fn pplx() -> decision.Endpoint {
-  decision.endpoint(decision.Perplexity, "segredo")
+fn pplx() -> types.Endpoint {
+  pure.endpoint(types.Perplexity, "segredo")
 }
 
-fn gemini() -> decision.Endpoint {
-  decision.endpoint(decision.Gemini, "segredo")
+fn gemini() -> types.Endpoint {
+  pure.endpoint(types.Gemini, "segredo")
 }
 
 pub fn perplexity_is_the_default_shape_test() {
@@ -33,13 +35,13 @@ pub fn perplexity_is_the_default_shape_test() {
     ))
   }
   let assert Ok(answers) =
-    decision.decide(
+    client.decide(
       transport,
       pplx(),
       "a conversa",
       [
-        decision.YesNo("falado", "Já?"),
-        decision.Choice("tipo", "O que é?", [
+        types.YesNo("falado", "Já?"),
+        types.Choice("tipo", "O que é?", [
           #("lembranca", "Lembrança"),
           #("conversa", "Conversa"),
         ]),
@@ -76,12 +78,12 @@ pub fn gemini_keeps_its_own_shape_test() {
     ))
   }
   let assert Ok(answers) =
-    decision.decide(transport, gemini(), "i", [decision.YesNo("t1", "q")], 1000)
+    client.decide(transport, gemini(), "i", [types.YesNo("t1", "q")], 1000)
   // JSON may write a probability as an integer.
   dict.get(answers.yes, "t1") |> should.equal(Ok(1.0))
   answers.input_tokens |> should.equal(6157)
   let assert Ok(#(url, headers, body)) = process.receive(seen, 1000)
-  url |> should.equal(decision.decisions_url(decision.Gemini))
+  url |> should.equal(pure.decisions_url(types.Gemini))
   list.contains(headers, #("x-goog-api-key", "segredo")) |> should.be_true()
   body |> string.contains("\"input\":\"i\"") |> should.be_true()
   body |> string.contains("\"model\":\"gemini-decision-1\"") |> should.be_true()
@@ -94,43 +96,37 @@ pub fn decide_times_out_test() {
     let _ = process.receive(nothing, 60_000)
     Ok(#(200, "{}"))
   }
-  decision.decide(never, pplx(), "i", [], 50)
-  |> should.equal(Error(decision.TimedOut))
+  client.decide(never, pplx(), "i", [], 50)
+  |> should.equal(Error(types.TimedOut))
 }
 
 pub fn decide_tells_a_safety_block_from_other_errors_test() {
   let blocked =
     "{\"error\":{\"message\":\"Input blocked: The prompt could not be submitted. The prompt contains sensitive words\",\"code\":\"invalid_request\"}}"
-  let assert Error(decision.Blocked(_)) =
-    decision.decide(answering(400, blocked), gemini(), "i", [], 1000)
-  let assert Error(decision.Blocked(_)) =
-    decision.decide(
+  let assert Error(types.Blocked(_)) =
+    client.decide(answering(400, blocked), gemini(), "i", [], 1000)
+  let assert Error(types.Blocked(_)) =
+    client.decide(
       answering(400, "{\"error\":{\"code\":\"safety\"}}"),
       gemini(),
       "i",
       [],
       1000,
     )
-  let assert Error(decision.HttpError(429, _)) =
-    decision.decide(answering(429, "{\"error\":{}}"), pplx(), "i", [], 1000)
-  let assert Error(decision.HttpError(400, _)) =
-    decision.decide(
+  let assert Error(types.HttpError(429, _)) =
+    client.decide(answering(429, "{\"error\":{}}"), pplx(), "i", [], 1000)
+  let assert Error(types.HttpError(400, _)) =
+    client.decide(
       answering(400, "{\"error\":{\"message\":\"too many tokens\"}}"),
       pplx(),
       "i",
       [],
       1000,
     )
-  let assert Error(decision.Unreachable("econnrefused")) =
-    decision.decide(
-      fn(_, _, _) { Error("econnrefused") },
-      pplx(),
-      "i",
-      [],
-      1000,
-    )
-  let assert Error(decision.BadResponse(_)) =
-    decision.decide(answering(200, "não é json"), pplx(), "i", [], 1000)
+  let assert Error(types.Unreachable("econnrefused")) =
+    client.decide(fn(_, _, _) { Error("econnrefused") }, pplx(), "i", [], 1000)
+  let assert Error(types.BadResponse(_)) =
+    client.decide(answering(200, "não é json"), pplx(), "i", [], 1000)
 }
 
 fn b64(bytes: BitArray) -> String {
@@ -153,7 +149,7 @@ pub fn perplexity_embeddings_come_in_batches_test() {
     ))
   }
   let assert Ok(#(vectors, tokens)) =
-    decision.embed_many(transport, pplx(), ["a", "b"], decision.Document, 1000)
+    client.embed_many(transport, pplx(), ["a", "b"], types.Document, 1000)
   vectors |> should.equal([[127.0, -128.0], [-1.0, 2.0]])
   tokens |> should.equal(14)
   let assert Ok(#(url, body)) = process.receive(seen, 1000)
@@ -184,10 +180,10 @@ pub fn perplexity_splits_long_lists_into_batches_test() {
       |> string.join(",")
     Ok(#(200, "{\"data\":[" <> data <> "],\"usage\":{\"total_tokens\":1}}"))
   }
-  let texts = list.repeat("tx", decision.embed_batch + 3)
+  let texts = list.repeat("tx", types.embed_batch + 3)
   let assert Ok(#(vectors, tokens)) =
-    decision.embed_many(transport, pplx(), texts, decision.Document, 1000)
-  list.length(vectors) |> should.equal(decision.embed_batch + 3)
+    client.embed_many(transport, pplx(), texts, types.Document, 1000)
+  list.length(vectors) |> should.equal(types.embed_batch + 3)
   tokens |> should.equal(2)
   let assert Ok(_) = process.receive(calls, 1000)
   let assert Ok(_) = process.receive(calls, 1000)
@@ -199,10 +195,10 @@ pub fn gemini_embeds_one_text_per_request_test() {
     process.send(seen, #(url, body))
     Ok(#(200, "{\"embedding\":{\"values\":[0.5,-1,0.25]}}"))
   }
-  decision.embed(transport, gemini(), "trecho", decision.Query, 1000)
+  client.embed(transport, gemini(), "trecho", types.Query, 1000)
   |> should.equal(Ok([0.5, -1.0, 0.25]))
   let assert Ok(#(url, body)) = process.receive(seen, 1000)
-  url |> should.equal(decision.embed_url(decision.Gemini))
+  url |> should.equal(pure.embed_url(types.Gemini))
   body
   |> string.contains("\"taskType\":\"RETRIEVAL_QUERY\"")
   |> should.be_true()
@@ -212,26 +208,26 @@ pub fn gemini_embeds_one_text_per_request_test() {
 /// The real transport, without the network: a bad URL and a closed local
 /// port both come back as errors, never as a crash.
 pub fn the_real_transport_reports_unreachable_test() {
-  let transport = decision.hackney_transport()
+  let transport = client.hackney_transport()
   let assert Error(_) = transport("não é url", [], "{}")
   let assert Error(_) =
     transport("http://127.0.0.1:1/v1/decisions", [#("x", "y")], "{}")
 }
 
 pub fn names_prices_summaries_and_estimates_test() {
-  decision.provider_name(decision.Perplexity) |> should.equal("perplexity")
-  decision.provider_name(decision.Gemini) |> should.equal("gemini")
-  decision.decision_usd_per_million(decision.Perplexity) |> should.equal(0.02)
-  decision.embed_usd_per_million(decision.Gemini) |> should.equal(0.2)
-  decision.error_summary(decision.TimedOut) |> should.equal("timed out")
-  decision.error_summary(decision.HttpError(429, "x"))
+  pure.provider_name(types.Perplexity) |> should.equal("perplexity")
+  pure.provider_name(types.Gemini) |> should.equal("gemini")
+  pure.decision_usd_per_million(types.Perplexity) |> should.equal(0.02)
+  pure.embed_usd_per_million(types.Gemini) |> should.equal(0.2)
+  pure.error_summary(types.TimedOut) |> should.equal("timed out")
+  pure.error_summary(types.HttpError(429, "x"))
   |> should.equal("HTTP 429: x")
-  decision.error_summary(decision.Blocked("y"))
+  pure.error_summary(types.Blocked("y"))
   |> should.equal("blocked by the safety filter: y")
-  decision.error_summary(decision.Unreachable("z"))
+  pure.error_summary(types.Unreachable("z"))
   |> should.equal("unreachable: z")
-  decision.error_summary(decision.BadResponse("w"))
+  pure.error_summary(types.BadResponse("w"))
   |> should.equal("unreadable answer: w")
-  decision.estimate_tokens("abcd") |> should.equal(3)
-  decision.int8_vector("não é base64") |> should.equal(Error(Nil))
+  pure.estimate_tokens("abcd") |> should.equal(3)
+  pure.int8_vector("não é base64") |> should.equal(Error(Nil))
 }

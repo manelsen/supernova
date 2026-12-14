@@ -24,8 +24,9 @@ import supernova/casca/closed_group_global
 import supernova/channel/port
 import supernova/config
 import supernova/core/session/history_store.{HistoryStore, StoredMessage}
+import supernova/decision/pure
+import supernova/decision/types
 import supernova/llm/provider
-import supernova/memory/decision
 import supernova/memory/runtime
 
 // 2026-11-21 12:00 in São Paulo (a Saturday).
@@ -133,7 +134,7 @@ fn settings() -> runtime.Settings {
     body: String,
   ) {
     case
-      url == decision.embed_url(decision.Gemini),
+      url == pure.embed_url(types.Gemini),
       string.contains(body, "\"passado\"")
     {
       True, _ -> Ok(#(200, "{\"embedding\":{\"values\":[1,0]}}"))
@@ -147,8 +148,8 @@ fn settings() -> runtime.Settings {
   }
   runtime.Settings(
     transport: transport,
-    endpoint: decision.endpoint(decision.Gemini, "k"),
-    thresholds: runtime.default_thresholds(decision.Gemini),
+    endpoint: pure.endpoint(types.Gemini, "k"),
+    thresholds: runtime.default_thresholds(types.Gemini),
     temporal: False,
     gate_timeout_ms: 500,
     recall_timeout_ms: 5000,

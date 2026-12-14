@@ -106,6 +106,7 @@ The layers, the dependency rule and what runs in each container are in [ARCHITEC
 - `sondas/*`: the `sonda` tool, the conductor of a probe and the tools of each kind.
 - `proativa/*`: the clock, the rules and the decision that let the agent start a conversation.
 - `aprovacao/*`: approval requests in the channels, permissions and the password vault.
+- `decision/*`: the port of the closed questions ([RFC Best-of-3](../rfc/RFC-best-of-3.md), 3): `decision/types` (what is asked and answered), `decision/pure` (the body, the reading of an answer, the error summary) and `decision/client` (the call, holding the injected transport and the deadline). The memory and the Best-of-3 ask through it.
 - `memory/*`: the gate, `lembrar` and their index, client, cost and metrics ([PRD-M](../prd/PRD-M-memoria.md)); off unless `conversation.recall.enabled`.
 - `computador/`: the image of each person's computer, run on gVisor.
 - `despachante/`: the dispatcher, the only container with the Docker socket.

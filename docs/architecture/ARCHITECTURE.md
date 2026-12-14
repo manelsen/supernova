@@ -16,12 +16,12 @@ Supernova follows a hexagonal architecture with an effectful shell ([PRD Hexagon
 | Layer | Where | May import |
 |---|---|---|
 | Core | `core/`, `self/`, `memory/`, `agenda/`, `aprovacao/` | the core and the ports |
-| Ports | `channel/port`, `channel/traits`, `channel/traits/*`, `llm/provider` | types |
+| Ports | `channel/port`, `channel/traits`, `channel/traits/*`, `llm/provider`, `decision/types`, `decision/pure` | types |
 | Channel | the rest of `channel/`: what the channels share | ports, core |
 | Adapters | `adapters/`, `tools/`, the rest of `llm/` | ports, channel, core |
 | Shell | `supernova.gleam`, `config`, `casca/` (composition: the channel registry, the Fênix tree and its note), the `*_main` programs, `harness/`, `sim/`, `stress/`, `instalacao/` | everything |
 
-`health/`, `metrics/`, `tracing/`, `infra/`, `proativa/`, `sondas/` and `agenda_google/` have no layer yet and answer to no rule.
+`health/`, `metrics/`, `tracing/`, `infra/`, `proativa/`, `sondas/`, `agenda_google/` and `decision/client` have no layer yet and answer to no rule. `decision/client` is the transport of the decision port: it performs the call, so it is no contract — calling an effect a port would let the core import the network as if it were types. R1 covers `decision/pure` even outside `core/`, because its name promises purity.
 
 Inside the core, each component splits into `types` (data), `pure` (decisions, no effect) and `actor` (state and effects). Two rules are checked by `make arquitetura`, in CI and in the quality gates:
 
@@ -60,7 +60,8 @@ Twelve of the thirteen answer to a name in `llm/client`: `openai`, `anthropic`, 
 |---|---|---|
 | The agent's turns | the default provider, or the person's `/model` choice | `core/executor`, `llm/client` |
 | Reading media people send (audio, video, documents, stickers) and the voice of answers | `media.reader_model` (Gemini) | `llm/gemini_media`, `channel/media_reading`, `channel/voice` |
-| Memory: the gate and `lembrar` | `conversation.recall` (a decision model; off by default) | `memory/gate`, `memory/recall`, `memory/decision` |
+| Memory: the gate and `lembrar` | `conversation.recall` (a decision model; off by default) | `memory/gate`, `memory/recall`, `decision/client` |
+| The closed questions of a judgement | `best_of.decider` (off by default) | `decision/client`, `decision/pure` |
 | Reflection, drift and birth | the agent's provider | `self/reflection`, `self/drift`, `self/birth` |
 | Starting a conversation | a cheap call per window | `proativa/decisor` |
 | A probe's conductor | the agent's provider, with only the tools of the probe's kind | `sondas/condutor` |
@@ -85,6 +86,7 @@ Every one of these calls is admitted through the resource ledger before it is ma
 - `aprovacao/*`: approvals in the channels and the password vault.
 - `proativa/*`: when the agent may start a conversation.
 - `sondas/*`: probes the agent sends to work for its person.
+- `decision/*`: the port of the closed questions — the body, the reading of an answer and the call, shared by the memory and by the Best-of-3.
 - `memory/*`: the memory gate and `lembrar`.
 - `tools/*`: built-in tools, including `computador`. `core/tool_dispatch` is the single place that knows the concrete tool modules.
 - `health/*`, `metrics/*`, `tracing/*`: health endpoints and instrumentation (see `docs/operations/OBSERVABILITY.md`).
