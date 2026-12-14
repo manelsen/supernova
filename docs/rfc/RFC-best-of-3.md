@@ -258,6 +258,7 @@ gastar esses acionamentos com a chave ligada. O que a bancada precisa:
   `best_of_risk`, `best_of_turns_total` e o que as métricas do §7 contam; dos
   dois lados entram o custo do ledger e a latência.
 
-Sem sombra, é o risco médio da bancada que a PRD-D6 usa. A comparação com a
-conversa real fica para a primeira semana com a chave ligada, olhando
-`best_of_turns_total` e `best_of_risk` no painel.
+Sem sombra, é a nota da rubrica da bancada, com o custo do ledger e a latência,
+que a PRD-D6 usa — nunca o `best_of_risk` sozinho, que só existe do lado ligado.
+A comparação com a conversa real fica para a primeira semana com a chave ligada,
+olhando `best_of_turns_total` e `best_of_risk` no painel.
