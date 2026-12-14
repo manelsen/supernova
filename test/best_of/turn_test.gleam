@@ -519,7 +519,7 @@ pub fn the_losers_tool_calls_never_run_and_are_counted_test() {
       ..executor.empty_run_context(),
       invoke_tool: Some(invoke),
     )
-  let assert Ok(response) =
+  let result =
     with_best_of(settings(judging("candidato 2", seen)), fn() {
       executor.run_with_context(
         [
@@ -533,13 +533,22 @@ pub fn the_losers_tool_calls_never_run_and_are_counted_test() {
         ambiente: closed_group_global.ambiente(),
       )
     })
+
+  // Tudo o que a execução deixou é lido e o registro global é limpo antes da
+  // primeira asserção: um `should` que falhe interrompe o teste ali, e deixar o
+  // painel apontando para o ator deste teste faria os seguintes lerem lixo —
+  // uma cascata de falhas que esconde a primeira.
+  let exposed = metrics_actor.get_metrics(metrics)
+  let tools_that_ran = drain(ran, [])
+  metrics_global.clear_metrics()
+
+  let assert Ok(response) = result
   response.content |> should.equal("pronto")
 
   // A única ferramenta que rodou é a da vencedora.
-  drain(ran, []) |> should.equal(["teste_2"])
+  tools_that_ran |> should.equal(["teste_2"])
 
   // E as das duas que perderam ficam no painel: propostas, não execuções.
-  let exposed = metrics_actor.get_metrics(metrics)
   exposed
   |> string.contains("best_of_discarded_tool_calls_total{tool=\"teste_1\"} 1")
   |> should.be_true()
@@ -551,7 +560,6 @@ pub fn the_losers_tool_calls_never_run_and_are_counted_test() {
   exposed
   |> string.contains("best_of_discarded_tool_calls_total{tool=\"teste_2\"}")
   |> should.be_false()
-  metrics_global.clear_metrics()
 }
 
 /// O contrário também tem de valer: quando nenhuma perdedora propõe
@@ -580,7 +588,7 @@ pub fn a_loser_that_proposes_no_tool_discards_nothing_test() {
   ]
   // Sem `-ferramenta`, nenhuma das três propõe nada: há disputa e há perdedoras,
   // mas nenhuma ação foi pedida.
-  let assert Ok(_) =
+  let result =
     with_best_of(settings(judging("candidato 2", process.new_subject())), fn() {
       executor.run_with_context(
         [provider.user_message("[mock-candidatos:t41] faça o de sempre")],
@@ -590,8 +598,11 @@ pub fn a_loser_that_proposes_no_tool_discards_nothing_test() {
         ambiente: closed_group_global.ambiente(),
       )
     })
-  metrics_actor.get_metrics(metrics)
+  let exposed = metrics_actor.get_metrics(metrics)
+  metrics_global.clear_metrics()
+
+  let assert Ok(_) = result
+  exposed
   |> string.contains("best_of_discarded_tool_calls_total")
   |> should.be_false()
-  metrics_global.clear_metrics()
 }
