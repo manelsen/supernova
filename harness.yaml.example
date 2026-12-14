@@ -19,3 +19,15 @@ budget:
 reflection:
   every_turns: 6
 turn_timeout_seconds: 120
+
+# O Best-of-3 na bancada (PRD-best-of-3, E4). Mesmo formato do supernova.yaml;
+# a chave do decisor vem do ambiente (SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY),
+# nunca deste arquivo. `--best-of on|off` sobrepõe o `enabled` numa passada.
+# best_of:
+#   enabled: false
+#   candidates: 3
+#   margin: 0.15
+#   decider:
+#     provider: perplexity
+#   reserve:
+#     provider: gemini

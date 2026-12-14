@@ -31,9 +31,31 @@ Opções:
 | `--long` | desligado | inclui cenários `"long": true` |
 | `--skip-calibration` | desligado | pula a calibração (relatório sai marcado) |
 | `--keep-data` | desligado | mantém o `data_dir` de cada execução |
+| `--best-of` | o que diz o `harness.yaml` | `on` ou `off`: liga o Best-of-3 nesta passada sem editar o arquivo |
 
 Cada execução cria um `data_dir` novo com o marcador `.harness`. O harness se
 recusa a usar um diretório existente sem esse marcador.
+
+## Best-of-3 na bancada
+
+A seção `best_of` do `harness.yaml` tem o mesmo formato do `supernova.yaml`
+(`enabled`, `candidates`, `margin`, `generation_timeout_ms`,
+`decision_timeout_ms`, `decider`, `reserve`). Ela existe porque a bancada da E4
+([PRD-best-of-3](prd/PRD-best-of-3.md), D10) compara **duas configurações da
+mesma conversa**, e sem ela o harness não publica nada: as duas passadas rodam
+uma chamada só e o relatório compara a mesma coisa com ele mesmo.
+
+```sh
+./scripts/harness.sh --scenario best_of_fidelidade --best-of off --runs 1
+./scripts/harness.sh --scenario best_of_fidelidade --best-of on  --runs 1
+```
+
+Com a chave ligada, cada turno do cenário faz **três gerações** e as julga
+(D1/D7); desligada, faz uma. A chave do decisor vem do ambiente
+(`SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY`, ou a do provedor configurado), e uma
+passada com `enabled: true` sem ela é **recusada antes de rodar**, nomeando a
+variável — a bancada não reporta um turno julgado que ninguém julgou. O
+`harness.yaml` é local (não entra no git), então a chave nunca está nele.
 
 ## Modelos
 

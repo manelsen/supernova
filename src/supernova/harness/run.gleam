@@ -1,6 +1,7 @@
 //// Harness CLI: run scenarios, apply deterministic checks and the judge,
 //// account cost, and write the report.
 
+import envoy
 import gleam/dict
 import gleam/erlang/process
 import gleam/float
@@ -10,7 +11,10 @@ import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
 import gleam/string
+import supernova/best_of/types as best_of_types
 import supernova/config as agent_config_module
+import supernova/decision/client as decision_client
+import supernova/harness/best_of
 import supernova/harness/calibration
 import supernova/harness/checks
 import supernova/harness/cli_model
@@ -37,6 +41,9 @@ pub type Options {
     skip_calibration: Bool,
     keep_data: Bool,
     mock_persona_cost: Float,
+    /// `--best-of on|off` runs the same scenario both ways without editing
+    /// `harness.yaml`; None keeps what the file says (PRD-D10).
+    best_of: Option(Bool),
   )
 }
 
@@ -51,6 +58,7 @@ pub fn default_options() -> Options {
     skip_calibration: False,
     keep_data: False,
     mock_persona_cost: 0.0,
+    best_of: None,
   )
 }
 
@@ -85,6 +93,12 @@ fn parse_args_loop(
       parse_args_loop(rest, Options(..options, skip_calibration: True))
     ["--keep-data", ..rest] ->
       parse_args_loop(rest, Options(..options, keep_data: True))
+    ["--best-of", value, ..rest] ->
+      case value {
+        "on" -> parse_args_loop(rest, Options(..options, best_of: Some(True)))
+        "off" -> parse_args_loop(rest, Options(..options, best_of: Some(False)))
+        _ -> Error("invalid --best-of: " <> value <> " (on or off)")
+      }
     [unknown, ..] -> Error("unknown argument: " <> unknown)
   }
 }
@@ -112,8 +126,38 @@ pub fn main() -> Nil {
   }
 }
 
+/// Publishes the Best-of-3 this pass runs with, runs it, and leaves nothing
+/// behind: the two configurations of the bench cannot share settings.
 pub fn execute(options: Options) -> Result(report.Report, String) {
   use harness <- result.try(harness_config.load(options.config_path))
+  use published <- result.try(published_best_of(harness, options))
+  best_of.publish(published)
+  let outcome = run_session(options, harness)
+  best_of.publish(None)
+  outcome
+}
+
+/// The settings of this pass, or None when it runs without the Best-of-3.
+fn published_best_of(
+  harness: harness_config.HarnessConfig,
+  options: Options,
+) -> Result(Option(best_of_types.Settings), String) {
+  let configured = case harness.best_of {
+    Some(configured) -> configured
+    None -> agent_config_module.default_best_of_config()
+  }
+  let chosen = case options.best_of {
+    None -> configured
+    Some(enabled) ->
+      agent_config_module.BestOfConfig(..configured, enabled: enabled)
+  }
+  best_of.settings(chosen, decision_client.hackney_transport(), envoy.get)
+}
+
+fn run_session(
+  options: Options,
+  harness: harness_config.HarnessConfig,
+) -> Result(report.Report, String) {
   use agent <- result.try(agent_config(harness))
   let root = "priv/harness"
   use selected <- result.try(load_scenarios(root, options))

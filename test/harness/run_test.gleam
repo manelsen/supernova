@@ -1,5 +1,6 @@
 import envoy
 import gleam/list
+import gleam/option.{None}
 import gleam/string
 import gleeunit/should
 import supernova/harness/report
@@ -32,6 +33,7 @@ fn base_options(root: String) -> run.Options {
     skip_calibration: False,
     keep_data: False,
     mock_persona_cost: 0.0,
+    best_of: None,
   )
 }
 
