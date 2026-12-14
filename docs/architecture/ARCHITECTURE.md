@@ -61,7 +61,7 @@ Twelve of the thirteen answer to a name in `llm/client`: `openai`, `anthropic`, 
 | The agent's turns | the default provider, or the person's `/model` choice | `core/executor`, `llm/client` |
 | Reading media people send (audio, video, documents, stickers) and the voice of answers | `media.reader_model` (Gemini) | `llm/gemini_media`, `channel/media_reading`, `channel/voice` |
 | Memory: the gate and `lembrar` | `conversation.recall` (a decision model; off by default) | `memory/gate`, `memory/recall`, `decision/client` |
-| The closed questions of a judgement | `best_of.decider` (off by default) | `decision/client`, `decision/pure` |
+| The closed questions of a judgement | `best_of.decider` and `best_of.decider.reserve` (off by default) | `decision/client`, `decision/pure` |
 | Reflection, drift and birth | the agent's provider | `self/reflection`, `self/drift`, `self/birth` |
 | Starting a conversation | a cheap call per window | `proativa/decisor` |
 | A probe's conductor | the agent's provider, with only the tools of the probe's kind | `sondas/condutor` |
@@ -86,7 +86,7 @@ Every one of these calls is admitted through the resource ledger before it is ma
 - `aprovacao/*`: approvals in the channels and the password vault.
 - `proativa/*`: when the agent may start a conversation.
 - `sondas/*`: probes the agent sends to work for its person.
-- `best_of/*`: the Best-of-3's judgement — risk, winner and tie-break, pure, with the turn still to come in E3.
+- `best_of/*`: the Best-of-3 — risk, winner and tie-break (pure), the three generations and the judgement (`actor`), and the settings the boot publishes (`boot`). The turn calls it from `core/executor` when `best_of.enabled`.
 - `decision/*`: the port of the closed questions — the body, the reading of an answer and the call, shared by the memory and by the Best-of-3.
 - `memory/*`: the memory gate and `lembrar`.
 - `tools/*`: built-in tools, including `computador`. `core/tool_dispatch` is the single place that knows the concrete tool modules.

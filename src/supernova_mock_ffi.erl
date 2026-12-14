@@ -1,5 +1,5 @@
 -module(supernova_mock_ffi).
--export([ensure_hackney/0, clear_prompts/0, record_prompt/1, prompts/0, sim_http/5, network_fail_once/1, clock_set/1, clock_now/0]).
+-export([ensure_hackney/0, clear_prompts/0, record_prompt/1, prompts/0, sim_http/5, network_fail_once/1, clock_set/1, clock_now/0, clear_candidates/0, candidate_index/1]).
 
 -define(max_prompts, 200).
 
@@ -43,3 +43,30 @@ record_prompt(Prompt) ->
 
 prompts() ->
     persistent_term:get({supernova, mock_prompts}, []).
+
+%% The Best-of-3 tests ask the three generations of one turn for an index:
+%% each gets a different number, atomically, so the mock writes three
+%% distinct candidates from the same prompt. The key is the turn's, taken from
+%% the marker in the message, so two turns never share a counter and a test
+%% never depends on the order the turns ran in.
+-define(candidates_table, supernova_mock_candidates).
+
+clear_candidates() ->
+    case ets:info(?candidates_table, size) of
+        undefined ->
+            Table = ets:new(?candidates_table, [named_table, public, set, {write_concurrency, true}]),
+            %% The table outlives the process that made it, so a worker's
+            %% death never takes the counter with it.
+            catch ets:give_away(Table, whereis(init), []),
+            ok;
+        _ ->
+            ets:delete_all_objects(?candidates_table),
+            ok
+    end.
+
+candidate_index(Key) ->
+    case ets:info(?candidates_table, size) of
+        undefined -> _ = clear_candidates();
+        _ -> ok
+    end,
+    ets:update_counter(?candidates_table, Key, {2, 1}, {Key, 0}).

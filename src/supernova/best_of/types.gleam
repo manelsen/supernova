@@ -5,6 +5,8 @@
 //// turn in `best_of/actor`.
 
 import gleam/dict.{type Dict}
+import gleam/option.{type Option}
+import supernova/decision/types as decision
 import supernova/llm/provider
 
 /// One of the answers the model wrote, as it would be delivered.
@@ -47,6 +49,9 @@ pub type Outcome {
     response: provider.ChatResponse,
     risk: Risk,
     chosen_by: ChosenBy,
+    /// Every judged candidate with its risk, lowest first: the turn records
+    /// the winner's risk and the others' (RFC, 7).
+    ranking: List(#(Candidate, Risk)),
   )
 }
 
@@ -57,4 +62,22 @@ pub type Failure {
   /// Nothing was judged, so nothing is delivered: the principal and the
   /// reserve both failed (PRD-D9), with why each call came back empty.
   JudgeFailed(reasons: List(String))
+}
+
+/// What the turn needs to run the Best-of-3 (docs/rfc/RFC-best-of-3.md, 5 and
+/// 6): the deciders, the transport they answer on, and the numbers of the
+/// configuration. The boot builds it from `best_of` and publishes it, so the
+/// executor never reads a key or a clock of its own.
+pub type Settings {
+  Settings(
+    decider: decision.Endpoint,
+    /// D9: judges everything the principal failed to judge; None turns a
+    /// principal failure into the turn's explicit error.
+    reserve: Option(decision.Endpoint),
+    transport: decision.Transport,
+    candidates: Int,
+    margin: Float,
+    generation_timeout_ms: Int,
+    decision_timeout_ms: Int,
+  )
 }

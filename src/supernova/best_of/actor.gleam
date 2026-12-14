@@ -6,10 +6,12 @@
 //// `generate`, so this module never talks to a provider and a test never needs
 //// a network.
 
+import gleam/dict
 import gleam/erlang/process
 import gleam/int
 import gleam/list
 import gleam/result
+import supernova/best_of/metrics
 import supernova/best_of/pure
 import supernova/best_of/types
 import supernova/decision/pure as port
@@ -64,7 +66,12 @@ fn collect(
     _ ->
       case process.receive(replies, left(deadline, now)) {
         Error(Nil) -> {
-          list.each(pending, fn(worker) { process.kill(worker.1) })
+          // Whoever is still running at the deadline did not compete: it is
+          // killed, and the turn counts it as a timeout.
+          list.each(pending, fn(worker) {
+            process.kill(worker.1)
+            metrics.candidate("timeout")
+          })
           #(list.reverse(survivors), list.reverse(failures))
         }
         Ok(#(index, result)) -> {
@@ -151,34 +158,53 @@ pub fn choose(
   now: fn() -> Int,
   judge: Judge,
 ) -> Result(types.Outcome, types.Failure) {
-  use answers <- result.try(score_all(candidates, deadline_ms, now, judge))
+  use scored <- result.try(score_all(candidates, deadline_ms, now, judge))
+  // The answers come back in the order they arrived, not in the order the
+  // candidates were asked in: each score is paired with its own candidate by
+  // the index it was asked with, never by position in a list.
+  let by_index = dict.from_list(scored)
   let risks =
-    list.map2(candidates, answers, fn(candidate, answers) {
+    list.map(candidates, fn(candidate) {
+      let answers =
+        dict.get(by_index, candidate.0.index)
+        |> result.unwrap(unjudged())
       #(candidate.0, pure.risk(answers, pure.fidelity_weights()))
     })
   case pure.ranking(risks) {
     [] -> Error(types.NoCandidate(["nada julgado"]))
-    [only] -> deliver(candidates, only, types.LowestRisk)
+    [only] -> deliver(candidates, only, types.LowestRisk, risks)
     [lowest, runner_up, ..] ->
       case pure.needs_tie_break(lowest.1, runner_up.1, margin) {
-        False -> deliver(candidates, lowest, types.LowestRisk)
+        False -> deliver(candidates, lowest, types.LowestRisk, risks)
         True ->
           case tie_break(lowest.0, runner_up.0, deadline_ms, now, judge) {
             Error(reasons) -> Error(types.JudgeFailed(reasons))
             Ok(winner) ->
               case winner.index == lowest.0.index {
-                True -> deliver(candidates, lowest, types.TieBreak)
-                False -> deliver(candidates, runner_up, types.TieBreak)
+                True -> deliver(candidates, lowest, types.TieBreak, risks)
+                False -> deliver(candidates, runner_up, types.TieBreak, risks)
               }
           }
       }
   }
 }
 
+/// A candidate without an answer risks everything: fail closed, never clean.
+fn unjudged() -> decision.Answers {
+  decision.Answers(
+    yes: dict.from_list(
+      list.map(dict.keys(pure.fidelity_weights()), fn(fault) { #(fault, 1.0) }),
+    ),
+    choices: dict.new(),
+    input_tokens: 0,
+  )
+}
+
 fn deliver(
   candidates: List(#(types.Candidate, provider.ChatResponse)),
   chosen: #(types.Candidate, types.Risk),
   chosen_by: types.ChosenBy,
+  ranking: List(#(types.Candidate, types.Risk)),
 ) -> Result(types.Outcome, types.Failure) {
   case
     list.find(candidates, fn(candidate) { candidate.0.index == chosen.0.index })
@@ -189,6 +215,7 @@ fn deliver(
         response: candidate.1,
         risk: chosen.1,
         chosen_by: chosen_by,
+        ranking: ranking,
       ))
     Error(Nil) -> Error(types.NoCandidate(["vencedor sem resposta"]))
   }
@@ -201,7 +228,7 @@ fn score_all(
   deadline_ms: Int,
   now: fn() -> Int,
   judge: Judge,
-) -> Result(List(decision.Answers), types.Failure) {
+) -> Result(List(#(Int, decision.Answers)), types.Failure) {
   case ask_all(candidates, types.Principal, deadline_ms, now, judge) {
     Ok(answers) -> Ok(answers)
     Error(principal) ->
@@ -219,7 +246,7 @@ fn ask_all(
   deadline_ms: Int,
   now: fn() -> Int,
   judge: Judge,
-) -> Result(List(decision.Answers), List(String)) {
+) -> Result(List(#(Int, decision.Answers)), List(String)) {
   let questions = port.fidelity_questions()
   let replies = process.new_subject()
   let workers =
@@ -246,11 +273,11 @@ fn collect_scores(
     #(Int, Result(decision.Answers, decision.DecisionError)),
   ),
   pending: List(#(Int, process.Pid)),
-  scored: List(decision.Answers),
+  scored: List(#(Int, decision.Answers)),
   failures: List(String),
   deadline: Int,
   now: fn() -> Int,
-) -> #(List(decision.Answers), List(String)) {
+) -> #(List(#(Int, decision.Answers)), List(String)) {
   case pending {
     [] -> #(list.reverse(scored), list.reverse(failures))
     _ -> {
@@ -270,7 +297,7 @@ fn collect_scores(
               collect_scores(
                 replies,
                 pending,
-                [answers, ..scored],
+                [#(index, answers), ..scored],
                 failures,
                 deadline,
                 now,

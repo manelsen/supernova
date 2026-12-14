@@ -119,6 +119,10 @@ case config.best_of.enabled {
 }
 ```
 
+Só a **primeira** chamada do turno se multiplica: as rodadas seguintes já
+levam o resultado das ferramentas do vencedor, e gerar três respostas sobre elas
+compraria três vezes a mesma coisa. `depth == 0` é o critério no executor.
+
 `best_of.run` faz, nesta ordem:
 
 1. admite e dispara as três gerações com o **mesmo** prompt — o mesmo prefixo
@@ -176,6 +180,15 @@ Métricas novas, no mesmo formato das de hoje:
 | `best_of_candidates_total` | counter | `result` (`ok`, `error`, `timeout`, `blocked`) |
 | `best_of_decider_failed_total` | counter | `decisor` (`principal`, `reserva`) — D9 |
 | `best_of_risk` | histogram | `winner` (`true`, `false`) |
+
+Quem conta o quê: a geração que volta conta `ok` ou `error` (e `blocked` quando
+o provedor recusa por filtro), e quem conta `timeout` é o ator, que é o único a
+saber que a candidata chegou depois do prazo — uma geração que volta atrasada
+fica com o seu `ok` e com o `timeout`, porque ela foi chamada e não competiu.
+`best_of_risk` observa cada candidata julgada, com `winner` dizendo qual foi
+entregue. `best_of_decider_failed_total` conta a chamada de julgamento que
+falhou, com o nome de quem foi chamado, então o reserva assumindo aparece como
+`decisor="principal"` e a falha do reserva como `decisor="reserva"`.
 
 O painel ganha os três. O relatório da E4 compara risco médio, turnos com
 alguma falha e custo por turno entre `best_of.enabled: false` e `true`, no

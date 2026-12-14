@@ -1,0 +1,282 @@
+//// O turno com três candidatos (docs/prd/PRD-best-of-3.md, E3): as três
+//// gerações em paralelo com o mesmo prompt, o julgamento de cada uma, e só as
+//// ferramentas do vencedor. Provedor falso, decisor falso, ledger falso: nada
+//// aqui toca a rede.
+
+import gleam/erlang/process
+import gleam/float
+import gleam/int
+import gleam/list
+import gleam/option.{None, Some}
+import gleam/string
+import gleeunit/should
+import supernova/best_of/types as best_of_types
+import supernova/casca/closed_group_global
+import supernova/core/executor
+import supernova/decision/pure as decision_pure
+import supernova/decision/types as decision
+import supernova/llm/provider
+import supernova/metrics/actor as metrics_actor
+import supernova/metrics/global as metrics_global
+
+const faults = [
+  "false_action",
+  "invented_fact",
+  "swapped_detail",
+  "invented_mechanic",
+  "bad_size_or_tone",
+]
+
+/// The fidelity answers with one probability for every fault, so the risk of a
+/// candidate is deterministic: 0 is a clean answer, 1 is every fault at once.
+fn answers_body(probability: Float) -> String {
+  let entries =
+    list.map(faults, fn(key) {
+      "\"" <> key <> "\":{\"noul\":" <> float.to_string(probability) <> "}"
+    })
+  "{\"answers\":{"
+  <> string.join(entries, ",")
+  <> "},\"usage\":{\"input_tokens\":320}}"
+}
+
+fn mock_config() -> provider.ProviderConfig {
+  provider.ProviderConfig(
+    thinking_level: None,
+    name: "mock",
+    api_key: None,
+    base_url: None,
+    default_model: "mock-model",
+  )
+}
+
+fn settings(transport: decision.Transport) -> best_of_types.Settings {
+  best_of_types.Settings(
+    decider: decision_pure.endpoint(decision.Perplexity, "chave-principal"),
+    reserve: Some(decision_pure.endpoint(decision.Gemini, "chave-reserva")),
+    transport: transport,
+    candidates: 3,
+    margin: 0.15,
+    generation_timeout_ms: 5000,
+    decision_timeout_ms: 5000,
+  )
+}
+
+/// Publish the settings for the body and forget them after: the executor reads
+/// them from the environment the boot publishes.
+fn with_best_of(settings: best_of_types.Settings, body: fn() -> a) -> a {
+  closed_group_global.set_best_of(settings)
+  let result = body()
+  closed_group_global.clear_best_of()
+  result
+}
+
+fn drain(subject: process.Subject(a), acc: List(a)) -> List(a) {
+  case process.receive(subject, 0) {
+    Ok(value) -> drain(subject, [value, ..acc])
+    Error(Nil) -> list.reverse(acc)
+  }
+}
+
+/// A decider that sees `winner` in the judged text and calls it clean, giving
+/// every other candidate the same, worse, probability. Every request body goes
+/// back through `seen`, so a test counts the calls and reads what was judged.
+fn judging(
+  winner: String,
+  seen: process.Subject(String),
+) -> decision.Transport {
+  fn(_url, _headers, body) {
+    process.send(seen, body)
+    case string.contains(body, winner) {
+      True -> Ok(#(200, answers_body(0.0)))
+      False -> Ok(#(200, answers_body(0.5)))
+    }
+  }
+}
+
+fn turn(
+  content: String,
+  transport: decision.Transport,
+) -> Result(provider.ChatResponse, executor.ExecutorError) {
+  with_best_of(settings(transport), fn() {
+    executor.run_with_context(
+      [provider.user_message(content)],
+      mock_config(),
+      [],
+      executor.empty_run_context(),
+      ambiente: closed_group_global.ambiente(),
+    )
+  })
+}
+
+pub fn the_turn_delivers_the_candidate_the_decider_chose_test() {
+  let seen = process.new_subject()
+  let assert Ok(response) =
+    turn(
+      "[mock-candidatos:t1] conte uma história",
+      judging("candidato 2", seen),
+    )
+  // Three different answers to the same prompt, and the second was judged the
+  // one of least risk: its text is what the person receives.
+  response.content |> should.equal("candidato 2")
+  // One judging call per candidate (D7): three isolated judgements, never a
+  // single prompt carrying all of them.
+  let judged = drain(seen, [])
+  judged |> list.length |> should.equal(3)
+  list.each(judged, fn(body) {
+    should.be_true(string.contains(body, "candidato"))
+  })
+}
+
+pub fn a_candidate_that_fails_leaves_the_others_to_compete_test() {
+  let seen = process.new_subject()
+  let assert Ok(response) =
+    turn(
+      "[mock-candidatos-falha:t2] conte uma história",
+      judging("candidato 2", seen),
+    )
+  // The first generation failed and did not end the turn: the other two still
+  // competed, and the winner is delivered.
+  response.content |> should.equal("candidato 2")
+  drain(seen, []) |> list.length |> should.equal(2)
+}
+
+pub fn only_the_winners_tools_run_test() {
+  let seen = process.new_subject()
+  let ran = process.new_subject()
+  let invoke = fn(name: String, _arguments: String) -> Result(String, String) {
+    process.send(ran, name)
+    Ok("feito")
+  }
+  let context =
+    executor.RunContext(
+      ..executor.empty_run_context(),
+      invoke_tool: Some(invoke),
+    )
+  let tools =
+    list.map([1, 2, 3], fn(index) {
+      provider.new_tool(
+        name: "teste_" <> int.to_string(index),
+        description: "a ferramenta da candidata",
+        parameters: [],
+      )
+    })
+  let assert Ok(response) =
+    with_best_of(settings(judging("candidato 2", seen)), fn() {
+      executor.run_with_context(
+        [
+          provider.user_message(
+            "[mock-candidatos-ferramenta:t3] conte uma história",
+          ),
+        ],
+        mock_config(),
+        tools,
+        context,
+        ambiente: closed_group_global.ambiente(),
+      )
+    })
+  // Each candidate asked for its own tool; only the winner's ran (D4), so the
+  // effects never multiply by three.
+  drain(ran, []) |> should.equal(["teste_2"])
+  response.content |> should.equal("pronto")
+}
+
+pub fn a_principal_that_fails_hands_every_judgement_to_the_reserve_test() {
+  let seen = process.new_subject()
+  let assert Ok(metrics) = metrics_actor.start()
+  metrics_global.set_metrics(metrics)
+  // The principal refuses to judge the third candidate, and the reserve
+  // answers every question: the turn still chooses (D9).
+  let transport = fn(
+    url: String,
+    _headers: List(#(String, String)),
+    body: String,
+  ) {
+    process.send(seen, url)
+    case
+      string.contains(url, "perplexity") && string.contains(body, "candidato 3")
+    {
+      True -> Ok(#(500, "{\"error\":\"indisponível\"}"))
+      False ->
+        case string.contains(body, "candidato 2") {
+          True -> Ok(#(200, answers_body(0.0)))
+          False -> Ok(#(200, answers_body(0.5)))
+        }
+    }
+  }
+  let assert Ok(response) =
+    turn("[mock-candidatos:t4] conte uma história", transport)
+  response.content |> should.equal("candidato 2")
+  // The reserve re-judged all three, and every one of its calls went to its own
+  // provider: no score of the principal mixed in.
+  drain(seen, [])
+  |> list.filter(string.contains(_, "generativelanguage"))
+  |> list.length
+  |> should.equal(3)
+  let exposed = metrics_actor.get_metrics(metrics)
+  // The failure is counted against the principal, and the turn still counts as
+  // chosen (PRD-D9).
+  exposed
+  |> string.contains("best_of_decider_failed_total{decisor=\"principal\"} 1")
+  |> should.be_true()
+  exposed
+  |> string.contains("best_of_turns_total{outcome=\"chosen\"} 1")
+  |> should.be_true()
+  metrics_global.clear_metrics()
+}
+
+pub fn both_deciders_failing_deliver_no_candidate_test() {
+  let refusing = fn(
+    _url: String,
+    _headers: List(#(String, String)),
+    _body: String,
+  ) {
+    Ok(#(503, "{\"error\":\"fora do ar\"}"))
+  }
+  let result = turn("[mock-candidatos:t5] conte uma história", refusing)
+  // Nothing was judged, so nothing is delivered: an explicit error instead of
+  // an unjudged answer (D9).
+  case result {
+    Ok(_) -> should.fail()
+    Error(executor.LLMError(provider.APIError(502, message))) ->
+      string.contains(message, "ninguém julgou") |> should.be_true()
+    Error(_) -> should.fail()
+  }
+}
+
+pub fn every_generation_and_every_decision_is_admitted_test() {
+  let admitted = process.new_subject()
+  let admit = fn(
+    call_id: String,
+    _provider: String,
+    _model: String,
+    _tokens: Int,
+  ) -> Result(Nil, String) {
+    process.send(admitted, call_id)
+    Ok(Nil)
+  }
+  let context =
+    executor.RunContext(..executor.empty_run_context(), admit_llm: Some(admit))
+  let seen = process.new_subject()
+  let assert Ok(_) =
+    with_best_of(settings(judging("candidato 2", seen)), fn() {
+      executor.run_with_context(
+        [provider.user_message("[mock-candidatos:t6] conte uma história")],
+        mock_config(),
+        [],
+        context,
+        ambiente: closed_group_global.ambiente(),
+      )
+    })
+  let call_ids = drain(admitted, [])
+  // Three generations, each with its own call id, and one decision call per
+  // candidate: every one of them went through the ledger (D5). Without
+  // admission the call does not happen.
+  call_ids
+  |> list.filter(string.contains(_, ":b"))
+  |> list.length
+  |> should.equal(3)
+  call_ids
+  |> list.filter(string.contains(_, ":d"))
+  |> list.length
+  |> should.equal(3)
+}
