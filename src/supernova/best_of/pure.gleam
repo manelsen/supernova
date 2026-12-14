@@ -117,18 +117,20 @@ pub fn tie_break(
   // scored worse in front than it did behind: `front < behind`. Comparing the
   // two probabilities directly says the same thing without a sum and two
   // halvings, so no rounding can move a cancelled bias off the tie.
-  let front = probability_of(forward, first_option)
-  let behind = probability_of(reverse, first_option)
-  case front <. behind {
-    True -> second
-    False -> first
+  case probability_of(forward), probability_of(reverse) {
+    Ok(front), Ok(behind) ->
+      case front <. behind {
+        True -> second
+        False -> first
+      }
+    // One order answering and the other not is not half a decision: with a
+    // single order the bias has nothing to cancel against, so the tie stands
+    // and falls on the first candidate, as an unanswered tie-break does.
+    _, _ -> first
   }
 }
 
-fn probability_of(answers: decision.Answers, option: String) -> Float {
-  case dict.get(answers.choices, tie_break_key) {
-    Ok(probabilities) -> dict.get(probabilities, option) |> result.unwrap(0.5)
-    // The judge did not answer: nothing to weigh, and the caller decides.
-    Error(_) -> 0.5
-  }
+fn probability_of(answers: decision.Answers) -> Result(Float, Nil) {
+  use probabilities <- result.try(dict.get(answers.choices, tie_break_key))
+  dict.get(probabilities, first_option)
 }

@@ -109,6 +109,22 @@ fn sits_in_front(preferred: String, other: String, body: String) -> Bool {
   }
 }
 
+// A judge that answers only the call where `first` sits in front: the other
+// order comes back as a 200 with no choice at all, which is what a dropped key
+// looks like from here.
+fn answers_only_in_front(
+  first_text: String,
+  second_text: String,
+  probability: Float,
+) -> decision.Transport {
+  fn(_url, _headers, body) {
+    case sits_in_front(first_text, second_text, body) {
+      True -> Ok(#(200, answer_body(probability)))
+      False -> Ok(#(200, "{\"answers\":{}}"))
+    }
+  }
+}
+
 fn answer_body(first: Float) -> String {
   "{\"answers\":{\""
   <> pure.tie_break_key
@@ -166,6 +182,20 @@ pub fn the_tie_break_reads_both_orders_and_picks_the_preferred_test() {
   let reverse = ask(transport, [second.text, first.text])
   pure.tie_break(first, second, forward, reverse)
   |> should.equal(second)
+}
+
+/// One order answering and the other not is not half a decision: with a single
+/// order the bias has nothing to cancel against, so the tie stands and falls on
+/// the first candidate. A biased judge that prefers the front would otherwise
+/// win the tie-break with a 0,1 that only one of the two calls ever gave.
+pub fn a_tie_break_with_one_order_missing_goes_to_the_first_test() {
+  let first = candidate(0, "primeira")
+  let second = candidate(1, "segunda")
+  let transport = answers_only_in_front(first.text, second.text, 0.1)
+  let forward = ask(transport, [first.text, second.text])
+  let reverse = ask(transport, [second.text, first.text])
+  pure.tie_break(first, second, forward, reverse)
+  |> should.equal(first)
 }
 
 /// And a judge that does not answer leaves the tie-break undecided, which
