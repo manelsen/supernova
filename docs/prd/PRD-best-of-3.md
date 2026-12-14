@@ -158,8 +158,11 @@ relatório pede o passo seguinte, que é o aceite da E4:
   protocolo da D2). Se o reserva também falhar, o turno termina em **erro
   explícito** para a pessoa, em vez de responder um candidato que ninguém
   julgou. A métrica `best_of_decider_failed_total` tem o rótulo `decisor`, com
-  os valores `principal` e `reserva`, e `best_of_turns_total` conta o desfecho
-  `decider_failed`. Falha de um dos três julgamentos refaz os três com o
+  os valores `principal` e `reserva`. Em `best_of_turns_total`, `decider_failed`
+  é só o turno que terminou em erro porque os dois falharam; o turno que o
+  reserva salvou conta `chosen` (ou `tie_break`) como qualquer outro, e a queda
+  para o reserva aparece em `best_of_decider_failed_total` com
+  `decisor="principal"`. Falha de um dos três julgamentos refaz os três com o
   reserva: nota de um decisor nunca é comparada com nota do outro. Sem reserva
   configurado, a falha do principal já é o erro explícito.
 
