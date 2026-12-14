@@ -127,8 +127,11 @@ case config.best_of.enabled {
 3. serializa o texto e as `tool_calls` de cada candidata e julga cada uma em
    uma chamada própria, em paralelo;
 4. aplica `winner` e, se preciso, o desempate; uma falha do decisor principal
-   passa o julgamento ao reserva, e a falha dos dois encerra o turno com erro
-   explícito (PRD-D9);
+   passa **o julgamento inteiro** ao reserva — as três notas, e o desempate se
+   ele acontecer —, e a falha dos dois encerra o turno com erro explícito
+   (PRD-D9). Nota de principal e nota de reserva não se misturam: escalas de
+   modelos diferentes tornariam a margem de 0,15 sem sentido, então uma falha
+   em uma das três chamadas refaz as três;
 5. devolve o `ChatResponse` do vencedor. As ferramentas rodam depois, uma vez,
    no caminho de hoje.
 

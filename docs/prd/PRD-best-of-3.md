@@ -157,9 +157,10 @@ relatório pede o passo seguinte, que é o aceite da E4:
   julgamento (`best_of.decider.reserve`, outro fornecedor do gerador, mesmo
   protocolo da D2). Se o reserva também falhar, o turno termina em **erro
   explícito** para a pessoa, em vez de responder um candidato que ninguém
-  julgou. A métrica `best_of_decider_failed_total` diz qual dos dois falhou
-  (`decisor` = principal, `reserva`), e `best_of_turns_total` conta o desfecho
-  `decider_failed`. Sem reserva configurado, a falha do principal já é o erro
+  julgou. A métrica `best_of_decider_failed_total` tem o rótulo `decisor`, com os
+  valores `principal` e `reserva`, e `best_of_turns_total` conta o desfecho
+  `decider_failed`. Falha de um dos três julgamentos refaz os três com o
+  reserva: nota de um decisor nunca é comparada com nota do outro. Sem reserva configurado, a falha do principal já é o erro
   explícito.
 
 ## 4. Épicos e histórias
@@ -226,8 +227,8 @@ falso escolhendo a segunda: o texto entregue é o da segunda, e apenas as
 ferramentas dela executam; teste em que duas candidatas pedem ferramentas
 diferentes e só as do vencedor rodam; teste em que um candidato falha e a
 escolha acontece entre os dois restantes; teste em que os três falham e o
-turno devolve erro; teste em que o decisor principal falha, o reserva escolhe e
-a métrica diz `principal`; teste em que os dois decisores falham e o turno
+turno devolve erro; teste em que o decisor principal falha em uma das
+três chamadas, o reserva refaz as três e a métrica diz `principal`; teste em que os dois decisores falham e o turno
 termina em erro explícito, sem entregar candidato; teste de que cada geração e
 cada decisão — principal ou reserva — foi admitida e cobrada no ledger.
 
