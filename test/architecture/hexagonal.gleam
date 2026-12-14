@@ -130,10 +130,18 @@ pub fn explicadas_r1(
 }
 
 fn responde_a_r1(impura: Impura) -> Bool {
-  string.starts_with(impura.modulo, "supernova/core/")
-  && {
-    string.ends_with(impura.modulo, "/pure")
-    || string.ends_with(impura.modulo, "/types")
+  let no_core = string.starts_with(impura.modulo, "supernova/core/")
+  // A `pure` module outside the core answers to R1 too while its name
+  // promises purity: the decision port's pure half is the reason the rule
+  // exists. The rest of the tree's `types` modules still mix effect and data
+  // (`llm/retry/types`), and splitting them is not this rule's job yet.
+  let porta_pura = impura.modulo == "supernova/decision/pure"
+  case no_core || porta_pura {
+    True -> {
+      string.ends_with(impura.modulo, "/pure")
+      || string.ends_with(impura.modulo, "/types")
+    }
+    False -> False
   }
 }
 
@@ -169,10 +177,12 @@ pub fn camada(modulo: String) -> Camada {
   let porta =
     modulo == "supernova/channel/port"
     || modulo == "supernova/llm/provider"
-    // The decision port carries its own transport (`decision/client`), so the
-    // whole directory answers as a port: the core asks, and no adapter may
-    // reach in.
-    || em(["channel/traits", "decision"])
+    // The decision port is its types and its pure half. `decision/client`
+    // holds the real transport, so it is no port: calling an effect a
+    // contract would let the core import the network without this check
+    // noticing. It stays without a layer, as `memory/decision` was, until the
+    // Hexagonal epics say where a port's own transport lives.
+    || em(["channel/traits", "decision/types", "decision/pure"])
   let casca =
     modulo == "supernova"
     || string.ends_with(modulo, "_main")

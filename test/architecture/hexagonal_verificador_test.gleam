@@ -1,7 +1,7 @@
 //// The purity and dependency verifier (PRD Hexagonal, E1-02), on made-up
 //// modules. The check of the real `src/` is in `hexagonal_test`.
 
-import architecture/hexagonal.{Impura, Seta}
+import architecture/hexagonal.{Impura, Porta, SemCamada, Seta}
 import gleeunit/should
 
 const puros = ["calc_ffi:double"]
@@ -454,4 +454,33 @@ pub fn dependencies_point_inwards_test() {
     "R2 supernova/adapters/x -> supernova",
     "R2 supernova/tools/x -> supernova/instalacao_main",
   ])
+}
+
+/// The decision port is the contract and the pure half. Its transport reads
+/// the network, so it is no port: a module that performs effects is never
+/// dressed as one, or the core would reach the network through a name the
+/// check trusts.
+pub fn the_decision_port_is_its_contract_and_its_pure_half_test() {
+  hexagonal.camada("supernova/decision/types") |> should.equal(Porta)
+  hexagonal.camada("supernova/decision/pure") |> should.equal(Porta)
+  hexagonal.camada("supernova/decision/client") |> should.equal(SemCamada)
+}
+
+/// A `pure` module whose name promises purity answers to R1 also outside the
+/// core; the shell beside it does not, because its effects are the point.
+pub fn the_pure_half_outside_the_core_answers_to_r1_test() {
+  let code =
+    "import gleam/io
+
+pub fn ask(text: String) -> Nil {
+  io.println(text)
+}
+"
+  [
+    #("supernova/decision/pure", code),
+    #("supernova/decision/client", code),
+  ]
+  |> hexagonal.impuras(puros)
+  |> hexagonal.violacoes_r1
+  |> should.equal(["R1 supernova/decision/pure.ask"])
 }
