@@ -39,6 +39,10 @@ pub type Transport =
 pub type DecisionError {
   /// No answer within the timeout.
   TimedOut
+  /// Admission refused the call: it never happened, and it is not a provider
+  /// failure (AGENTS.md: if admission is denied, the operation does not
+  /// happen).
+  Denied(reason: String)
   /// Refused by a safety filter ("sensitive words"): the input never
   /// reached the model.
   Blocked(String)

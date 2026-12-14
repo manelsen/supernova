@@ -969,12 +969,8 @@ fn judge_candidates(
       Ok(outcome.response)
     }
     Error(best_of_types.Denied(reasons)) ->
-      Error(
-        LLMError(provider.APIError(
-          502,
-          "nada a entregar: " <> string.join(reasons, "; "),
-        )),
-      )
+      // Every judgement was refused by admission: a denial, not a bad gateway.
+      Error(PolicyDenied(message: string.join(reasons, "; ")))
     Error(best_of_types.JudgeFailed(reasons)) -> {
       // Both deciders failed: no candidate is delivered (PRD-D9).
       best_of_metrics.turn("decider_failed")
@@ -1016,7 +1012,8 @@ fn ask_decider(
   {
     Error(reason) -> {
       best_of_metrics.decider_failed(decider_name(decider))
-      Error(decision_types.HttpError(status: 0, summary: reason))
+      // A denial is not a provider failure: the call never happened.
+      Error(decision_types.Denied(reason))
     }
     Ok(Nil) ->
       case

@@ -451,3 +451,38 @@ pub fn a_failed_provider_is_not_a_denial_test() {
     Error(_) -> should.fail()
   }
 }
+
+/// The budget can run out between the generations and the judgements: when the
+/// ledger refuses every judgement, the turn is a denial, not a bad gateway, and
+/// no candidate is delivered unjudged.
+pub fn a_judgement_the_ledger_refused_is_a_denial_test() {
+  let admit = fn(
+    call_id: String,
+    _provider: String,
+    _model: String,
+    _tokens: Int,
+  ) -> Result(Nil, String) {
+    case string.contains(call_id, ":d") {
+      True -> Error("orçamento acabou no julgamento")
+      False -> Ok(Nil)
+    }
+  }
+  let context =
+    executor.RunContext(..executor.empty_run_context(), admit_llm: Some(admit))
+  let result =
+    with_best_of(settings(judging("candidato 2", process.new_subject())), fn() {
+      executor.run_with_context(
+        [provider.user_message("[mock-candidatos:t12] conte uma história")],
+        mock_config(),
+        [],
+        context,
+        ambiente: closed_group_global.ambiente(),
+      )
+    })
+  case result {
+    Ok(_) -> should.fail()
+    Error(executor.PolicyDenied(message)) ->
+      string.contains(message, "orçamento acabou") |> should.be_true()
+    Error(_) -> should.fail()
+  }
+}

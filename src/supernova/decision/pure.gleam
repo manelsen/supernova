@@ -95,6 +95,7 @@ pub fn embed_usd_per_million(provider: types.Provider) -> Float {
 pub fn error_summary(error: types.DecisionError) -> String {
   case error {
     types.TimedOut -> "timed out"
+    types.Denied(reason) -> "denied: " <> reason
     types.Blocked(reason) -> "blocked by the safety filter: " <> reason
     types.HttpError(status, summary) ->
       "HTTP " <> int.to_string(status) <> ": " <> summary

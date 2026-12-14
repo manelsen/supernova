@@ -186,6 +186,19 @@ fn is_refusal(failure: types.GenerationFailure) -> Bool {
   }
 }
 
+/// Whether a judgement was refused before it happened: the same distinction,
+/// on the decision side.
+fn is_denied(error: decision.DecisionError) -> Bool {
+  case error {
+    decision.Denied(_) -> True
+    decision.TimedOut
+    | decision.Blocked(_)
+    | decision.HttpError(..)
+    | decision.Unreachable(_)
+    | decision.BadResponse(_) -> False
+  }
+}
+
 fn failure_reason(failure: types.GenerationFailure) -> String {
   case failure {
     types.Refused(reason) -> "recusada: " <> reason
@@ -340,7 +353,7 @@ fn score_all(
     )
   {
     Ok(answers) -> Ok(answers)
-    Error(principal) ->
+    Error(#(principal, principal_denials)) ->
       case
         ask_all(
           candidates,
@@ -352,8 +365,15 @@ fn score_all(
         )
       {
         Ok(answers) -> Ok(answers)
-        Error(reserve) ->
-          Error(types.JudgeFailed(list.append(principal, reserve)))
+        Error(#(reserve, reserve_denials)) -> {
+          let reasons = list.append(principal, reserve)
+          let denials = list.append(principal_denials, reserve_denials)
+          case list.all(denials, fn(denied) { denied }) && denials != [] {
+            // Every judgement was refused by admission: nothing was asked.
+            True -> Error(types.Denied(reasons))
+            False -> Error(types.JudgeFailed(reasons))
+          }
+        }
       }
   }
 }
@@ -365,7 +385,7 @@ fn ask_all(
   now: fn() -> Int,
   judge: Judge,
   killed: fn(types.Decider, String) -> Nil,
-) -> Result(List(#(Int, decision.Answers)), List(String)) {
+) -> Result(List(#(Int, decision.Answers)), #(List(String), List(Bool))) {
   let questions = port.fidelity_questions()
   let replies = process.new_subject()
   let workers =
@@ -387,10 +407,10 @@ fn ask_all(
       )
     })
   case
-    collect_scores(replies, workers, [], [], deadline, now, decider, killed)
+    collect_scores(replies, workers, [], [], [], deadline, now, decider, killed)
   {
-    #(scored, []) -> Ok(scored)
-    #(_, failures) -> Error(failures)
+    #(scored, [], _) -> Ok(scored)
+    #(_, failures, denials) -> Error(#(failures, denials))
   }
 }
 
@@ -401,13 +421,14 @@ fn collect_scores(
   pending: List(#(Int, process.Pid)),
   scored: List(#(Int, decision.Answers)),
   failures: List(String),
+  denials: List(Bool),
   deadline: Int,
   now: fn() -> Int,
   decider: types.Decider,
   killed: fn(types.Decider, String) -> Nil,
-) -> #(List(#(Int, decision.Answers)), List(String)) {
+) -> #(List(#(Int, decision.Answers)), List(String), List(Bool)) {
   case pending {
-    [] -> #(list.reverse(scored), list.reverse(failures))
+    [] -> #(list.reverse(scored), list.reverse(failures), denials)
     _ -> {
       case process.receive(replies, left(deadline, now)) {
         Error(Nil) -> {
@@ -419,7 +440,11 @@ fn collect_scores(
             list.map(pending, fn(worker) {
               int.to_string(worker.0) <> ": não julgado a tempo"
             })
-          #(list.reverse(scored), list.reverse(list.append(failures, late)))
+          #(
+            list.reverse(scored),
+            list.reverse(list.append(failures, late)),
+            list.append(denials, list.repeat(False, list.length(late))),
+          )
         }
         Ok(#(index, result)) -> {
           let pending = list.filter(pending, fn(worker) { worker.0 != index })
@@ -430,6 +455,7 @@ fn collect_scores(
                 pending,
                 [#(index, answers), ..scored],
                 failures,
+                denials,
                 deadline,
                 now,
                 decider,
@@ -444,6 +470,7 @@ fn collect_scores(
                   int.to_string(index) <> ": " <> port.error_summary(error),
                   ..failures
                 ],
+                [is_denied(error), ..denials],
                 deadline,
                 now,
                 decider,
@@ -456,6 +483,8 @@ fn collect_scores(
   }
 }
 
+/// Whether each failure so far was a denial by admission: a judgement the
+/// ledger refused is not a provider that failed.
 /// The tie-break, asked in both orders (PRD-D8). A failure of the principal
 /// hands the tie-break to the reserve, like the judgement itself: the reserve
 /// decides the whole thing, never half of it. Both failing ends the turn in an
