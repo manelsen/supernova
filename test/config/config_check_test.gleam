@@ -269,7 +269,7 @@ pub fn conversation_recall_test() {
   example.conversation.recall.enabled |> should.be_false()
 }
 
-/// recall on without SUPERNOVA_GEMINI_API_KEY stops the boot; off, the key
+/// recall on without SUPERNOVA_PROVIDER_GEMINI_API_KEY stops the boot; off, the key
 /// is not needed.
 pub fn conversation_recall_needs_the_key_test() {
   let on = parsed("conversation:\n  recall:\n    enabled: true\n")

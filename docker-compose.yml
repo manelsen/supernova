@@ -10,10 +10,11 @@ services:
       SUPERNOVA_PROVIDER_GEMINI_API_KEY: ${SUPERNOVA_PROVIDER_GEMINI_API_KEY:-}
       SUPERNOVA_PROVIDER_OPENCODE_GO_API_KEY: ${SUPERNOVA_PROVIDER_OPENCODE_GO_API_KEY:-}
       SUPERNOVA_PROVIDER_SUBQ_API_KEY: ${SUPERNOVA_PROVIDER_SUBQ_API_KEY:-}
-      # The media reader (audio, video, documents, /voz): Gemini too.
-      SUPERNOVA_GEMINI_API_KEY: ${SUPERNOVA_GEMINI_API_KEY:-}
-      # The memory's provider when it is Perplexity (PRD-M).
-      SUPERNOVA_PERPLEXITY_API_KEY: ${SUPERNOVA_PERPLEXITY_API_KEY:-}
+      # The media reader (audio, video, documents, /voz), the memory and the
+      # Best-of-3 decider read the provider key above, under the same
+      # `SUPERNOVA_PROVIDER_<PROVIDER>_API_KEY` convention as the models.
+      # Perplexity has no other use, so it enters here.
+      SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY: ${SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY:-}
 
       # Channel tokens — set the ones you use
       SUPERNOVA_TELEGRAM_TOKEN: ${SUPERNOVA_TELEGRAM_TOKEN:-}

@@ -135,7 +135,7 @@ git status --short    # nenhum arquivo novo gerado pelos testes
 `supernova/memory/decision`: uma chamada `POST
 /v1beta/decisions` com `model: gemini-decision-1`, um `input` e perguntas
 `noul`. Devolve as probabilidades por chave, ou um erro (tempo esgotado,
-HTTP, limite). A chave vem de `SUPERNOVA_GEMINI_API_KEY`. Recebe a função de
+HTTP, limite). A chave vem de `SUPERNOVA_PROVIDER_GEMINI_API_KEY`. Recebe a função de
 transporte, para os testes.
 
 ### 6.2 Configuração

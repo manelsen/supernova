@@ -413,8 +413,8 @@ pub type ConversationConfig {
 
 /// The gate and `lembrar` (docs/prd/PRD-M-memoria.md). Both call a decision
 /// model: Perplexity's Decider (the default) or Gemini Decision. The key
-/// comes only from the environment: SUPERNOVA_PERPLEXITY_API_KEY or
-/// SUPERNOVA_GEMINI_API_KEY.
+/// comes only from the environment: SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY or
+/// SUPERNOVA_PROVIDER_GEMINI_API_KEY.
 pub type RecallConfig {
   RecallConfig(
     enabled: Bool,
@@ -485,11 +485,13 @@ pub fn recall_key_env(provider: String) -> String {
 }
 
 /// The environment variable that holds the key of a decision provider: what
-/// the memory and the Best-of-3 both read.
+/// the memory and the Best-of-3 both read. It follows the same convention as
+/// every other provider key — `SUPERNOVA_PROVIDER_<PROVIDER>_API_KEY` — so one
+/// `.env` names one variable per provider, whatever uses it.
 pub fn decision_key_env(provider: String) -> String {
   case provider {
-    "gemini" -> "SUPERNOVA_GEMINI_API_KEY"
-    _ -> "SUPERNOVA_PERPLEXITY_API_KEY"
+    "gemini" -> "SUPERNOVA_PROVIDER_GEMINI_API_KEY"
+    _ -> "SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY"
   }
 }
 
@@ -2070,7 +2072,7 @@ pub fn apply_env_overrides(config: Config) -> Config {
     media: MediaConfig(
       ..config.media,
       api_key: option.or(
-        get_env("SUPERNOVA_GEMINI_API_KEY"),
+        get_env("SUPERNOVA_PROVIDER_GEMINI_API_KEY"),
         config.media.api_key,
       ),
     ),

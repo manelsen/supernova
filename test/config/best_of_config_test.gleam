@@ -96,7 +96,10 @@ pub fn enabled_without_the_deciders_key_stops_the_boot_test() {
   case config.validate_best_of(on) {
     Ok(_) -> should.fail()
     Error(message) -> {
-      should.be_true(string.contains(message, "SUPERNOVA_PERPLEXITY_API_KEY"))
+      should.be_true(string.contains(
+        message,
+        "SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY",
+      ))
       should.be_true(string.contains(message, "best_of.decider.enabled"))
     }
   }
@@ -110,7 +113,10 @@ pub fn the_message_names_the_key_of_the_configured_provider_test() {
   case config.validate_best_of(gemini) {
     Ok(_) -> should.fail()
     Error(message) ->
-      should.be_true(string.contains(message, "SUPERNOVA_GEMINI_API_KEY"))
+      should.be_true(string.contains(
+        message,
+        "SUPERNOVA_PROVIDER_GEMINI_API_KEY",
+      ))
   }
 }
 
@@ -133,7 +139,10 @@ pub fn the_reserve_also_needs_its_key_test() {
   case config.validate_best_of(with_gemini_reserve) {
     Ok(_) -> should.fail()
     Error(message) ->
-      should.be_true(string.contains(message, "SUPERNOVA_GEMINI_API_KEY"))
+      should.be_true(string.contains(
+        message,
+        "SUPERNOVA_PROVIDER_GEMINI_API_KEY",
+      ))
   }
   // The same reserve, with a key: a reserve that can be called is a reserve.
   config.validate_best_of(with_reserve(

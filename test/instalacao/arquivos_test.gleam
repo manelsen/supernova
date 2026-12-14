@@ -76,7 +76,7 @@ pub fn the_keys_go_to_env_test() {
   |> list.contains("SUPERNOVA_PROVIDER_GEMINI_API_KEY='AIza-chave-do-modelo'")
   |> should.be_true
   lines
-  |> list.contains("SUPERNOVA_GEMINI_API_KEY='AIza-chave-do-modelo'")
+  |> list.contains("SUPERNOVA_PROVIDER_GEMINI_API_KEY='AIza-chave-do-modelo'")
   |> should.be_true
   lines
   |> list.contains("SUPERNOVA_TELEGRAM_TOKEN='123:tok-tg'")
@@ -178,7 +178,7 @@ pub fn memory_test() {
   cfg.conversation.recall.enabled |> should.be_true
   cfg.conversation.recall.provider |> should.equal("perplexity")
   env_lines(r, on())
-  |> list.contains("SUPERNOVA_PERPLEXITY_API_KEY='pplx-chave'")
+  |> list.contains("SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY='pplx-chave'")
   |> should.be_true
 
   let r = perguntas.Respostas(..respostas(), memoria: perguntas.MemoriaGemini)
@@ -202,7 +202,7 @@ pub fn another_provider_test() {
   |> list.contains("SUPERNOVA_PROVIDER_OPENAI_API_KEY='sk-x'")
   |> should.be_true
   lines
-  |> list.any(string.starts_with(_, "SUPERNOVA_GEMINI_API_KEY"))
+  |> list.any(string.starts_with(_, "SUPERNOVA_PROVIDER_GEMINI_API_KEY"))
   |> should.be_false
 }
 

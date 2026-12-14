@@ -176,9 +176,11 @@ pub fn env(
   let pares =
     list.flatten([
       [#("COMPOSE_PROFILES", perfis), #(chave_do_provedor(r.provedor), r.chave)],
-      opcional("SUPERNOVA_GEMINI_API_KEY", r.gemini),
+      opcional("SUPERNOVA_PROVIDER_GEMINI_API_KEY", r.gemini),
       case r.memoria {
-        MemoriaPerplexity(chave) -> [#("SUPERNOVA_PERPLEXITY_API_KEY", chave)]
+        MemoriaPerplexity(chave) -> [
+          #("SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY", chave),
+        ]
         _ -> []
       },
       opcional(
