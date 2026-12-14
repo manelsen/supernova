@@ -214,8 +214,8 @@ pub fn without_it_the_yaml_address_stays_test() {
 // provider — the reserve's key is not the principal's key.
 pub fn each_decider_reads_the_variable_of_its_provider_test() {
   use <- with_env([
-    #("SUPERNOVA_PERPLEXITY_API_KEY", "sk-pplx"),
-    #("SUPERNOVA_GEMINI_API_KEY", "sk-gemini"),
+    #("SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY", "sk-pplx"),
+    #("SUPERNOVA_PROVIDER_GEMINI_API_KEY", "sk-gemini"),
   ])
   let cfg =
     config.apply_env_overrides(yaml(
@@ -239,7 +239,7 @@ pub fn each_decider_reads_the_variable_of_its_provider_test() {
 }
 
 pub fn without_its_own_variable_an_endpoint_has_no_key_test() {
-  use <- with_env([#("SUPERNOVA_GEMINI_API_KEY", "sk-gemini")])
+  use <- with_env([#("SUPERNOVA_PROVIDER_GEMINI_API_KEY", "sk-gemini")])
   let cfg =
     config.apply_env_overrides(yaml(
       "best_of:\n"
@@ -262,8 +262,14 @@ pub fn without_its_own_variable_an_endpoint_has_no_key_test() {
   case config.validate_best_of(cfg) {
     Ok(_) -> should.fail()
     Error(message) -> {
-      should.be_true(string.contains(message, "SUPERNOVA_PERPLEXITY_API_KEY"))
-      should.be_false(string.contains(message, "SUPERNOVA_GEMINI_API_KEY"))
+      should.be_true(string.contains(
+        message,
+        "SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY",
+      ))
+      should.be_false(string.contains(
+        message,
+        "SUPERNOVA_PROVIDER_GEMINI_API_KEY",
+      ))
     }
   }
 }

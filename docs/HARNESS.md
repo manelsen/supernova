@@ -98,7 +98,7 @@ de calibração da rubrica são **provisórios**, escritos à mão; o mantenedor
 substitui pelos de uma execução real.
 
 `"recall": true` liga a memória (porteiro e `lembrar`, [PRD-M](prd/PRD-M-memoria.md))
-no cenário, com a chave de `SUPERNOVA_PERPLEXITY_API_KEY` (o fornecedor padrão); sem a chave, o boot
+no cenário, com a chave de `SUPERNOVA_PROVIDER_PERPLEXITY_API_KEY` (o fornecedor padrão); sem a chave, o boot
 recusa. `buscar_antigo_memoria` é o `buscar_antigo` com a memória ligada.
 
 Os arquivos em `priv/harness/` que acompanham este commit são **provisórios**
