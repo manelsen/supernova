@@ -67,26 +67,30 @@ pub fn winner(
   |> list.first
 }
 
+/// What absorbs the floating point error of a subtraction, and nothing else: a
+/// billionth of a risk point.
+///
+/// Risks are sums of probabilities times weights, so a difference that is 0,15
+/// in decimal can come out one bit under (`1,15 - 1,0` is 0,1499999999999999)
+/// and break a tie D8 says must not be broken. A grid of thousandths would fix
+/// that by moving the threshold: a real 0,1497 would round to 0,15 and stop
+/// asking for a tie-break D8 grants. The judge's own precision is a thousandth
+/// at best, so a billionth absorbs the arithmetic and leaves the decision where
+/// D8 put it.
+const margin_epsilon = 0.000000001
+
 /// Whether the two lowest are too close to call (PRD-D8): strictly less than
 /// `margin`, so exactly 0,15 does not ask for the tie-break, and `margin: 0`
 /// turns it off, because no risk is negative. The difference is taken both
-/// ways, so the caller may hand the two in any order.
-/// The grid the margin is read on: thousandths of a risk point.
-///
-/// Risks are sums of probabilities times weights, computed in binary floating
-/// point, so a difference that is 0,15 in decimal can come out one bit under
-/// (`1,15 - 1,0` is 0,1499999999999999) and break a tie D8 says must not be
-/// broken. D8 is a decision about a decimal threshold, so the comparison
-/// happens where 0,15 is 0,15.
-const margin_grid = 1000.0
-
+/// ways, so the caller may hand the two in any order, and `margin_epsilon`
+/// keeps the arithmetic from moving the threshold.
 pub fn needs_tie_break(
   first: types.Risk,
   second: types.Risk,
   margin: Float,
 ) -> Bool {
   let difference = float.absolute_value(second.total -. first.total)
-  float.round(difference *. margin_grid) < float.round(margin *. margin_grid)
+  difference <. margin -. margin_epsilon
 }
 
 /// The key of the binary choice the tie-break asks.

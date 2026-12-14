@@ -78,6 +78,10 @@ pub fn only_a_margin_under_the_threshold_asks_for_a_tie_break_test() {
   at(1.0, 1.15, margin) |> should.be_false()
   at(1.15, 1.0, margin) |> should.be_false()
   at(1.125, 1.0, margin) |> should.be_true()
+  // A difference that is really below the threshold, by less than a rounding
+  // step: 0,1497 is strictly less than 0,15, so D8 asks for the tie-break.
+  // Only the float error is absorbed, never a real margin.
+  at(0.0, 0.1497, margin) |> should.be_true()
   // `margin: 0` turns the tie-break off.
   at(0.0, 0.1, 0.0) |> should.be_false()
 }
