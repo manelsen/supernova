@@ -100,6 +100,7 @@ Each core component follows a three-layer architecture:
 | `src/supernova/` | Main application source |
 | `src/supernova/adapters/` | Channel integrations (Telegram, Discord, etc.) |
 | `src/supernova/core/` | Kernel primitives (scheduler, budget, workspace, audit) |
+| `src/supernova/casca/` | The effectful shell: the Fênix supervision tree, the channel registry and the closed-group global |
 | `src/supernova/llm/` | LLM provider clients and dispatch, including Groq and DeepSeek via openai_compatible |
 | `src/supernova/channel/` | Port contract definitions |
 | `src/supernova/tools/` | Tool implementations (shell, filesystem, web, computer, memory) |

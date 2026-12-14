@@ -54,7 +54,7 @@ Who talks to whom: Supernova calls the dispatcher over HTTP; the dispatcher call
 
 A model is named in `supernova.yaml` (`providers:`), never in code. Thirteen provider clients live in `llm/providers/` (`anthropic`, `anthropic_compatible`, `gemini`, `kimi`, `minimax`, `ollama`, `openai`, `openai_compatible`, `opencode_go`, `opencode_zen`, `openrouter`, `subq`, `zhipu`), behind one contract (`llm/provider`), with failover, retry, a circuit breaker and a cooldown per provider.
 
-Twelve of them answer to a name in `llm/client`: `openai`, `anthropic`, `opencode_zen`, `opencode_go`, `subq`, `openrouter`, `zhipu` (and `zhipu_coding`), `minimax`, `ollama`, `gemini`, and `zai`, `zai_coding`, `groq`, `deepseek` and `mistral` through `openai_compatible`. `kimi` has a module and no dispatch entry: naming it in `providers:` answers `ProviderNotFound`, and nothing in `src/` imports it.
+Twelve of the thirteen answer to a name in `llm/client`: `openai`, `anthropic`, `opencode_zen`, `opencode_go`, `subq`, `openrouter`, `zhipu` (also as `zhipu_coding`), `minimax`, `ollama`, `gemini`, `openai_compatible` (as `zai`, `zai_coding`, `groq`, `deepseek` and `mistral`) and `anthropic_compatible`, reached through `opencode_zen`. `kimi` is the exception: it has a module and no dispatch entry, so naming it in `providers:` answers `ProviderNotFound`, and nothing in `src/` imports it.
 
 | Role | Where it is chosen | Module |
 |---|---|---|

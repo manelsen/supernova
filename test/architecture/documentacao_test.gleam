@@ -62,21 +62,38 @@ fn compose_services() -> List(String) {
 }
 
 /// The Key Directories table, and nothing after it: a directory named in some
-/// other section is not in the table.
+/// later section is not in the table. The section ends at the next heading.
 fn key_directories_table() -> String {
-  let agents = read_file("AGENTS.md")
-  let start = string.length("### Key Directories")
-  case string.split(agents, "### Key Directories") {
-    [_, table, ..] -> table
-    _ -> {
-      let _ = start
-      ""
-    }
+  case string.split(read_file("AGENTS.md"), "### Key Directories") {
+    [_, rest, ..] ->
+      case string.split(rest, "\n## ") {
+        [table, ..] -> table
+        [] -> rest
+      }
+    _ -> ""
   }
 }
 
-fn missing_from(names: List(String), text: String) -> List(String) {
-  list.filter(names, fn(name) { !string.contains(text, name) })
+/// A directory counts as documented when the document names it as a path —
+/// `core/`, `sim/` —, not when the word happens to appear inside another one.
+/// `sim` is satisfied by `sim/` and not by "simulation".
+fn mentions_directory(text: String, directory: String) -> Bool {
+  string.contains(text, directory <> "/")
+}
+
+/// A module or a service counts as documented when it is named in backticks,
+/// the way the documents name them. `openai` is satisfied by `` `openai` `` and
+/// not by `` `openai_compatible` ``.
+fn mentions_module(text: String, module: String) -> Bool {
+  string.contains(text, "`" <> module <> "`")
+}
+
+fn undocumented_directories(names: List(String), text: String) -> List(String) {
+  list.filter(names, fn(name) { !mentions_directory(text, name) })
+}
+
+fn undocumented_modules(names: List(String), text: String) -> List(String) {
+  list.filter(names, fn(name) { !mentions_module(text, name) })
 }
 
 // A directory of the source tree that no document names is a directory the
@@ -86,11 +103,11 @@ pub fn every_source_directory_is_in_the_architecture_documents_test() {
   directories |> should.not_equal([])
 
   let components = read_file("docs/architecture/COMPONENTS.md")
-  missing_from(directories, components)
+  undocumented_directories(directories, components)
   |> should.equal([])
 
   let architecture = read_file("docs/architecture/ARCHITECTURE.md")
-  missing_from(directories, architecture)
+  undocumented_directories(directories, architecture)
   |> should.equal([])
 }
 
@@ -98,14 +115,14 @@ pub fn every_source_directory_is_in_the_architecture_documents_test() {
 pub fn every_source_directory_is_in_the_key_directories_table_test() {
   let table = key_directories_table()
   table |> should.not_equal("")
-  missing_from(source_directories(), table) |> should.equal([])
+  undocumented_directories(source_directories(), table) |> should.equal([])
 }
 
 // Every service of the compose file is a process someone has to know runs.
 pub fn every_compose_service_is_in_the_architecture_document_test() {
   let services = compose_services()
   services |> should.not_equal([])
-  missing_from(services, read_file("docs/architecture/ARCHITECTURE.md"))
+  undocumented_modules(services, read_file("docs/architecture/ARCHITECTURE.md"))
   |> should.equal([])
 }
 
@@ -113,6 +130,9 @@ pub fn every_compose_service_is_in_the_architecture_document_test() {
 pub fn every_provider_is_in_the_architecture_document_test() {
   let providers = provider_modules()
   providers |> should.not_equal([])
-  missing_from(providers, read_file("docs/architecture/ARCHITECTURE.md"))
+  undocumented_modules(
+    providers,
+    read_file("docs/architecture/ARCHITECTURE.md"),
+  )
   |> should.equal([])
 }
