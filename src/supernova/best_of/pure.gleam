@@ -56,15 +56,22 @@ pub fn risk(
 pub fn winner(
   candidates: List(#(types.Candidate, types.Risk)),
 ) -> Result(#(types.Candidate, types.Risk), Nil) {
-  candidates
-  |> list.sort(fn(a, b) {
+  candidates |> ranking |> list.first
+}
+
+/// The candidates from the lowest risk up, with `index` settling equal risks:
+/// the turn reads the two first, and whoever came in third is out of the
+/// dispute without further ceremony.
+pub fn ranking(
+  candidates: List(#(types.Candidate, types.Risk)),
+) -> List(#(types.Candidate, types.Risk)) {
+  list.sort(candidates, fn(a, b) {
     case float.compare(a.1.total, b.1.total) {
       order.Lt -> order.Lt
       order.Gt -> order.Gt
       order.Eq -> int.compare(a.0.index, b.0.index)
     }
   })
-  |> list.first
 }
 
 /// What absorbs the floating point error of a subtraction, and nothing else: a

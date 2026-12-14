@@ -9,7 +9,11 @@
 import gleam/erlang/process
 import gleam/int
 import gleam/list
+import gleam/result
+import supernova/best_of/pure
 import supernova/best_of/types
+import supernova/decision/pure as port
+import supernova/decision/types as decision
 import supernova/llm/provider
 
 /// What one generation did, as a candidate that survived: the text as the
@@ -125,5 +129,242 @@ fn indexes_until(index: Int, count: Int, acc: List(Int)) -> List(Int) {
   case index >= count {
     True -> list.reverse(acc)
     False -> indexes_until(index + 1, count, [index, ..acc])
+  }
+}
+
+/// One judgement, as the caller provides it: with which decider, the questions
+/// asked, and what the candidate said. Admission, ledger and the call itself
+/// stay with the caller.
+pub type Judge =
+  fn(types.Decider, List(decision.Question), String) ->
+    Result(decision.Answers, decision.DecisionError)
+
+/// Judge every candidate and pick one (PRD BO3, E3-02; RFC BO3, §5).
+///
+/// The scores of a principal and of a reserve never mix: one failure of the
+/// principal sends **all** the questions to the reserve, and both failing
+/// leaves the turn with nothing judged (PRD-D9).
+pub fn choose(
+  candidates: List(#(types.Candidate, provider.ChatResponse)),
+  margin: Float,
+  deadline_ms: Int,
+  now: fn() -> Int,
+  judge: Judge,
+) -> Result(types.Outcome, types.Failure) {
+  use answers <- result.try(score_all(candidates, deadline_ms, now, judge))
+  let risks =
+    list.map2(candidates, answers, fn(candidate, answers) {
+      #(candidate.0, pure.risk(answers, pure.fidelity_weights()))
+    })
+  case pure.ranking(risks) {
+    [] -> Error(types.NoCandidate(["nada julgado"]))
+    [only] -> deliver(candidates, only, types.LowestRisk)
+    [lowest, runner_up, ..] ->
+      case pure.needs_tie_break(lowest.1, runner_up.1, margin) {
+        False -> deliver(candidates, lowest, types.LowestRisk)
+        True ->
+          case tie_break(lowest.0, runner_up.0, deadline_ms, now, judge) {
+            Error(reasons) -> Error(types.JudgeFailed(reasons))
+            Ok(winner) ->
+              case winner.index == lowest.0.index {
+                True -> deliver(candidates, lowest, types.TieBreak)
+                False -> deliver(candidates, runner_up, types.TieBreak)
+              }
+          }
+      }
+  }
+}
+
+fn deliver(
+  candidates: List(#(types.Candidate, provider.ChatResponse)),
+  chosen: #(types.Candidate, types.Risk),
+  chosen_by: types.ChosenBy,
+) -> Result(types.Outcome, types.Failure) {
+  case
+    list.find(candidates, fn(candidate) { candidate.0.index == chosen.0.index })
+  {
+    Ok(candidate) ->
+      Ok(types.Outcome(
+        winner: chosen.0,
+        response: candidate.1,
+        risk: chosen.1,
+        chosen_by: chosen_by,
+      ))
+    Error(Nil) -> Error(types.NoCandidate(["vencedor sem resposta"]))
+  }
+}
+
+/// The five fidelity questions asked of every candidate at once, the principal
+/// first and the reserve only if the principal failed anywhere.
+fn score_all(
+  candidates: List(#(types.Candidate, provider.ChatResponse)),
+  deadline_ms: Int,
+  now: fn() -> Int,
+  judge: Judge,
+) -> Result(List(decision.Answers), types.Failure) {
+  case ask_all(candidates, types.Principal, deadline_ms, now, judge) {
+    Ok(answers) -> Ok(answers)
+    Error(principal) ->
+      case ask_all(candidates, types.Reserve, deadline_ms, now, judge) {
+        Ok(answers) -> Ok(answers)
+        Error(reserve) ->
+          Error(types.JudgeFailed(list.append(principal, reserve)))
+      }
+  }
+}
+
+fn ask_all(
+  candidates: List(#(types.Candidate, provider.ChatResponse)),
+  decider: types.Decider,
+  deadline_ms: Int,
+  now: fn() -> Int,
+  judge: Judge,
+) -> Result(List(decision.Answers), List(String)) {
+  let questions = port.fidelity_questions()
+  let replies = process.new_subject()
+  let workers =
+    list.map(candidates, fn(candidate) {
+      #(
+        candidate.0.index,
+        process.spawn_unlinked(fn() {
+          process.send(replies, #(
+            candidate.0.index,
+            judge(decider, questions, candidate.0.text),
+          ))
+        }),
+      )
+    })
+  let deadline = now() + deadline_ms
+  case collect_scores(replies, workers, [], [], deadline, now) {
+    #(scored, []) -> Ok(scored)
+    #(_, failures) -> Error(failures)
+  }
+}
+
+fn collect_scores(
+  replies: process.Subject(
+    #(Int, Result(decision.Answers, decision.DecisionError)),
+  ),
+  pending: List(#(Int, process.Pid)),
+  scored: List(decision.Answers),
+  failures: List(String),
+  deadline: Int,
+  now: fn() -> Int,
+) -> #(List(decision.Answers), List(String)) {
+  case pending {
+    [] -> #(list.reverse(scored), list.reverse(failures))
+    _ -> {
+      case process.receive(replies, left(deadline, now)) {
+        Error(Nil) -> {
+          list.each(pending, fn(worker) { process.kill(worker.1) })
+          let late =
+            list.map(pending, fn(worker) {
+              int.to_string(worker.0) <> ": não julgado a tempo"
+            })
+          #(list.reverse(scored), list.reverse(list.append(failures, late)))
+        }
+        Ok(#(index, result)) -> {
+          let pending = list.filter(pending, fn(worker) { worker.0 != index })
+          case result {
+            Ok(answers) ->
+              collect_scores(
+                replies,
+                pending,
+                [answers, ..scored],
+                failures,
+                deadline,
+                now,
+              )
+            Error(error) ->
+              collect_scores(
+                replies,
+                pending,
+                scored,
+                [
+                  int.to_string(index) <> ": " <> port.error_summary(error),
+                  ..failures
+                ],
+                deadline,
+                now,
+              )
+          }
+        }
+      }
+    }
+  }
+}
+
+/// The tie-break, asked in both orders (PRD-D8). A failure of the principal
+/// hands the tie-break to the reserve, like the judgement itself: the reserve
+/// decides the whole thing, never half of it. Both failing ends the turn in an
+/// explicit error instead of a coin toss.
+fn tie_break(
+  first: types.Candidate,
+  second: types.Candidate,
+  deadline_ms: Int,
+  now: fn() -> Int,
+  judge: Judge,
+) -> Result(types.Candidate, List(String)) {
+  case both_orders(types.Principal, first, second, deadline_ms, now, judge) {
+    Ok(winner) -> Ok(winner)
+    Error(principal) ->
+      case both_orders(types.Reserve, first, second, deadline_ms, now, judge) {
+        Ok(winner) -> Ok(winner)
+        Error(reserve) -> Error(list.append(principal, reserve))
+      }
+  }
+}
+
+fn both_orders(
+  decider: types.Decider,
+  first: types.Candidate,
+  second: types.Candidate,
+  deadline_ms: Int,
+  now: fn() -> Int,
+  judge: Judge,
+) -> Result(types.Candidate, List(String)) {
+  case
+    ask(decider, first.text <> "\n\n" <> second.text, deadline_ms, now, judge)
+  {
+    Error(reasons) -> Error(reasons)
+    Ok(forward) ->
+      case
+        ask(
+          decider,
+          second.text <> "\n\n" <> first.text,
+          deadline_ms,
+          now,
+          judge,
+        )
+      {
+        Error(reasons) -> Error(reasons)
+        Ok(reverse) -> Ok(pure.tie_break(first, second, forward, reverse))
+      }
+  }
+}
+
+fn ask(
+  decider: types.Decider,
+  input: String,
+  deadline_ms: Int,
+  now: fn() -> Int,
+  judge: Judge,
+) -> Result(decision.Answers, List(String)) {
+  let replies = process.new_subject()
+  let worker =
+    process.spawn_unlinked(fn() {
+      process.send(replies, judge(decider, [pure.tie_break_question()], input))
+    })
+  let deadline = now() + deadline_ms
+  case process.receive(replies, left(deadline, now)) {
+    Ok(Ok(answers)) -> Ok(answers)
+    Ok(Error(error)) -> {
+      process.kill(worker)
+      Error([port.error_summary(error)])
+    }
+    Error(Nil) -> {
+      process.kill(worker)
+      Error(["desempate não julgado a tempo"])
+    }
   }
 }

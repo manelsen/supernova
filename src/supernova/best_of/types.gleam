@@ -5,6 +5,7 @@
 //// turn in `best_of/actor`.
 
 import gleam/dict.{type Dict}
+import supernova/llm/provider
 
 /// One of the answers the model wrote, as it would be delivered.
 pub type Candidate {
@@ -23,8 +24,37 @@ pub type Risk {
   Risk(total: Float, flags: Dict(String, Float))
 }
 
+/// Who is being asked to judge (PRD-D9): the configured decider, or the
+/// reserve that only judges when the principal fails.
+pub type Decider {
+  Principal
+  Reserve
+}
+
+/// How the winner was picked, for whoever reads the turn later.
+pub type ChosenBy {
+  /// The lowest risk, with no need to ask twice.
+  LowestRisk
+  /// Two candidates too close to call, decided by the tie-break (PRD-D8).
+  TieBreak
+}
+
+/// What a decided turn delivers: the winning candidate, its response ready to
+/// be sent and to run tools for, the risk that won it, and how it was picked.
+pub type Outcome {
+  Outcome(
+    winner: Candidate,
+    response: provider.ChatResponse,
+    risk: Risk,
+    chosen_by: ChosenBy,
+  )
+}
+
 /// Why a turn with candidates had nothing to deliver.
 pub type Failure {
   /// Not one candidate came back: each failure, in the order it was asked.
   NoCandidate(reasons: List(String))
+  /// Nothing was judged, so nothing is delivered: the principal and the
+  /// reserve both failed (PRD-D9), with why each call came back empty.
+  JudgeFailed(reasons: List(String))
 }
