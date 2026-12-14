@@ -71,6 +71,11 @@ The layers, the dependency rule and what runs in each container are in [ARCHITEC
 - `core/memory`
   - session/local memory construction and retrieval.
 
+## Infrastructure
+
+- `infra/pubsub.gleam`: publish/subscribe between processes; one subscriber list, no history.
+- `infra/safe_io.gleam`: the logging that cannot take a turn down — the group leader a shell command leaves behind is not a reason to lose the answer.
+
 ## Support Services
 
 - `adapters/mcp_manager`
@@ -123,6 +128,7 @@ The layers, the dependency rule and what runs in each container are in [ARCHITEC
 - `scripts/arquitetura/ffi_puros.txt`: the Erlang targets that only compute.
 - `scripts/arquitetura/excecoes.txt`: today's violations of the dependency rule; it only shrinks.
 - `test/architecture/hexagonal*`: the verifier and its tests (`make arquitetura`).
+- `test/architecture/documentacao_test.gleam`: this file and `ARCHITECTURE.md` against the repository — every directory under `src/supernova/`, every service of `docker-compose.yml` and every module of `llm/providers/` has to be named here, so a new one that nobody documents fails `make arquitetura`.
 
 ## Conversation memory and execution
 

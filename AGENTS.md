@@ -28,7 +28,7 @@ These rules apply to every contributor, human or automated (executor agents, Cod
 - PRDs live in `docs/prd/` and their execution reports in `docs/relatorios/`. Open work, with the maintainer's decisions and priorities, is in `docs/PENDENCIAS.md`. Its section 0 is the single ordered roadmap: a new PRD enters there when it is proposed. Keep it current: mark an item done when its PR merges.
 - Pull before committing on a shared branch: executor agents and CodeRabbit Autofix may both commit to the same PR branch.
 - **Never merge, tag, publish a release or push images.** The maintainer does that after review.
-- **Keep the architecture documents current.** A PR that creates a directory under `src/supernova/`, a service in `docker-compose.yml` or an LLM provider updates `docs/architecture/` and the Key Directories table below in the same PR.
+- **Keep the architecture documents current.** A PR that creates a directory under `src/supernova/`, a service in `docker-compose.yml` or an LLM provider updates `docs/architecture/` and the Key Directories table below in the same PR. `make arquitetura` checks it: `test/architecture/documentacao_test.gleam` reads the tree, the compose file and the provider modules and fails when one of them is not named in the documents.
 - **"shipa"** is the maintainer's one-word go for the whole delivery: branch from the up-to-date default branch, one atomic commit per story (with the failing test run in the message where TDD applies), run the full gates, push, and open a PR (with `Closes #<n>` when there is an issue). Never merge: the maintainer merges after review.
 
 ### Kernel invariants
@@ -100,6 +100,7 @@ Each core component follows a three-layer architecture:
 | `src/supernova/` | Main application source |
 | `src/supernova/adapters/` | Channel integrations (Telegram, Discord, etc.) |
 | `src/supernova/core/` | Kernel primitives (scheduler, budget, workspace, audit) |
+| `src/supernova/casca/` | The effectful shell: the Fênix supervision tree, the channel registry and the closed-group global |
 | `src/supernova/llm/` | LLM provider clients and dispatch, including Groq and DeepSeek via openai_compatible |
 | `src/supernova/channel/` | Port contract definitions |
 | `src/supernova/tools/` | Tool implementations (shell, filesystem, web, computer, memory) |
