@@ -25,6 +25,14 @@ pub fn decider_failed(decider: String) -> Nil {
   record.count("best_of_decider_failed_total", [#("decisor", decider)])
 }
 
+/// The tool calls proposed by the candidates that lost, one count per tool
+/// name. D4 says only the winner acts; the counter is what makes "the losers
+/// proposed and nothing ran" something the panel can show, instead of a claim
+/// a test once made.
+pub fn discarded_tool(tool: String) -> Nil {
+  record.count("best_of_discarded_tool_calls_total", [#("tool", tool)])
+}
+
 /// The risk of each judged candidate, `winner` being the one delivered.
 pub fn risk(winner: Bool, total: Float) -> Nil {
   case metrics_global.get_metrics() {

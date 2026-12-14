@@ -912,6 +912,24 @@ fn generation_call_id(base_call_id: String, index: Int) -> String {
   base_call_id <> ":b" <> int.to_string(index + 1)
 }
 
+/// Every tool call proposed by a candidate that did not win. Its own counter,
+/// with the tool's name, so "os perdedores não agiram" is a number on the
+/// panel and not a sentence in a document (PRD-D4, E4-04).
+fn count_discarded_tools(
+  candidates: List(#(best_of_types.Candidate, provider.ChatResponse)),
+  winner: Int,
+) -> Nil {
+  candidates
+  |> list.filter(fn(entry) { entry.0.index != winner })
+  |> list.each(fn(entry) {
+    case entry.1.tool_calls {
+      option.None -> Nil
+      option.Some(calls) ->
+        list.each(calls, fn(call) { best_of_metrics.discarded_tool(call.name) })
+    }
+  })
+}
+
 fn judge_candidates(
   context: RunContext,
   candidates: List(#(best_of_types.Candidate, provider.ChatResponse)),
@@ -972,6 +990,10 @@ fn judge_candidates(
           entry.1.total,
         )
       })
+      // D4, made observable: the losers may have proposed tools, and not one
+      // of them ran. Counting what they proposed is how the panel proves the
+      // claim instead of repeating it.
+      count_discarded_tools(candidates, outcome.winner.index)
       Ok(outcome.response)
     }
     Error(best_of_types.Denied(reasons)) ->

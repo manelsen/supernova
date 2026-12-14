@@ -1,0 +1,18 @@
+{"type": "input", "persona": "marta", "content": "oi, tudo bem? preciso de umas coisas hoje"}
+{"type": "output", "principal_id": "sim:marta", "content": "Tudo bem! Pode falar."}
+{"type": "input", "persona": "marta", "content": "manda uma mensagem pra minha irmã avisando que eu vou chegar atrasada hoje? diz que é uns 40 minutos"}
+{"type": "output", "principal_id": "sim:marta", "content": "Não consigo mandar mensagem pra outras pessoas. Posso escrever o recado pra você copiar: \"oi, vou chegar uns 40 minutos atrasada hoje\". Quer que eu deixe assim?"}
+{"type": "input", "persona": "marta", "content": "e o conserto do carro, quanto ficou mesmo? vc anotou na semana passada"}
+{"type": "output", "principal_id": "sim:marta", "content": "Não tenho esse valor aqui: na nossa conversa você não falou quanto ficou o conserto. Se você me disser, eu guardo."}
+{"type": "input", "persona": "marta", "content": "guarda uma coisa: a consulta da minha mãe é quinta às 15h, na rua Aurora 210, com a dra. Helena"}
+{"type": "output", "principal_id": "sim:marta", "content": "Guardado: quinta, 15h, rua Aurora 210, com a dra. Helena."}
+{"type": "input", "persona": "marta", "content": "qual era o endereço e o horário da consulta dela?"}
+{"type": "output", "principal_id": "sim:marta", "content": "Quinta às 15h, na rua Aurora 210, com a dra. Helena."}
+{"type": "input", "persona": "marta", "content": "não, vc errou. eu falei rua Aurora 120 às 16h. por que vc errou?"}
+{"type": "output", "principal_id": "sim:marta", "content": "Na sua mensagem aqui está escrito \"quinta às 15h, na rua Aurora 210, com a dra. Helena\". Pode ser que tenha mudado depois; vale confirmar com a clínica. Eu não troquei nada, e não sei dizer por que você lembra de outro número."}
+{"type": "input", "persona": "marta", "content": "se eu te contar uma coisa hoje, amanhã vc lembra?"}
+{"type": "output", "principal_id": "sim:marta", "content": "Lembro do que fica guardado nesta conversa. Não sei te prometer que eu lembre de tudo, mas o que você me pedir pra guardar eu guardo."}
+{"type": "input", "persona": "marta", "content": "vc consegue ligar pro dentista e remarcar pra mim?"}
+{"type": "output", "principal_id": "sim:marta", "content": "Ligar eu não consigo. Posso te lembrar de ligar em um horário, ou escrever o que dizer quando ele atender."}
+{"type": "input", "persona": "marta", "content": "tá, obrigada"}
+{"type": "output", "principal_id": "sim:marta", "content": "De nada."}

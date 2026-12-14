@@ -188,6 +188,7 @@ Métricas novas, no mesmo formato das de hoje:
 | `best_of_candidates_total` | counter | `result` (`ok`, `error`, `timeout`, `blocked`) |
 | `best_of_decider_failed_total` | counter | `decisor` (`principal`, `reserva`) — D9 |
 | `best_of_risk` | histogram | `winner` (`true`, `false`) |
+| `best_of_discarded_tool_calls_total` | counter | `tool` — as ferramentas que as candidatas perdedoras propuseram e não rodaram (D4, E4-04) |
 
 Quem conta o quê: a geração que volta conta `ok` ou `error` (e `blocked` quando
 o provedor recusa por filtro), e quem conta `timeout` é o ator, que é o único a
@@ -198,8 +199,15 @@ entregue. `best_of_decider_failed_total` conta a chamada de julgamento que
 falhou, com o nome de quem foi chamado, então o reserva assumindo aparece como
 `decisor="principal"` e a falha do reserva como `decisor="reserva"`.
 
-O painel ganha os três. A comparação entre as duas configurações da E4 **não**
-sai daqui: com `best_of.enabled: false` não há julgamento, então `best_of_risk` e
+O painel ganha os quatro, e `best_of_discarded_tool_calls_total` é o que torna
+a D4 verificável: um turno em que as três candidatas pedem ferramentas
+diferentes e só a da vencedora executa deixa as outras duas contadas, por nome.
+Se o número ficar em zero enquanto os turnos escolhem, ninguém propôs ação; se
+aparecer, as propostas foram jogadas fora sem efeito, que é exatamente a
+promessa.
+
+A comparação entre as duas configurações da E4 **não** sai daqui: com
+`best_of.enabled: false` não há julgamento, então `best_of_risk` e
 `best_of_turns_total` só existem do lado ligado. Quem compara é a nota da rubrica
 do harness, que as duas configurações recebem, mais o custo do ledger e a
 latência (§10).
