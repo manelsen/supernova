@@ -1,12 +1,13 @@
 import gleam/erlang/process
 import gleam/list
-import gleam/option.{None, Some}
+import gleam/option.{type Option, None, Some}
 import gleam/string
 import gleeunit
 import gleeunit/should
 import supernova/adapters/channel_common_router as router
 import supernova/casca/closed_group_global
 import supernova/channel/port
+import supernova/config
 import supernova/core/executor
 import supernova/core/session/supervisor as session_supervisor
 import supernova/llm/provider
@@ -765,4 +766,86 @@ pub fn each_turn_ends_with_the_fidelity_check_test() {
   )
   |> should.be_true
   string.ends_with(block, "</contexto do sistema>") |> should.be_true
+}
+
+// --- /capacidades (PRD-extensoes, E5-01) -----------------------------------
+
+fn trecho(text: String, needle: String) -> Bool {
+  string.contains(text, needle)
+}
+
+fn telegram_on_token(token: Option(String)) -> config.Config {
+  let base = config.default_config()
+  config.Config(
+    ..base,
+    telegram: config.TelegramConfig(
+      ..base.telegram,
+      enabled: True,
+      token: token,
+    ),
+  )
+}
+
+// The switch is not the whole answer: a channel switched on without its token
+// names the field, and one with the token is operacional.
+pub fn capabilities_say_which_field_a_switched_on_channel_is_missing_test() {
+  let sem_token =
+    router.capabilities_text(
+      telegram_on_token(None),
+      "telegram",
+      config.default_capabilities_config().member,
+      "membro",
+    )
+  trecho(sem_token, "- telegram: falta token") |> should.be_true()
+
+  let com_token =
+    router.capabilities_text(
+      telegram_on_token(Some("123:abc")),
+      "telegram",
+      config.default_capabilities_config().member,
+      "membro",
+    )
+  trecho(com_token, "- telegram: operacional") |> should.be_true()
+}
+
+// Someone talking through a channel the catalogue does not know: the matrix
+// has to say so instead of leaving the line out.
+pub fn capabilities_name_the_channel_the_catalogue_does_not_know_test() {
+  let text =
+    router.capabilities_text(
+      config.default_config(),
+      "chat_novo",
+      config.default_capabilities_config().member,
+      "membro",
+    )
+  trecho(text, "- chat_novo: sem adaptador") |> should.be_true()
+}
+
+// The same tools, answered per role: the member sees the denial on the tool
+// that is denied, the admin sees it free.
+pub fn capabilities_answer_the_tools_by_role_test() {
+  let cfg = config.default_config()
+  let membro =
+    router.capabilities_text(
+      cfg,
+      "telegram",
+      config.default_capabilities_config().member,
+      "membro",
+    )
+  let admin =
+    router.capabilities_text(
+      cfg,
+      "telegram",
+      config.default_capabilities_config().admin,
+      "admin",
+    )
+
+  trecho(membro, "Ferramentas (membro)") |> should.be_true()
+  trecho(membro, "- safe_shell: negada") |> should.be_true()
+  trecho(membro, "- file_system: liberada") |> should.be_true()
+  trecho(admin, "- safe_shell: liberada") |> should.be_true()
+
+  // Neither text shows a credential value: the missing field is named, nothing
+  // else.
+  trecho(membro, "123:abc") |> should.be_false()
 }

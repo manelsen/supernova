@@ -31,6 +31,7 @@ import supernova/aprovacao/registro
 import supernova/aprovacao/senha
 import supernova/aprovacao/servico as aprovacao_servico
 import supernova/channel/apagar_mensagem
+import supernova/channel/capabilities as channel_capabilities
 import supernova/channel/catalog as channel_catalog
 import supernova/channel/inbound_media
 import supernova/channel/media_reading
@@ -60,6 +61,7 @@ import supernova/core/session/server/actor as rich_session
 import supernova/core/session/server/types as rich_session_types
 import supernova/core/session/supervisor as session_supervisor
 import supernova/core/syscall/actor as syscall_actor
+import supernova/core/tool_dispatch
 import supernova/core/ux
 import supernova/infra/safe_io
 import supernova/llm/catalog
@@ -1198,6 +1200,7 @@ fn handle_inbound_message_allowed_for_handler(
                                     llm_config,
                                     state_with_profile,
                                     session_id,
+                                    option.map(context, fn(ctx) { ctx.role }),
                                     ambiente:,
                                   )
                               }
@@ -1379,6 +1382,7 @@ fn handle_inbound_message_allowed(
                         llm_config,
                         state_with_profile,
                         session_id,
+                        option.map(context, fn(ctx) { ctx.role }),
                         ambiente:,
                       )
                     None ->
@@ -1488,9 +1492,40 @@ fn handle_bootstrap_command(
   llm_config: provider.ProviderConfig,
   state: InteractiveRouterState,
   session_id: String,
+  role: Option(String),
   ambiente ambiente: closed_group_types.Ambiente,
 ) -> #(InteractiveRouterState, Result(port.ChannelReply, port.ChannelError)) {
   case command {
+    CapabilitiesCommand -> {
+      let role_label = option.unwrap(role, "membro")
+      case ambiente.config() {
+        None -> #(
+          state,
+          Ok(port.reply(
+            to: msg,
+            content: "Configuração indisponível: não sei o que está ligado.",
+          )),
+        )
+        Some(cfg) -> {
+          let role_config = case role_label == "admin" {
+            True -> cfg.capabilities.admin
+            False -> cfg.capabilities.member
+          }
+          #(
+            state,
+            Ok(port.reply(
+              to: msg,
+              content: capabilities_text(
+                cfg,
+                msg.channel,
+                role_config,
+                role_label,
+              ),
+            )),
+          )
+        }
+      }
+    }
     StartCommand -> {
       let next_state =
         set_session_bootstrapped(state, session_id, msg.user_id, ambiente:)
@@ -2264,12 +2299,69 @@ fn bootstrap_error_text(reason: persona_types.LoadError) -> String {
 
 type BootstrapCommand {
   StartCommand
+  CapabilitiesCommand
   StatusCommand
   HelpCommand
   CommandsCommand
   ReasoningCommand
   PingCommand
   ResetIdentityCommand
+}
+
+/// The effective matrix as the person reads it: the channels from the
+/// catalogue plus the one this message came from, and the registered tools
+/// with the role's own list (PRD-extensoes, E5-01).
+///
+/// The facts come from the same places the router uses — `config` for what is
+/// switched on, `channel/catalog` for what exists in code, `tool_dispatch` for
+/// what is registered — so the answer cannot drift from the turn.
+pub fn capabilities_text(
+  cfg: config.Config,
+  channel_in_use: String,
+  role: config.RoleCapabilitiesConfig,
+  role_label: String,
+) -> String {
+  let catalogue = channel_catalog.all()
+  let known =
+    list.map(catalogue, fn(channel) {
+      channel_capabilities.ChannelFacts(
+        name: channel.name,
+        support: channel.support,
+        in_catalogue: True,
+        enabled: config.channel_switched_on(cfg, channel.name),
+        missing_credentials: config.missing_channel_fields(cfg, channel.name),
+      )
+    })
+  // The channel this message arrived on, when no adapter declared it: someone
+  // is talking through a name the catalogue does not know.
+  let talking_on = case
+    list.any(catalogue, fn(channel) { channel.name == channel_in_use })
+  {
+    True -> []
+    False -> [
+      channel_capabilities.ChannelFacts(
+        name: channel_in_use,
+        support: channel_catalog.get(channel_in_use).support,
+        in_catalogue: False,
+        enabled: False,
+        missing_credentials: [],
+      ),
+    ]
+  }
+  let names =
+    tool_dispatch.builtin_tools()
+    |> list.map(fn(tool) { tool_dispatch.canonical_tool_name(tool.name) })
+    |> list.unique
+  let role_facts =
+    channel_capabilities.RoleFacts(
+      allowed: list.map(role.allowed, tool_dispatch.canonical_tool_name),
+      denied: list.map(role.denied, tool_dispatch.canonical_tool_name),
+    )
+  channel_capabilities.Matrix(
+    channels: channel_capabilities.channel_matrix(list.append(known, talking_on)),
+    tools: channel_capabilities.tool_matrix(names, role_facts),
+  )
+  |> channel_capabilities.render(role_label)
 }
 
 fn bootstrap_command(content: String) -> Option(BootstrapCommand) {
@@ -2281,6 +2373,7 @@ fn bootstrap_command(content: String) -> Option(BootstrapCommand) {
     Ok(ux.Think) -> Some(ReasoningCommand)
     Ok(ux.Ping) -> Some(PingCommand)
     Ok(ux.ResetIdentity) -> Some(ResetIdentityCommand)
+    Ok(ux.Capabilities) -> Some(CapabilitiesCommand)
     _ -> {
       let command = string.trim(content) |> string.lowercase
       case command {
