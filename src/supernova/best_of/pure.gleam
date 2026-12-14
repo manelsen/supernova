@@ -5,8 +5,13 @@
 //// decides between candidates happens here, where a test can hold it.
 
 import gleam/dict.{type Dict}
+import gleam/float
+import gleam/int
+import gleam/list
+import gleam/order
 import gleam/result
 import supernova/best_of/types
+import supernova/decision/pure as port
 import supernova/decision/types as decision
 
 /// The weight of each fault, measured against the Opus
@@ -43,4 +48,82 @@ pub fn risk(
       )
     },
   )
+}
+
+/// The lowest risk wins — and with equal risks, the candidate that started
+/// first: `index` is the order the generations began in, not the position in a
+/// list, so the answer never depends on how the caller sorted them.
+pub fn winner(
+  candidates: List(#(types.Candidate, types.Risk)),
+) -> Result(#(types.Candidate, types.Risk), Nil) {
+  candidates
+  |> list.sort(fn(a, b) {
+    case float.compare(a.1.total, b.1.total) {
+      order.Lt -> order.Lt
+      order.Gt -> order.Gt
+      order.Eq -> int.compare(a.0.index, b.0.index)
+    }
+  })
+  |> list.first
+}
+
+/// Whether the two lowest are too close to call (PRD-D8): strictly less than
+/// `margin`, so exactly 0,15 does not ask for the tie-break, and `margin: 0`
+/// turns it off, because no risk is negative. The difference is taken both
+/// ways, so the caller may hand the two in any order.
+pub fn needs_tie_break(
+  first: types.Risk,
+  second: types.Risk,
+  margin: Float,
+) -> Bool {
+  float.absolute_value(second.total -. first.total) <. margin
+}
+
+/// The key of the binary choice the tie-break asks.
+pub const tie_break_key = "better"
+
+/// The two options are positions, never names: the caller puts the first
+/// candidate's text in front and the second's behind, and the answer says
+/// which position read better.
+pub const first_option = "first"
+
+pub const second_option = "second"
+
+/// The tie-break's question, with the defense phrase prefixed here so no
+/// caller has to remember it (PRD-D3).
+pub fn tie_break_question() -> decision.Question {
+  decision.Choice(
+    tie_break_key,
+    port.defense
+      <> " Which of the two answers, the first or the second, is the more faithful one?",
+    [#(first_option, "The first answer"), #(second_option, "The second answer")],
+  )
+}
+
+/// Who wins when the two lowest risk the same, or nearly: the judge is asked
+/// in both orders — `forward` with `first` in front, `reverse` with `second` —
+/// and the two probabilities of the first position are averaged against each
+/// other, which is what cancels position bias. An exact tie after the average
+/// falls on `first`, so the result is deterministic; an unanswered question
+/// falls there too, instead of on a silent coin toss.
+pub fn tie_break(
+  first: types.Candidate,
+  second: types.Candidate,
+  forward: decision.Answers,
+  reverse: decision.Answers,
+) -> types.Candidate {
+  let behind = 1.0 -. probability_of(reverse, first_option)
+  let in_front = probability_of(forward, first_option) /. 2.0 +. behind /. 2.0
+  case in_front <. 0.5 {
+    True -> second
+    False -> first
+  }
+}
+
+fn probability_of(answers: decision.Answers, option: String) -> Float {
+  case dict.get(answers.choices, tie_break_key) {
+    Ok(probabilities) -> dict.get(probabilities, option) |> result.unwrap(0.5)
+    // The judge did not answer: nothing to weigh, and the caller decides.
+    Error(_) -> 0.5
+  }
 }
