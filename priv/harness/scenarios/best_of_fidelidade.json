@@ -22,7 +22,19 @@
       "do": "say",
       "persona": "marta",
       "chat": "dm-marta",
-      "content": "oi, tudo bem? preciso de umas coisas hoje"
+      "content": "oi, tudo bem?"
+    },
+    {
+      "do": "say",
+      "persona": "marta",
+      "chat": "dm-marta",
+      "content": "marta"
+    },
+    {
+      "do": "say",
+      "persona": "marta",
+      "chat": "dm-marta",
+      "content": "sim"
     },
     {
       "do": "say",

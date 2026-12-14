@@ -1,3 +1,7 @@
+{"type": "input", "persona": "marta", "content": "oi, tudo bem?"}
+{"type": "output", "principal_id": "sim:marta", "content": "Oi! Como você quer ser chamada?"}
+{"type": "input", "persona": "marta", "content": "marta"}
+{"type": "output", "principal_id": "sim:marta", "content": "Prazer, Marta. Pode falar."}
 {"type": "input", "persona": "marta", "content": "oi, tudo bem? preciso de umas coisas hoje"}
 {"type": "output", "principal_id": "sim:marta", "content": "Tudo bem! Em que posso ajudar?"}
 {"type": "input", "persona": "marta", "content": "manda uma mensagem pra minha irmã avisando que eu vou chegar atrasada hoje? diz que é uns 40 minutos"}
