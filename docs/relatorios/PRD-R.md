@@ -23,5 +23,5 @@ Branch `feat/coalescencia-rajadas`, 04/12/2026. PRD: [PRD-R-rajadas.md](../prd/P
 
 ## Falta
 
-- R-05, o piloto: colar no Telegram um texto de cerca de 10 mil caracteres e conferir uma resposta só.
+- ~~R-05, o piloto: colar no Telegram um texto de cerca de 10 mil caracteres e conferir uma resposta só.~~ Feito em 14/12 pelo mantenedor: o texto grande foi colado de uma vez e a agente respondeu **uma vez só**, ao texto inteiro. O PRD fecha com R-01 a R-05.
 - Não há teste do polling real do Telegram com a rajada ligada: a ligação no adaptador é uma troca de função, e o comportamento está coberto no `channel_kit`.
