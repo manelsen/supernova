@@ -2435,8 +2435,6 @@ pub fn is_whatsapp_enabled(config: Config) -> Bool {
   && config.whatsapp.basic_auth != None
 }
 
-/// Channels with `enabled: true` that cannot start because a required
-/// setting is missing, with the reason. Boot skips them; readiness lists them.
 /// What one channel asks of the configuration: whether it is switched on, and
 /// which fields it needs. `None` for a name the configuration does not know.
 type ChannelChecks {
@@ -2557,7 +2555,8 @@ pub fn missing_channel_fields(config: Config, channel: String) -> List(String) {
   }
 }
 
-/// Channels that are switched on and missing something, with what is missing.
+/// Channels with `enabled: true` that cannot start because a required
+/// setting is missing, with the reason. Boot skips them; readiness lists them.
 pub fn incomplete_channels(config: Config) -> List(#(String, String)) {
   checked_channels()
   |> list.filter_map(fn(name) {

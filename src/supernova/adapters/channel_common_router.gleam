@@ -2348,6 +2348,17 @@ pub fn capabilities_text(
       ),
     ]
   }
+  // A member reads the channel they are talking on, not the deployment: the
+  // state of the other channels, and which secret each one misses, is the
+  // admin's business (RFC-extensoes, E5-01).
+  let visible = case role_label == "admin" {
+    True -> list.append(known, talking_on)
+    False ->
+      list.append(
+        list.filter(known, fn(f) { f.name == channel_in_use }),
+        talking_on,
+      )
+  }
   let names =
     tool_dispatch.builtin_tools()
     |> list.map(fn(tool) { tool_dispatch.canonical_tool_name(tool.name) })
@@ -2358,7 +2369,7 @@ pub fn capabilities_text(
       denied: list.map(role.denied, tool_dispatch.canonical_tool_name),
     )
   channel_capabilities.Matrix(
-    channels: channel_capabilities.channel_matrix(list.append(known, talking_on)),
+    channels: channel_capabilities.channel_matrix(visible),
     tools: channel_capabilities.tool_matrix(names, role_facts),
   )
   |> channel_capabilities.render(role_label)

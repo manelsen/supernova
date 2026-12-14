@@ -80,7 +80,7 @@ Uma issue e uma PR por épico após aprovação. Cada história abaixo dá a men
 **Aceite**
 
 - [ ] A matriz distingue suporte em código, configuração local e piloto concluído. Uma ferramenta bloqueada não aparece como disponível nem executa por chamada direta.
-- [ ] O motivo é o primeiro impedimento, não a lista: sem adaptador vence desligado, que vence falta de credencial, que vence experimental. Credencial aparece pelo nome do campo, nunca pelo valor, e a lista de ferramentas é a do papel de quem perguntou.
+- [ ] O motivo é o primeiro impedimento, não a lista, na ordem do RFC: sem adaptador vence falta de credencial, que vence desligado, que vence experimental. Credencial aparece pelo nome do campo, nunca pelo valor. O membro lê o canal em que está falando e as ferramentas do seu papel; a lista inteira de canais é do admin.
 - [ ] Matrix e o canal escolhido passam por entrada, resposta, autorização privada, reconexão, duplicata e recusa em grupo. Registrar mídias e interações realmente suportadas.
 
 ### E6 — Navegador avançado e desktop isolado
