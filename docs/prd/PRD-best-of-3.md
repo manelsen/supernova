@@ -170,15 +170,19 @@ relatório pede o passo seguinte, que é o aceite da E4:
 - **D10. A E4 não tem sombra.** Fechada em 14/12, por decisão do mantenedor:
   "vamos pra E4 sem sombra". A sombra eram 50 a 100 turnos reais na conversa
   privada da Selene, e cada turno aciona o gerador três vezes e o juiz até
-  quatro; o mantenedor prefere gastar esses acionamentos com a chave já ligada
+  seis — as três do principal e, se uma falhar, as três do reserva refeitas
+  (D9); o mantenedor prefere gastar esses acionamentos com a chave já ligada
   e a D6 já decidida, e não antes. Ficam os outros três passos: a bancada no
   harness (E4-01, E4-02), o tempo no canal (E4-03) e o só-o-vencedor-age no
   cenário simulado (E4-04). **O que se perde está registrado:** a sombra era a
-  única medida da distribuição real dos turnos da Selene, então o risco médio da
-  bancada passa a ser o número que a D6 usa, e a comparação com o mundo real
-  fica para a primeira semana com a chave ligada, olhando
-  `best_of_turns_total` e `best_of_risk` no painel. Se esses dois números
-  desmentirem a bancada, a sombra volta como decisão nova.
+  única medida da distribuição real dos turnos da Selene. A bancada compara as
+  duas configurações pela **nota da rubrica de fidelidade**, que é a mesma nos
+  dois lados, mais o custo do ledger e a latência; `best_of_risk` só existe na
+  configuração ligada, porque é o risco que o juiz do Best-of-3 atribui e sem
+  ele não há julgamento nenhum — o baseline tem nota, não tem risco. A
+  comparação com o mundo real fica para a primeira semana com a chave ligada,
+  olhando `best_of_turns_total` e `best_of_risk` no painel. Se esses dois
+  números desmentirem a bancada, a sombra volta como decisão nova.
 
 ## 4. Épicos e histórias
 
@@ -258,14 +262,15 @@ cada decisão — principal ou reserva — foi admitida e cobrada no ledger.
 
 ### E4 · A medida antes de ligar · [#192](https://github.com/manelsen/supernova/issues/192)
 
-Os passos 2 e 3 da seção 2.3 são o aceite desta E4, não só a bancada (o passo
-1, a sombra, saiu de pauta pela D10):
+O aceite desta E4 é a bancada mais os passos 2 e 3 da seção 2.3 (o passo 1, a
+sombra, saiu de pauta pela D10):
 
 1. **A bancada**, em duas configurações: DeepSeek sozinho e DeepSeek
    Best-of-3, com juiz de outro fornecedor, num cenário de harness com a
-   rubrica de fidelidade. O relatório `docs/relatorios/PRD-best-of-3.md` traz
-   risco médio, turnos com alguma falha, custo por turno (medido pelo ledger)
-   e latência, nas duas configurações.
+   rubrica de fidelidade. O relatório `docs/relatorios/PRD-best-of-3.md` traz,
+   nas duas configurações, a nota da rubrica, o custo por turno (medido pelo
+   ledger) e a latência; na configuração ligada traz também o risco médio e o
+   que aconteceu em cada turno (`best_of_turns_total`).
 2. **O tempo no canal**: da mensagem da pessoa à primeira resposta útil, com
    até 3 s a mais no p95 e menos de 5% de fallback.
 3. **Só-o-vencedor-age**: o cenário simulado em que só as ferramentas do
@@ -273,8 +278,10 @@ Os passos 2 e 3 da seção 2.3 são o aceite desta E4, não só a bancada (o pas
 
 Só depois disto o mantenedor decide ligar (D6).
 
-**Aceite:** o cenário carrega, a rubrica tem calibração e o relatório tem os
-números das duas configurações com o custo medido pelo ledger; o tempo no canal
+**Aceite:** o cenário carrega, a rubrica tem calibração e o relatório tem, nas
+duas configurações, a nota da rubrica e o custo medido pelo ledger — a nota é o
+que permite comparar, porque é a única medida que existe dos dois lados; o tempo
+no canal
 sai com as duas medidas dentro dos números acima (p95 até 3 s a mais, fallback
 abaixo de 5%); e o cenário de ferramentas prova que só o vencedor age.
 

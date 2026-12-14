@@ -204,9 +204,13 @@ a D4 verificável: um turno em que as três candidatas pedem ferramentas
 diferentes e só a da vencedora executa deixa as outras duas contadas, por nome.
 Se o número ficar em zero enquanto os turnos escolhem, ninguém propôs ação; se
 aparecer, as propostas foram jogadas fora sem efeito, que é exatamente a
-promessa. O relatório da E4 compara risco médio, turnos com
-alguma falha e custo por turno entre `best_of.enabled: false` e `true`, no
-mesmo modelo e com o mesmo juiz de outro fornecedor.
+promessa.
+
+A comparação entre as duas configurações da E4 **não** sai daqui: com
+`best_of.enabled: false` não há julgamento, então `best_of_risk` e
+`best_of_turns_total` só existem do lado ligado. Quem compara é a nota da rubrica
+do harness, que as duas configurações recebem, mais o custo do ledger e a
+latência (§10).
 
 ## 8. Testes
 
@@ -239,9 +243,9 @@ mesmo modelo e com o mesmo juiz de outro fornecedor.
 ## 10. A medida, sem sombra (PRD-D10)
 
 A E4 mede no harness, não na conversa da Selene. A sombra saiu de pauta em
-14/12: cada turno dela aciona o gerador três vezes e o juiz até quatro, e o
-mantenedor prefere gastar esses acionamentos com a chave ligada. O que a
-bancada precisa:
+14/12: cada turno dela aciona o gerador três vezes e o juiz até seis — três do
+principal e, na falha de um, as três do reserva (D9) —, e o mantenedor prefere
+gastar esses acionamentos com a chave ligada. O que a bancada precisa:
 
 - **Uma rubrica de fidelidade** em `priv/harness/rubrics/best_of_fidelidade.md`,
   com um critério por pergunta do §4. O formato do `harness/scenario` não tem
@@ -255,9 +259,12 @@ bancada precisa:
   trocado, mecânica inventada e tamanho ou tom.
 - **Duas execuções do mesmo cenário**, `best_of.enabled: false` e `true`, no
   mesmo gerador e com o juiz de outro fornecedor (§6).
-- **O relatório** em `docs/relatorios/PRD-best-of-3.md`, com `best_of_risk`,
-  `best_of_turns_total` e o custo por turno do ledger, lado a lado nas duas
-  configurações, mais a latência.
+- **O relatório** em `docs/relatorios/PRD-best-of-3.md`. A comparação é pela
+  **nota da rubrica**, que as duas configurações recebem: com
+  `best_of.enabled: false` não há julgamento, então `best_of_risk` não é
+  emitido e não serve de baseline. Do lado ligado entram também
+  `best_of_risk`, `best_of_turns_total` e o que as métricas do §7 contam; dos
+  dois lados entram o custo do ledger e a latência.
 
 Sem sombra, é o risco médio da bancada que a PRD-D6 usa. A comparação com a
 conversa real fica para a primeira semana com a chave ligada, olhando
