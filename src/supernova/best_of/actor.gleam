@@ -81,8 +81,9 @@ fn collect(
       case process.receive(replies, left(deadline, now)) {
         Error(Nil) -> {
           // Whoever is still running at the deadline did not compete: it is
-          // killed, the turn counts it as a timeout, and the caller settles
-          // the admission it left open.
+          // killed, the turn counts it as a timeout, and the caller releases
+          // the admission it left open. Releasing what a worker had already
+          // settled is a no-op, so nothing is counted twice.
           list.each(pending, fn(worker) {
             process.kill(worker.1)
             metrics.candidate("timeout")
@@ -185,11 +186,13 @@ pub fn choose(
   judge: Judge,
   killed: fn(types.Decider, String) -> Nil,
 ) -> Result(types.Outcome, types.Failure) {
-  // One deadline for the whole judgement — the principal, the reserve and the
-  // tie-break — as the generations have one for the turn:waiting for each ask
-  // on its own would add up to six times the patience.
-  let deadline = now() + deadline_ms
-  use scored <- result.try(score_all(candidates, deadline, now, judge, killed))
+  use scored <- result.try(score_all(
+    candidates,
+    deadline_ms,
+    now,
+    judge,
+    killed,
+  ))
   // The answers come back in the order they arrived, not in the order the
   // candidates were asked in: each score is paired with its own candidate by
   // the index it was asked with, never by position in a list.
@@ -208,7 +211,9 @@ pub fn choose(
       case pure.needs_tie_break(lowest.1, runner_up.1, margin) {
         False -> deliver(candidates, lowest, types.LowestRisk, risks)
         True ->
-          case tie_break(lowest.0, runner_up.0, deadline, now, judge, killed) {
+          case
+            tie_break(lowest.0, runner_up.0, deadline_ms, now, judge, killed)
+          {
             Error(reasons) -> Error(types.JudgeFailed(reasons))
             Ok(winner) ->
               case winner.index == lowest.0.index {
@@ -257,15 +262,37 @@ fn deliver(
 /// first and the reserve only if the principal failed anywhere.
 fn score_all(
   candidates: List(#(types.Candidate, provider.ChatResponse)),
-  deadline: Int,
+  deadline_ms: Int,
   now: fn() -> Int,
   judge: Judge,
   killed: fn(types.Decider, String) -> Nil,
 ) -> Result(List(#(Int, decision.Answers)), types.Failure) {
-  case ask_all(candidates, types.Principal, deadline, now, judge, killed) {
+  // Each attempt gets its own `deadline_ms`: the reserve is an alternative to
+  // the principal, not a continuation of it. Sharing one deadline would leave
+  // the reserve with zero time exactly when the principal timed out, which is
+  // the failure D9 exists to rescue.
+  case
+    ask_all(
+      candidates,
+      types.Principal,
+      now() + deadline_ms,
+      now,
+      judge,
+      killed,
+    )
+  {
     Ok(answers) -> Ok(answers)
     Error(principal) ->
-      case ask_all(candidates, types.Reserve, deadline, now, judge, killed) {
+      case
+        ask_all(
+          candidates,
+          types.Reserve,
+          now() + deadline_ms,
+          now,
+          judge,
+          killed,
+        )
+      {
         Ok(answers) -> Ok(answers)
         Error(reserve) ->
           Error(types.JudgeFailed(list.append(principal, reserve)))
@@ -384,18 +411,37 @@ fn tie_key(index: Int) -> String {
 fn tie_break(
   first: types.Candidate,
   second: types.Candidate,
-  deadline: Int,
+  deadline_ms: Int,
   now: fn() -> Int,
   judge: Judge,
   killed: fn(types.Decider, String) -> Nil,
 ) -> Result(types.Candidate, List(String)) {
+  // The two orders of one decider share a deadline — they are one decision —
+  // and the reserve gets its own, as with the scores: being cut for the
+  // principal's timeout is not the reserve's failure to answer.
   case
-    both_orders(types.Principal, first, second, deadline, now, judge, killed)
+    both_orders(
+      types.Principal,
+      first,
+      second,
+      now() + deadline_ms,
+      now,
+      judge,
+      killed,
+    )
   {
     Ok(winner) -> Ok(winner)
     Error(principal) ->
       case
-        both_orders(types.Reserve, first, second, deadline, now, judge, killed)
+        both_orders(
+          types.Reserve,
+          first,
+          second,
+          now() + deadline_ms,
+          now,
+          judge,
+          killed,
+        )
       {
         Ok(winner) -> Ok(winner)
         Error(reserve) -> Error(list.append(principal, reserve))

@@ -123,6 +123,14 @@ Só a **primeira** chamada do turno se multiplica: as rodadas seguintes já
 levam o resultado das ferramentas do vencedor, e gerar três respostas sobre elas
 compraria três vezes a mesma coisa. `depth == 0` é o critério no executor.
 
+Cada etapa do julgamento tem o seu `decision_timeout_ms`: as três notas do
+principal, as três do reserva e o desempate (as duas ordens de um decisor
+dividem um prazo, porque são uma decisão só). O reserva é **alternativa** ao
+principal, não continuação dele — com um prazo só, um estouro do principal
+gastaria o prazo inteiro e o reserva nasceria morto, que é justamente a falha
+que a D9 existe para socorrer. O pior caso é quatro vezes o prazo, e cada etapa
+só começa quando a anterior falhou.
+
 `best_of.run` faz, nesta ordem:
 
 1. admite e dispara as três gerações com o **mesmo** prompt — o mesmo prefixo

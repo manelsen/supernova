@@ -158,6 +158,42 @@ pub fn the_principal_failing_hands_every_score_to_the_reserve_test() {
   |> should.equal(3)
 }
 
+/// A principal that hangs spends its whole deadline, and the reserve still
+/// gets its own: it is an alternative to the principal, not a continuation, and
+/// a timeout of the principal is exactly the failure the reserve exists to
+/// rescue (D9).
+pub fn a_principal_that_times_out_leaves_the_reserve_its_own_deadline_test() {
+  let stuck = process.new_subject()
+  let judge = fn(
+    decider: types.Decider,
+    _key: String,
+    _questions: List(decision.Question),
+    _input: String,
+  ) -> Result(decision.Answers, decision.DecisionError) {
+    case decider {
+      // Blocks past the deadline: the judgement of the principal never comes.
+      types.Principal -> {
+        let _ = process.receive(stuck, 3000)
+        Ok(clean())
+      }
+      types.Reserve -> Ok(clean())
+    }
+  }
+  let outcome =
+    actor.choose(
+      [candidate(0), candidate(1)],
+      0.15,
+      60,
+      clock(),
+      judge,
+      fn(_decider, _key) { Nil },
+    )
+  let assert Ok(outcome) = outcome
+  // The reserve judged, so there is an outcome; with a shared deadline it would
+  // have been cut before it could answer.
+  outcome.winner.index |> should.equal(0)
+}
+
 /// Both deciders failing leaves the turn with nothing judged: an explicit
 /// failure, and no candidate delivered (PRD-D9).
 pub fn both_deciders_failing_is_an_explicit_failure_test() {
