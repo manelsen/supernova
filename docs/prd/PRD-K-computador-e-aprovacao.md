@@ -443,9 +443,18 @@ Com o mantenedor e uma pessoa do piloto: marcar algo num site real com
 aprovação por voz; entrar no gov.br pelo cofre; organizar arquivos; um
 captcha pelo link da tela.
 
+Decisão de 14/12: o piloto espera uma **especialista em UX** e pessoas com
+deficiência. O que reprova este desenho não é a tarefa dar certo no sim, é o
+custo de atenção de quem usa: o mesmo fluxo que uma pessoa cega percorre pode
+fazer uma pessoa autista desistir na terceira aprovação. A fadiga de
+aprovação (§9) se mede por essas lentes, e é ela que decide o número de
+aprovações por tarefa.
+
 **Aceite:**
 - [ ] Relatório com o que funcionou, o que confundiu e o tempo de cada
-      aprovação.
+      aprovação, olhado pela especialista em UX.
+- [ ] Quantas aprovações uma tarefa pede, contadas com a pessoa que a executa,
+      e qual delas poderia ser dispensada sem perder controle.
 
 ## 9. Riscos
 

@@ -210,8 +210,16 @@ sobe, espera `/health/ready`; se falhar, volta à anterior e restaura.
 O mantenedor (ou um voluntário) instala numa máquina limpa, seguindo só o
 guia; se possível, com leitor de tela.
 
+Decisão de 14/12, e ela muda o público deste PRD: **quem instala a Supernova é
+quem opera o backend, não quem usa.** A pessoa que conversa com a agente
+recebe uma assistente pronta, sem Docker, sem gVisor e sem perguntas de
+instalação — e o mantenedor acompanha pessoalmente quem quiser instalar. O
+instalador continua valendo para esse operador; o piloto deixa de ser caminho
+de cliente e vira conferência do guia.
+
 **Aceite:**
-- [ ] Relatório com tempo, dúvidas e travas.
+- [ ] Relatório com tempo, dúvidas e travas — e com o que o guia supõe que o
+      operador já saiba.
 
 ## 7. Riscos
 

@@ -3,8 +3,10 @@
 
 > **Situação em 25/11/2026:** executada (D-01 a D-07), com os desvios
 > registrados nas seções 5 e 6. Verificada contra um gateway e uma API
-> falsos e as capturas anonimizadas de fevereiro; falta o piloto com um bot
-> real (roteiro em [`operations/DISCORD.md`](../operations/DISCORD.md)).
+> falsos e as capturas anonimizadas de fevereiro. O piloto com um bot real
+> ficou para depois (decisão de 14/12): falta criar a aplicação no portal do
+> Discord e conversar com ela, e o roteiro está em
+> [`operations/DISCORD.md`](../operations/DISCORD.md).
 > D1 a D6 decididas pelo mantenedor; na D6, ele pediu autocompletar no lugar
 > do texto livre.
 > Item 1 do roadmap ([PENDENCIAS](../PENDENCIAS.md), seção 0). Depende só do
