@@ -14,6 +14,9 @@ pub type Command {
   Help
   Ping
   Think
+  /// What this channel and this role can actually use, and why not
+  /// (PRD-extensoes, E5-01).
+  Capabilities
 }
 
 pub fn resolve_shortcut(input: String) -> Result(Command, Nil) {
@@ -35,6 +38,7 @@ pub fn resolve_shortcut(input: String) -> Result(Command, Nil) {
     "ping" -> Ok(Ping)
     "pensa" | "think" | "raciocina" | "reasoning" -> Ok(Think)
     "reset-identity" -> Ok(ResetIdentity)
+    "capacidades" | "recursos" | "capabilities" -> Ok(Capabilities)
     _ -> Error(Nil)
   }
 }

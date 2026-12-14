@@ -2437,61 +2437,135 @@ pub fn is_whatsapp_enabled(config: Config) -> Bool {
 
 /// Channels with `enabled: true` that cannot start because a required
 /// setting is missing, with the reason. Boot skips them; readiness lists them.
-pub fn incomplete_channels(config: Config) -> List(#(String, String)) {
-  let missing = fn(name, enabled, fields: List(#(String, Bool))) {
-    case enabled {
-      False -> []
-      True ->
-        case list.filter(fields, fn(field) { !field.1 }) {
-          [] -> []
-          absent -> [
-            #(
-              name,
-              "enabled but missing "
-                <> string.join(list.map(absent, fn(field) { field.0 }), ", "),
-            ),
-          ]
-        }
-    }
-  }
+/// What one channel asks of the configuration: whether it is switched on, and
+/// which fields it needs. `None` for a name the configuration does not know.
+type ChannelChecks {
+  ChannelChecks(switched_on: Bool, fields: List(#(String, Bool)))
+}
+
+fn channel_checks(config: Config, channel: String) -> Option(ChannelChecks) {
   let sim_token = case config.sim.token {
     Some(token) -> string.trim(token) != ""
     None -> False
   }
-  list.flatten([
-    missing("discord", config.discord.enabled, [
-      #("token", config.discord.token != None),
-    ]),
-    missing("telegram", config.telegram.enabled, [
-      #("token", config.telegram.token != None),
-    ]),
-    missing("sim", config.sim.enabled, [#("token", sim_token)]),
-    missing("matrix", config.matrix.enabled, [
-      #("token", config.matrix.token != None),
-    ]),
-    missing("lark", config.lark.enabled, [#("token", config.lark.token != None)]),
-    missing("google_chat", config.google_chat.enabled, [
-      #("webhook_url", config.google_chat.webhook_url != None),
-    ]),
-    missing("slack", config.slack.enabled, [
-      #("token", config.slack.token != None),
-    ]),
-    missing("mattermost", config.mattermost.enabled, [
-      #("token", config.mattermost.token != None),
-      #("base_url", config.mattermost.base_url != None),
-    ]),
-    missing("wechat_work", config.wechat_work.enabled, [
-      #("webhook_url", config.wechat_work.webhook_url != None),
-    ]),
-    missing("whatsapp", config.whatsapp.enabled, [
-      #("bridge_url", config.whatsapp.bridge_url != None),
-      #(
-        "SUPERNOVA_WHATSAPP_WEBHOOK_SECRET",
-        config.whatsapp.webhook_secret != None,
-      ),
-      #("SUPERNOVA_WHATSAPP_BASIC_AUTH", config.whatsapp.basic_auth != None),
-    ]),
-  ])
+  case channel {
+    "discord" ->
+      Some(
+        ChannelChecks(config.discord.enabled, [
+          #("token", config.discord.token != None),
+        ]),
+      )
+    "telegram" ->
+      Some(
+        ChannelChecks(config.telegram.enabled, [
+          #("token", config.telegram.token != None),
+        ]),
+      )
+    "sim" -> Some(ChannelChecks(config.sim.enabled, [#("token", sim_token)]))
+    "matrix" ->
+      Some(
+        ChannelChecks(config.matrix.enabled, [
+          #("token", config.matrix.token != None),
+        ]),
+      )
+    "lark" ->
+      Some(
+        ChannelChecks(config.lark.enabled, [
+          #("token", config.lark.token != None),
+        ]),
+      )
+    "google_chat" ->
+      Some(
+        ChannelChecks(config.google_chat.enabled, [
+          #("webhook_url", config.google_chat.webhook_url != None),
+        ]),
+      )
+    "slack" ->
+      Some(
+        ChannelChecks(config.slack.enabled, [
+          #("token", config.slack.token != None),
+        ]),
+      )
+    "mattermost" ->
+      Some(
+        ChannelChecks(config.mattermost.enabled, [
+          #("token", config.mattermost.token != None),
+          #("base_url", config.mattermost.base_url != None),
+        ]),
+      )
+    "wechat_work" ->
+      Some(
+        ChannelChecks(config.wechat_work.enabled, [
+          #("webhook_url", config.wechat_work.webhook_url != None),
+        ]),
+      )
+    "whatsapp" ->
+      Some(
+        ChannelChecks(config.whatsapp.enabled, [
+          #("bridge_url", config.whatsapp.bridge_url != None),
+          #(
+            "SUPERNOVA_WHATSAPP_WEBHOOK_SECRET",
+            config.whatsapp.webhook_secret != None,
+          ),
+          #("SUPERNOVA_WHATSAPP_BASIC_AUTH", config.whatsapp.basic_auth != None),
+        ]),
+      )
+    _ -> None
+  }
+}
+
+/// The channels this configuration reports on, in a stable order.
+fn checked_channels() -> List(String) {
+  [
+    "discord",
+    "telegram",
+    "sim",
+    "matrix",
+    "lark",
+    "google_chat",
+    "slack",
+    "mattermost",
+    "wechat_work",
+    "whatsapp",
+  ]
+}
+
+/// Whether the channel is switched on in the configuration, credentials or
+/// no credentials. `is_channel_enabled` asks for both; this asks for the
+/// switch, which is what `/capacidades` reports before the credentials.
+pub fn channel_switched_on(config: Config, channel: String) -> Bool {
+  case channel_checks(config, channel) {
+    Some(checks) -> checks.switched_on
+    None -> False
+  }
+}
+
+/// The fields the configuration left empty, for a channel that is switched
+/// on. A channel that is off needs nothing, and a name the configuration does
+/// not know has nothing to report.
+pub fn missing_channel_fields(config: Config, channel: String) -> List(String) {
+  case channel_checks(config, channel) {
+    Some(ChannelChecks(switched_on: False, fields: _)) -> []
+    Some(ChannelChecks(switched_on: True, fields: fields)) ->
+      list.filter_map(fields, fn(field) {
+        case field.1 {
+          True -> Error(Nil)
+          False -> Ok(field.0)
+        }
+      })
+    None -> []
+  }
+}
+
+/// Channels that are switched on and missing something, with what is missing.
+pub fn incomplete_channels(config: Config) -> List(#(String, String)) {
+  checked_channels()
+  |> list.filter_map(fn(name) {
+    case missing_channel_fields(config, name) {
+      [] -> Error(Nil)
+      absent -> Ok(#(name, "enabled but missing " <> string.join(absent, ", ")))
+    }
+  })
 }
 
 /// Support level for a channel adapter.

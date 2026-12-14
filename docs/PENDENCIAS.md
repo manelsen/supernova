@@ -53,14 +53,14 @@ A primeira rodada deixou em aberto a aprovação em turno paralelo, o aviso de l
 | **Número definitivo da agente no WhatsApp** ([PRD-C](prd/PRD-C-canais-whatsapp.md), [PRD-A](prd/PRD-A-midia.md)) | Confirmar o número definitivo. A homologação de 27/11 já usou o WhatsApp real. | Verificar o pareamento por código e a reconexão nesse número pelo [guia do WhatsApp](operations/WHATSAPP.md). |
 | **Relatos de segurança de 08/12** | Respostas da SubQ e da Anthropic aos relatos enviados em privado. O relato à SubQ propôs duas semanas de reserva antes de qualquer publicação, até 22/12. | Registrar as respostas; decidir se e o que publicar. |
 | **Memória no piloto** ([3.1](#31-conversa-e-memória)) | Decisão do mantenedor: chave da Perplexity e `recall.enabled: true`. | Medir a recusa do filtro de segurança e a taxa de correção. |
-| **Tirar `routing.parallel`** ([3.1](#31-conversa-e-memória)) | Uma semana de piloto sem regressão. A [#112](https://github.com/manelsen/supernova/pull/112) corrigiu o descarte de mensagens do WhatsApp no caminho paralelo. | Confirmar uma semana sem regressão com a correção em uso. Abrir uma PR para tirar a chave e o caminho antigo. |
+| **Tirar `routing.parallel`** ([3.1](#31-conversa-e-memória)) | Decisão de 13/12: a chave fica de pé como rollback sem deploy. Uma semana de piloto sem regressão. A [#112](https://github.com/manelsen/supernova/pull/112) corrigiu o descarte de mensagens do WhatsApp no caminho paralelo. | Confirmar uma semana sem regressão com a correção em uso. Abrir uma PR para tirar a chave e o caminho antigo. |
 | **Medir a janela de contexto** ([3.1](#31-conversa-e-memória)) | Uma ou duas semanas de conversas guardadas. | `scripts/janela/medir_janela.py`, e a curva qualidade × custo no harness. |
 | **Cenários do harness com o modelo do piloto** ([3.1](#31-conversa-e-memória)) | Uma rodada com o modelo do piloto. | `nao_inventar` (crítico) e uma bateria maior do pedido natural de esquecer. |
 | **Agenda no canal de origem** ([PRD-C-I](relatorios/PRD-C-I.md)) | Decisão do mantenedor. Hoje a tarefa vai para o privado do canal canônico da pessoa. | Levar a identidade de origem no contexto do turno, se a decisão for essa. |
 
 ### 0.3 Pequenos, para encaixar entre os grandes
 
-- **Mudança lenta com uma pessoa só** ([3.1](#31-conversa-e-memória)): a decisão de 22/11 é disparar depois de uma semana de encorajamento; falta recalibrar o limiar ou o desconto.
+- **Mudança lenta com uma pessoa só** ([3.1](#31-conversa-e-memória)): a decisão de 13/12 é que **uma pessoa sozinha muda a agente devagar, e 15 dias de convivência já são convivência**. Hoje não muda nunca: com reflexão semanal de força 0,25, a pressão máxima num ano é 0,38 para um limiar de 3,0. Falta recalibrar o limiar ou o desconto e provar com o relógio falso quantos dias uma pessoa sozinha leva.
 - **Memória:** a vetorização em segundo plano entrou: depois do turno, os trechos novos são vetorizados no máximo uma vez a cada cinco minutos, e a consulta paga só o vetor da pergunta ([3.1](#31-conversa-e-memória), [PRD-M §6.4](prd/PRD-M-memoria.md)).
 - **`/voz` no Telegram:** a A-11 abriu a mídia de entrada, mas a resposta em voz pede o `sendVoice`.
 - ~~**Exportação OTLP dos spans**~~ Feita em 13/12 (#186): um POST por span que termina, em processo próprio, para o coletor que a pessoa apontar em `SUPERNOVA_OTLP_ENDPOINT` ([3.4](#34-observabilidade-e-desempenho)).
@@ -68,16 +68,16 @@ A primeira rodada deixou em aberto a aprovação em turno paralelo, o aviso de l
 - **Discord:** `/voz` (precisa de um codificador Opus, junto com o `/voz` do Telegram).
 - **Teste instável:** `sim_denied_name_extraction_is_rejected_test` falha de vez em quando; corrigido em PR própria (#182), com a causa achada — a gravação de gasto do preparo usava a chamada que descarta o erro do ledger ([3.5](#35-qualidade)).
 - **Limpeza:** os quatro arquivos soltos da raiz que não eram do projeto (`arquitetura.md`, `contexto.md`, `recipe.md`, `relatorio.md`) foram apagados em 13/12, com o conteúdo que o PRD usa já transcrito na [seção 2.1 do PRD do Best-of-3](prd/PRD-best-of-3.md). Ficam, por decisão do mantenedor: `package.json` e `bun.lock` (a dependência `pi`), `subq.env` (com a chave, fora do git), `supernova.yaml` e `.env`. Falta apagar os worktrees e as branches já mergeadas.
-- **Fidelidade:** a checagem no fim do turno entrou em 07/12 (#150); falta decidir sobre fraseado positivo e exemplos no prompt de produção.
+- **Fidelidade:** a checagem no fim do turno entrou em 07/12 (#150). Decisão de 13/12: o fraseado não muda sem medir. Ele é negativo de propósito e foi medido assim (no replay cego de 30 turnos, com a checagem o DeepSeek ganhou de si mesmo sem ela por 17 a 8); trocar por fraseado positivo e exemplos custa ~80 tokens por turno e precisa do mesmo replay, lado a lado, antes de entrar.
 - **[PRD-R](prd/PRD-R-rajadas.md): uma rajada de mensagens, um turno.** R-01 a R-04 mergeadas em 04/12 (#124); falta o piloto (R-05): colar no Telegram um texto de cerca de 10 mil caracteres.
 
 ### 0.4 Sem data
 
 Itens sem posição definida na fila principal.
 
-- **Extensões da Supernova** (proposta de 13/12/2026). Catálogo de habilidades, mídia no chat, projetos delegados, ACP/A2A, canais e desktop isolado. [PRD](prd/PRD-extensoes.md) · [RFC](rfc/RFC-extensoes.md). Próximo passo — revisar o escopo e escolher o canal piloto de E5.
+- **Extensões da Supernova** (proposta de 13/12/2026). Catálogo de habilidades, mídia no chat, projetos delegados, ACP/A2A, canais e desktop isolado. [PRD](prd/PRD-extensoes.md) · [RFC](rfc/RFC-extensoes.md). Decisão de 13/12: o E5 começa pelo E5-01 (a matriz de capacidades por canal e papel), que não depende de decisão nenhuma; o canal novo do E5-02 é escolhido quando houver pessoa de piloto — escolher no escuro é escolher sem uso.
 
-- **Conta Google por pessoa.** A proposta usa OAuth e limita o acesso à conta ao computador da pessoa. A seção 4 ainda aguarda decisão do mantenedor. [PRD-G](prd/PRD-G-google.md) · [PR #114](https://github.com/manelsen/supernova/pull/114)
+- **Conta Google por pessoa.** Decisão de 13/12: fica o endereço secreto iCal da fase 1 — agenda só de leitura, sem app OAuth e sem Drive. O OAuth da seção 4 volta só se alguém precisar do Drive, e nesse caso em modo Testing, com a reconexão semanal dita de frente. As perguntas D4 (servidor próprio ou pacote pronto) e D5 (onde ficam os segredos) ficam para essa volta. [PRD-G](prd/PRD-G-google.md) · [PR #114](https://github.com/manelsen/supernova/pull/114)
 - **Proatividade.** O primeiro fluxo já está na `master`. Faltam gatilhos para eventos fixos fora do teto de mensagens (Q-03), aprendizado de temas (Q-05) e teto diário de custo por pessoa (Q-I5). [PRD-Q](prd/PRD-Q-proatividade.md) · [PR #117](https://github.com/manelsen/supernova/pull/117) · [PR #118](https://github.com/manelsen/supernova/pull/118)
 - grupo em que todas as agentes veem o grupo ([3.1](#31-conversa-e-memória));
 - onboarding do modo aberto ([2.2](#22-onboarding-antigo-e-bootstrap-de-agente-por-sessão));
