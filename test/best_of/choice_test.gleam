@@ -72,6 +72,12 @@ pub fn only_a_margin_under_the_threshold_asks_for_a_tie_break_test() {
   at(0.0, 0.25, margin) |> should.be_false()
   // Order does not matter: the two lowest arrive in whichever order.
   at(0.1, 0.0, margin) |> should.be_true()
+  // And it holds for the risks a judge actually produces, not only for a zero
+  // baseline: `1,15 - 1,0` in binary is 0,1499999999999999, and a margin read
+  // in raw floats would break a tie that D8 says must not be broken.
+  at(1.0, 1.15, margin) |> should.be_false()
+  at(1.15, 1.0, margin) |> should.be_false()
+  at(1.125, 1.0, margin) |> should.be_true()
   // `margin: 0` turns the tie-break off.
   at(0.0, 0.1, 0.0) |> should.be_false()
 }

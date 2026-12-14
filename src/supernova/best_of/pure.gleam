@@ -71,12 +71,22 @@ pub fn winner(
 /// `margin`, so exactly 0,15 does not ask for the tie-break, and `margin: 0`
 /// turns it off, because no risk is negative. The difference is taken both
 /// ways, so the caller may hand the two in any order.
+/// The grid the margin is read on: thousandths of a risk point.
+///
+/// Risks are sums of probabilities times weights, computed in binary floating
+/// point, so a difference that is 0,15 in decimal can come out one bit under
+/// (`1,15 - 1,0` is 0,1499999999999999) and break a tie D8 says must not be
+/// broken. D8 is a decision about a decimal threshold, so the comparison
+/// happens where 0,15 is 0,15.
+const margin_grid = 1000.0
+
 pub fn needs_tie_break(
   first: types.Risk,
   second: types.Risk,
   margin: Float,
 ) -> Bool {
-  float.absolute_value(second.total -. first.total) <. margin
+  let difference = float.absolute_value(second.total -. first.total)
+  float.round(difference *. margin_grid) < float.round(margin *. margin_grid)
 }
 
 /// The key of the binary choice the tie-break asks.
