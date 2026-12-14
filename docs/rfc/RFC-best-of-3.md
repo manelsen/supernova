@@ -238,8 +238,12 @@ mantenedor prefere gastar esses acionamentos com a chave ligada. O que a
 bancada precisa:
 
 - **Uma rubrica de fidelidade** em `priv/harness/rubrics/best_of_fidelidade.md`,
-  com os cinco pesos do §4 na forma que `harness/scenario` lê: critério, peso e
-  o que reprova.
+  com um critério por pergunta do §4. O formato do `harness/scenario` não tem
+  pesos: tem `critico`, `minimo` e as notas `0`, `1` e `2`. O peso de cada
+  pergunta vira, então, dureza: as quatro que inventam são `critico: sim` com
+  `minimo: 2` — errar uma reprova o turno —, e a de tamanho e tom é
+  `critico: não` com `minimo: 1`; o peso do §4 fica escrito em cada critério e é
+  o `best_of_risk` que o mede, não a rubrica.
 - **Um cenário** em `priv/harness/scenarios/best_of_fidelidade.json`, com
   turnos que exerçam as cinco perguntas: ação falsa, fato inventado, detalhe
   trocado, mecânica inventada e tamanho ou tom.
