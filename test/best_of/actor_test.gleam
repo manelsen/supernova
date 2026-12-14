@@ -87,7 +87,7 @@ pub fn the_three_generations_are_asked_at_once_test() {
 pub fn a_candidate_that_fails_is_left_out_test() {
   let generate = fn(index: Int) {
     case index {
-      1 -> Error(provider.NetworkError("sem rede"))
+      1 -> Error(types.Failed(provider.NetworkError("sem rede")))
       _ -> Ok(answer("resposta " <> int.to_string(index)))
     }
   }
@@ -124,7 +124,7 @@ pub fn a_candidate_that_arrives_late_is_left_out_test() {
 /// failure carries why each one is missing.
 pub fn no_candidate_at_all_is_a_failure_test() {
   let generate = fn(_index: Int) {
-    Error(provider.APIError(status: 500, message: "fora do ar"))
+    Error(types.Failed(provider.APIError(status: 500, message: "fora do ar")))
   }
   let assert Error(types.NoCandidate(reasons)) =
     actor.generate_in_parallel(3, 2000, clock(), generate, fn(_index) { Nil })

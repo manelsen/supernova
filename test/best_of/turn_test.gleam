@@ -418,3 +418,36 @@ pub fn a_turn_the_ledger_refused_is_a_denial_test() {
 
 @external(erlang, "supernova_ledger_ffi", "current_timestamp")
 fn monotonic_ms() -> Int
+
+/// A provider that failed (a missing key, a bad endpoint) is not a denial: the
+/// call was attempted, and the turn must not report a misconfiguration as a
+/// budget refusal. Only admission can refuse a call.
+pub fn a_failed_provider_is_not_a_denial_test() {
+  let broken =
+    provider.ProviderConfig(
+      thinking_level: None,
+      name: "openai",
+      api_key: None,
+      base_url: None,
+      default_model: "gpt-inexistente",
+    )
+  let result =
+    with_best_of(settings(judging("candidato 2", process.new_subject())), fn() {
+      executor.run_with_context(
+        [provider.user_message("[mock-candidatos:t11] conte uma história")],
+        broken,
+        [],
+        executor.empty_run_context(),
+        ambiente: closed_group_global.ambiente(),
+      )
+    })
+  case result {
+    Ok(_) -> should.fail()
+    Error(executor.PolicyDenied(_)) -> should.fail()
+    // A failed provider, with the reasons it gave — never a denial.
+    Error(executor.LLMError(provider.NetworkError(message))) ->
+      string.contains(message, "nenhum candidato voltou") |> should.be_true()
+    Error(executor.LLMError(_)) -> should.fail()
+    Error(_) -> should.fail()
+  }
+}

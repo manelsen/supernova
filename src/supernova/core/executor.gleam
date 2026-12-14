@@ -827,7 +827,7 @@ fn generate_candidate(
   start: Int,
   base_call_id: String,
   ambiente ambiente: cg_types.Ambiente,
-) -> fn(Int) -> Result(provider.ChatResponse, provider.LLMError) {
+) -> fn(Int) -> Result(provider.ChatResponse, best_of_types.GenerationFailure) {
   fn(index) {
     let call_id = generation_call_id(base_call_id, index)
     case
@@ -840,8 +840,10 @@ fn generate_candidate(
       )
     {
       Error(reason) -> {
+        // A denial is its own thing: the call never happened, and the turn
+        // must not report it as a provider that failed.
         best_of_metrics.candidate("blocked")
-        Error(provider.ConfigError(reason))
+        Error(best_of_types.Refused(reason))
       }
       Ok(Nil) ->
         case
@@ -883,7 +885,7 @@ fn generate_candidate(
               error_type_name(err),
             )
             best_of_metrics.candidate(candidate_label(err))
-            Error(err)
+            Error(best_of_types.Failed(err))
           }
         }
     }

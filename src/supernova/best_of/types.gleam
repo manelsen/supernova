@@ -85,3 +85,16 @@ pub type Settings {
     decision_timeout_ms: Int,
   )
 }
+
+/// Why a generation has no candidate to offer, told apart by where it failed:
+/// a turn whose three generations were refused by admission is a denial, and
+/// one whose provider was misconfigured is not.
+pub type GenerationFailure {
+  /// Admission refused it: the call never happened (AGENTS.md: if admission is
+  /// denied, the operation does not happen).
+  Refused(reason: String)
+  /// The call was made and came back with an error.
+  Failed(error: provider.LLMError)
+  /// The call fell over inside the worker, with the reason the guard caught.
+  Crashed(reason: String)
+}

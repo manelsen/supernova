@@ -25,7 +25,7 @@ pub fn generate_in_parallel(
   count: Int,
   deadline_ms: Int,
   now: fn() -> Int,
-  generate: fn(Int) -> Result(provider.ChatResponse, provider.LLMError),
+  generate: fn(Int) -> Result(provider.ChatResponse, types.GenerationFailure),
   killed: fn(Int) -> Nil,
 ) -> Result(List(#(types.Candidate, provider.ChatResponse)), types.Failure) {
   let replies = process.new_subject()
@@ -40,7 +40,7 @@ pub fn generate_in_parallel(
           // dies silently would hold the turn until the deadline.
           let result = case exception_guard.attempt(fn() { generate(index) }) {
             Ok(value) -> value
-            Error(reason) -> Error(provider.NetworkError(crash(reason)))
+            Error(reason) -> Error(types.Crashed(crash(reason)))
           }
           process.send(replies, #(index, result))
         }),
@@ -77,7 +77,7 @@ fn sort_by_index(
 /// a slow provider never leaves a process behind.
 fn collect(
   replies: process.Subject(
-    #(Int, Result(provider.ChatResponse, provider.LLMError)),
+    #(Int, Result(provider.ChatResponse, types.GenerationFailure)),
   ),
   pending: List(#(Int, process.Pid)),
   survivors: List(#(types.Candidate, provider.ChatResponse)),
@@ -135,8 +135,11 @@ fn collect(
                 replies,
                 pending,
                 survivors,
-                [int.to_string(index) <> ": " <> error_name(error), ..failures],
-                [is_denial(error), ..denials],
+                [
+                  int.to_string(index) <> ": " <> failure_reason(error),
+                  ..failures
+                ],
+                [is_refusal(error), ..denials],
                 deadline,
                 now,
                 killed,
@@ -173,12 +176,21 @@ fn decision_error(
   Error(decision.BadResponse(crash(reason)))
 }
 
-/// A generation refused by admission: the call never happened, and the turn
-/// must say that instead of blaming the network.
-fn is_denial(error: provider.LLMError) -> Bool {
-  case error {
-    provider.ConfigError(_) -> True
-    _ -> False
+/// A generation refused by admission, told apart from one that failed on the
+/// way: the call never happened, and the turn must say that instead of blaming
+/// the network or the configuration.
+fn is_refusal(failure: types.GenerationFailure) -> Bool {
+  case failure {
+    types.Refused(_) -> True
+    types.Failed(_) | types.Crashed(_) -> False
+  }
+}
+
+fn failure_reason(failure: types.GenerationFailure) -> String {
+  case failure {
+    types.Refused(reason) -> "recusada: " <> reason
+    types.Failed(error) -> error_name(error)
+    types.Crashed(reason) -> "caiu: " <> reason
   }
 }
 
