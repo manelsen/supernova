@@ -256,6 +256,7 @@ pub fn choose(
   now: fn() -> Int,
   judge: Judge,
   killed: fn(types.Decider, String) -> Nil,
+  has_reserve: Bool,
 ) -> Result(types.Outcome, types.Failure) {
   use scored <- result.try(score_all(
     candidates,
@@ -263,6 +264,7 @@ pub fn choose(
     now,
     judge,
     killed,
+    has_reserve,
   ))
   // The answers come back in the order they arrived, not in the order the
   // candidates were asked in: each score is paired with its own candidate by
@@ -283,7 +285,15 @@ pub fn choose(
         False -> deliver(candidates, lowest, types.LowestRisk, risks)
         True ->
           case
-            tie_break(lowest.0, runner_up.0, deadline_ms, now, judge, killed)
+            tie_break(
+              lowest.0,
+              runner_up.0,
+              deadline_ms,
+              now,
+              judge,
+              killed,
+              has_reserve,
+            )
           {
             Error(reasons) -> Error(types.JudgeFailed(reasons))
             Ok(winner) ->
@@ -296,6 +306,9 @@ pub fn choose(
   }
 }
 
+/// Whether a reserve is configured at all. Without one there is nobody to
+/// ask, and a refusal of the principal must stay a refusal instead of being
+/// mixed with a reserve that does not exist.
 /// A judgement the deadline cut: the caller settles that call.
 /// A candidate without an answer risks everything: fail closed, never clean.
 fn unjudged() -> decision.Answers {
@@ -337,6 +350,7 @@ fn score_all(
   now: fn() -> Int,
   judge: Judge,
   killed: fn(types.Decider, String) -> Nil,
+  has_reserve: Bool,
 ) -> Result(List(#(Int, decision.Answers)), types.Failure) {
   // Each attempt gets its own `deadline_ms`: the reserve is an alternative to
   // the principal, not a continuation of it. Sharing one deadline would leave
@@ -355,9 +369,9 @@ fn score_all(
     Ok(answers) -> Ok(answers)
     Error(#(principal, principal_denials)) ->
       case
-        ask_all(
+        ask_reserve(
           candidates,
-          types.Reserve,
+          has_reserve,
           now() + deadline_ms,
           now,
           judge,
@@ -375,6 +389,22 @@ fn score_all(
           }
         }
       }
+  }
+}
+
+/// The reserve, when there is one: without it there is nobody to ask, and the
+/// attempt counts as no reason and no denial at all.
+fn ask_reserve(
+  candidates: List(#(types.Candidate, provider.ChatResponse)),
+  has_reserve: Bool,
+  deadline: Int,
+  now: fn() -> Int,
+  judge: Judge,
+  killed: fn(types.Decider, String) -> Nil,
+) -> Result(List(#(Int, decision.Answers)), #(List(String), List(Bool))) {
+  case has_reserve {
+    False -> Error(#([], []))
+    True -> ask_all(candidates, types.Reserve, deadline, now, judge, killed)
   }
 }
 
@@ -507,6 +537,7 @@ fn tie_break(
   now: fn() -> Int,
   judge: Judge,
   killed: fn(types.Decider, String) -> Nil,
+  has_reserve: Bool,
 ) -> Result(types.Candidate, List(String)) {
   // The two orders of one decider share a deadline — they are one decision —
   // and the reserve gets its own, as with the scores: being cut for the
@@ -524,19 +555,24 @@ fn tie_break(
   {
     Ok(winner) -> Ok(winner)
     Error(principal) ->
-      case
-        both_orders(
-          types.Reserve,
-          first,
-          second,
-          now() + deadline_ms,
-          now,
-          judge,
-          killed,
-        )
-      {
-        Ok(winner) -> Ok(winner)
-        Error(reserve) -> Error(list.append(principal, reserve))
+      case has_reserve {
+        // No reserve is configured: the principal's failure is the answer.
+        False -> Error(principal)
+        True ->
+          case
+            both_orders(
+              types.Reserve,
+              first,
+              second,
+              now() + deadline_ms,
+              now,
+              judge,
+              killed,
+            )
+          {
+            Ok(winner) -> Ok(winner)
+            Error(reserve) -> Error(list.append(principal, reserve))
+          }
       }
   }
 }

@@ -956,6 +956,7 @@ fn judge_candidates(
       current_timestamp,
       judge,
       killed_decider,
+      option.is_some(settings.reserve),
     )
   {
     Ok(outcome) -> {

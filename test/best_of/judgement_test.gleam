@@ -89,6 +89,7 @@ pub fn the_lowest_risk_wins_test() {
       clock(),
       judge,
       fn(_decider, _key) { Nil },
+      True,
     )
   outcome.winner.index |> should.equal(1)
   outcome.risk.total |> should.equal(0.0)
@@ -115,6 +116,7 @@ pub fn a_candidate_the_judge_cannot_score_is_left_out_test() {
       clock(),
       judge,
       fn(_decider, _key) { Nil },
+      True,
     )
   // The reserve judged all three, so the tie between them falls on the first.
   outcome.winner.index |> should.equal(0)
@@ -140,6 +142,7 @@ pub fn the_principal_failing_hands_every_score_to_the_reserve_test() {
       clock(),
       judge,
       fn(_decider, _key) { Nil },
+      True,
     )
   let deciders = [
     process.receive(asked, 2000),
@@ -187,11 +190,37 @@ pub fn a_principal_that_times_out_leaves_the_reserve_its_own_deadline_test() {
       clock(),
       judge,
       fn(_decider, _key) { Nil },
+      True,
     )
   let assert Ok(outcome) = outcome
   // The reserve judged, so there is an outcome; with a shared deadline it would
   // have been cut before it could answer.
   outcome.winner.index |> should.equal(0)
+}
+
+/// Without a reserve there is nobody to ask: a principal refused by admission
+/// is a denial of the turn, not a judgement that failed on the provider — and
+/// it is not a 502 either.
+pub fn a_refused_principal_without_a_reserve_is_a_denial_test() {
+  let judge = fn(
+    _decider: types.Decider,
+    _key: String,
+    _questions: List(decision.Question),
+    _input: String,
+  ) -> Result(decision.Answers, decision.DecisionError) {
+    Error(decision.Denied("sem orçamento"))
+  }
+  let assert Error(types.Denied(reasons)) =
+    actor.choose(
+      [candidate(0), candidate(1)],
+      0.15,
+      2000,
+      clock(),
+      judge,
+      fn(_decider, _key) { Nil },
+      False,
+    )
+  list.length(reasons) |> should.equal(2)
 }
 
 /// Both deciders failing leaves the turn with nothing judged: an explicit
@@ -208,6 +237,7 @@ pub fn both_deciders_failing_is_an_explicit_failure_test() {
       clock(),
       judge,
       fn(_decider, _key) { Nil },
+      True,
     )
   list.length(reasons) |> should.equal(6)
 }
