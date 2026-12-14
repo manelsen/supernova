@@ -26,7 +26,7 @@
    falha, o reserva julga; se o reserva também falha, o turno termina em erro
    explícito (PRD-D9).
 7. **Desligado por padrão.** `best_of.enabled: false` até a medição da E4
-   (PRD-D6).
+   (PRD-D6), e a medição é no harness: a sombra saiu de pauta (PRD-D10, §10).
 
 ## 2. As camadas
 
@@ -229,3 +229,26 @@ mesmo modelo e com o mesmo juiz de outro fornecedor.
   `priv/constellation/`.
 - D7 a D9 fecharam em 14/12: o que estas passagens dizem agora é o contrato, e
   o reserva do decisor é configuração, não código condicional.
+
+## 10. A medida, sem sombra (PRD-D10)
+
+A E4 mede no harness, não na conversa da Selene. A sombra saiu de pauta em
+14/12: cada turno dela aciona o gerador três vezes e o juiz até quatro, e o
+mantenedor prefere gastar esses acionamentos com a chave ligada. O que a
+bancada precisa:
+
+- **Uma rubrica de fidelidade** em `priv/harness/rubrics/best_of_fidelidade.md`,
+  com os cinco pesos do §4 na forma que `harness/scenario` lê: critério, peso e
+  o que reprova.
+- **Um cenário** em `priv/harness/scenarios/best_of_fidelidade.json`, com
+  turnos que exerçam as cinco perguntas: ação falsa, fato inventado, detalhe
+  trocado, mecânica inventada e tamanho ou tom.
+- **Duas execuções do mesmo cenário**, `best_of.enabled: false` e `true`, no
+  mesmo gerador e com o juiz de outro fornecedor (§6).
+- **O relatório** em `docs/relatorios/PRD-best-of-3.md`, com `best_of_risk`,
+  `best_of_turns_total` e o custo por turno do ledger, lado a lado nas duas
+  configurações, mais a latência.
+
+Sem sombra, é o risco médio da bancada que a PRD-D6 usa. A comparação com a
+conversa real fica para a primeira semana com a chave ligada, olhando
+`best_of_turns_total` e `best_of_risk` no painel.

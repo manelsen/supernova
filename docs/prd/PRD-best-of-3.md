@@ -95,7 +95,9 @@ relatório pede o passo seguinte, que é o aceite da E4:
 
 1. **Rodar em sombra na conversa privada da Selene**, em 50 a 100 turnos:
    enviar a resposta do DeepSeek normalmente e registrar a que o Best-of-3
-   teria escolhido, com o contexto daquele instante.
+   teria escolhido, com o contexto daquele instante. **Saiu de pauta em 14/12
+   pela D10:** a sombra aciona gerador e juiz de verdade em cada turno, e o
+   mantenedor prefere gastar esses acionamentos com a chave já ligada.
 2. **Medir o tempo no canal**, da mensagem da pessoa à primeira resposta útil,
    com o critério inicial de até 3 s a mais no p95 e menos de 5% de fallback.
 3. **Validar que só o vencedor age**, em cenário simulado, antes de permitir
@@ -134,8 +136,8 @@ relatório pede o passo seguinte, que é o aceite da E4:
   conseguiu.
 - **D6. Desligado por padrão.** `best_of.enabled: false`. A bancada de 300
   turnos (2.1b) já foi feita, e o ganho no DeepSeek é incerto; ligar depende da
-  E4 — sombra nas conversas da Selene, tempo no canal e só-o-vencedor-age
-  validado.
+  E4 — a bancada no harness, o tempo no canal e só-o-vencedor-age validado
+  (a sombra nas conversas da Selene saiu de pauta pela D10).
 - **D7. Uma chamada de juiz por candidato, e o assunto está encerrado.**
   Fechada em 14/12: ficam as três chamadas isoladas da D1. A consolidada, com
   os três candidatos num prompt (~40 mil tokens contra ~117 mil), saiu de
@@ -165,6 +167,18 @@ relatório pede o passo seguinte, que é o aceite da E4:
   `decisor="principal"`. Falha de um dos três julgamentos refaz os três com o
   reserva: nota de um decisor nunca é comparada com nota do outro. Sem reserva
   configurado, a falha do principal já é o erro explícito.
+- **D10. A E4 não tem sombra.** Fechada em 14/12, por decisão do mantenedor:
+  "vamos pra E4 sem sombra". A sombra eram 50 a 100 turnos reais na conversa
+  privada da Selene, e cada turno aciona o gerador três vezes e o juiz até
+  quatro; o mantenedor prefere gastar esses acionamentos com a chave já ligada
+  e a D6 já decidida, e não antes. Ficam os outros três passos: a bancada no
+  harness (E4-01, E4-02), o tempo no canal (E4-03) e o só-o-vencedor-age no
+  cenário simulado (E4-04). **O que se perde está registrado:** a sombra era a
+  única medida da distribuição real dos turnos da Selene, então o risco médio da
+  bancada passa a ser o número que a D6 usa, e a comparação com o mundo real
+  fica para a primeira semana com a chave ligada, olhando
+  `best_of_turns_total` e `best_of_risk` no painel. Se esses dois números
+  desmentirem a bancada, a sombra volta como decisão nova.
 
 ## 4. Épicos e histórias
 
@@ -244,35 +258,32 @@ cada decisão — principal ou reserva — foi admitida e cobrada no ledger.
 
 ### E4 · A medida antes de ligar · [#192](https://github.com/manelsen/supernova/issues/192)
 
-Os três passos da seção 2.3 são o aceite desta E4, não só a bancada:
+Os passos 2 e 3 da seção 2.3 são o aceite desta E4, não só a bancada (o passo
+1, a sombra, saiu de pauta pela D10):
 
 1. **A bancada**, em duas configurações: DeepSeek sozinho e DeepSeek
    Best-of-3, com juiz de outro fornecedor, num cenário de harness com a
    rubrica de fidelidade. O relatório `docs/relatorios/PRD-best-of-3.md` traz
    risco médio, turnos com alguma falha, custo por turno (medido pelo ledger)
    e latência, nas duas configurações.
-2. **A sombra na conversa privada da Selene**, em 50 a 100 turnos reais: a
-   resposta do DeepSeek vai normalmente e a que o Best-of-3 teria escolhido é
-   registrada, com o contexto daquele instante, sem mudar o que a pessoa
-   recebe.
-3. **O tempo no canal e só-o-vencedor-age**: da mensagem da pessoa à primeira
-   resposta útil, com até 3 s a mais no p95 e menos de 5% de fallback; e o
-   cenário simulado em que só as ferramentas do vencedor rodam (D4).
+2. **O tempo no canal**: da mensagem da pessoa à primeira resposta útil, com
+   até 3 s a mais no p95 e menos de 5% de fallback.
+3. **Só-o-vencedor-age**: o cenário simulado em que só as ferramentas do
+   vencedor rodam (D4).
 
 Só depois disto o mantenedor decide ligar (D6).
 
-**Aceite:** o cenário carrega, a rubrica tem calibração, e o relatório tem os
-números das duas configurações com o custo medido pelo ledger; a sombra tem os
-turnos registrados e as duas medidas com os números acima (p95 até 3 s a mais,
-fallback abaixo de 5%); e o cenário de ferramentas prova que só o vencedor
-age.
+**Aceite:** o cenário carrega, a rubrica tem calibração e o relatório tem os
+números das duas configurações com o custo medido pelo ledger; o tempo no canal
+sai com as duas medidas dentro dos números acima (p95 até 3 s a mais, fallback
+abaixo de 5%); e o cenário de ferramentas prova que só o vencedor age.
 
 **História E4-01:** o cenário e a rubrica. Commit:
 `feat(harness): o cenário de fidelidade do Best-of-3`
 **História E4-02:** a medida e o relatório. Commit:
 `docs(relatorios): o Best-of-3 no DeepSeek, medido`
-**História E4-03:** a sombra e o tempo no canal. Commit:
-`feat(best_of): a sombra na conversa da Selene`
+**História E4-03:** o tempo no canal. Commit:
+`feat(best_of): o tempo no canal`
 **História E4-04:** só o vencedor age, no cenário simulado. Commit:
 `feat(best_of): só o vencedor age, provado no simulado`
 
