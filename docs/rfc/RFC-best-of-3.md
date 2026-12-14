@@ -2,9 +2,9 @@
 
 > **Situação em 13/12/2026:** aprovada pelo mantenedor em 13/12 ("lgtm"), junto
 > com o [PRD](../prd/PRD-best-of-3.md). O PRD diz o quê e o porquê, e traz os
-> números; aqui está o desenho técnico que os épicos seguem. As passagens que
-> dependem de D7, D8 ou D9 estão marcadas **provisórias**: essas decisões
-> esperam o mantenedor, e o executor não as toma por fechadas.
+> números; aqui está o desenho técnico que os épicos seguem. D7, D8 e D9
+> fecharam em 14/12 (§3 do PRD): o que este documento diz sobre o recorte da
+> chamada, o desempate e a falha do decisor é o contrato, não proposta.
 
 ## 1. Princípios
 
@@ -20,11 +20,11 @@
    `memory/decision.gleam`.
 5. **Cada chamada é admitida e cobrada.** `admit_llm_call` antes, ledger
    depois, no principal do turno (PRD-D5).
-6. **Melhor esforço, nunca garantia.** Um candidato que falha, estoura o
-   prazo ou é recusado pelo filtro sai da disputa; se a decisão falha, o
-   primeiro candidato responde e uma métrica registra. *(Provisório: é a
-   proposta da PRD-D9, que está aberta; a alternativa é responder o turno com
-   um aviso.)*
+6. **Melhor esforço no candidato, e nada de resposta sem juiz.** Um candidato
+   que falha, estoura o prazo ou é recusado pelo filtro sai da disputa. Mas o
+   turno não responde um candidato que ninguém julgou: se o decisor principal
+   falha, o reserva julga; se o reserva também falha, o turno termina em erro
+   explícito (PRD-D9).
 7. **Desligado por padrão.** `best_of.enabled: false` até a medição da E4
    (PRD-D6).
 
@@ -97,7 +97,9 @@ pub fn tie_break(
 `winner` ordena por risco total e devolve o menor. `needs_tie_break` compara
 os dois menores e responde `True` só quando `Δ < margin`, com
 `margin = 0,15`: a comparação é estritamente menor, então `Δ = 0,15` não
-desempata (PRD-D8). *(Provisório: D8 está aberta.)*
+desempata (PRD-D8). Como o risco nunca é negativo, `margin: 0` na configuração
+desliga o desempate (`Δ < 0` nunca acontece) — é consequência da comparação,
+não uma decisão à parte.
 
 O desempate é `Choice` binário nas duas ordens, e por isso `tie_break` recebe
 as **duas** respostas — `forward`, com o primeiro candidato na frente, e
@@ -123,10 +125,10 @@ case config.best_of.enabled {
    de bytes, para o cache de prompt valer para as três;
 2. espera as três com o prazo do turno; quem chegar depois fica de fora;
 3. serializa o texto e as `tool_calls` de cada candidata e julga cada uma em
-   uma chamada própria, em paralelo *(provisório: é o recorte do experimento,
-   com três chamadas de ~39 mil tokens; a PRD-D7 ainda vai testar a chamada
-   consolidada com os três candidatos, ~40 mil e 3× mais barata)*;
-4. aplica `winner` e, se preciso, o desempate;
+   uma chamada própria, em paralelo;
+4. aplica `winner` e, se preciso, o desempate; uma falha do decisor principal
+   passa o julgamento ao reserva, e a falha dos dois encerra o turno com erro
+   explícito (PRD-D9);
 5. devolve o `ChatResponse` do vencedor. As ferramentas rodam depois, uma vez,
    no caminho de hoje.
 
@@ -141,16 +143,23 @@ operação interna — o padrão de `sondas/maos.gleam` e da seção 4 do
 best_of:
   enabled: false          # D6: só liga depois da E4
   candidates: 3           # D1
-  margin: 0.15            # D8 (aberta): desempata só com Δ < margin
+  margin: 0.15            # D8: desempata só com Δ < margin; 0 desliga
   generation_timeout_ms: 60000
   decision_timeout_ms: 20000
   decider:
     provider: perplexity  # ou subq; D2
     model: pplx-decider-v1.3
+    reserve:              # D9: julga quando o principal falha; sem ele, a
+      provider: subq      # falha do principal já é erro explícito
+      model: savant-decider
 ```
 
-Sem a chave do decisor, o boot recusa `enabled: true` com uma mensagem que diz
-qual variável falta — como já acontece com o `recall` da memória.
+Sem a chave do decisor principal, o boot recusa `enabled: true` com uma mensagem
+que diz qual variável falta — como já acontece com o `recall` da memória. O
+mesmo vale para o reserva: um `reserve` configurado cuja chave ou provedor não
+existe também recusa o boot, porque um reserva que não pode ser chamado não é
+reserva e a falha só apareceria no turno. Sem `reserve` configurado, a falha do
+principal já é o erro explícito da D9.
 
 ## 7. Medida
 
@@ -160,6 +169,7 @@ Métricas novas, no mesmo formato das de hoje:
 |---|---|---|
 | `best_of_turns_total` | counter | `outcome` (`chosen`, `tie_break`, `single`, `decider_failed`) |
 | `best_of_candidates_total` | counter | `result` (`ok`, `error`, `timeout`, `blocked`) |
+| `best_of_decider_failed_total` | counter | `decisor` (`principal`, `reserva`) — D9 |
 | `best_of_risk` | histogram | `winner` (`true`, `false`) |
 
 O painel ganha os três. O relatório da E4 compara risco médio, turnos com
@@ -179,6 +189,10 @@ mesmo modelo e com o mesmo juiz de outro fornecedor.
   segunda — o texto entregue é o da segunda e só as ferramentas dela rodam;
   um candidato falhando; os três falhando; cada geração e cada decisão
   admitida e cobrada no ledger; `enabled: false` fazendo uma chamada só.
+- **Decisor que falha (D9):** principal respondendo 429 e o reserva julgando,
+  com o texto entregue sendo o do vencedor do reserva e a métrica dizendo
+  `principal`; os dois falhando e o turno terminando em erro explícito, sem
+  entregar candidato nenhum; o reserva também admitido e cobrado no ledger.
 - **Nada de rede de verdade:** `Transport` e o cliente do provedor entram por
   parâmetro, como em `memory/decision`.
 
@@ -187,7 +201,5 @@ mesmo modelo e com o mesmo juiz de outro fornecedor.
 - A ordem das histórias do PRD; a E4 depende das três anteriores.
 - Não ligar a chave; não trocar o modelo de produção; não mexer em
   `priv/constellation/`.
-- Registrar no `PENDENCIAS` o que ficou aberto (D7 a D9) com o número da PR.
-- Enquanto D7 a D9 estiverem abertas, implementar o que estas passagens dizem
-  **provisoriamente**, atrás de configuração quando der, e deixar o registro na
-  PR.
+- D7 a D9 fecharam em 14/12: o que estas passagens dizem agora é o contrato, e
+  o reserva do decisor é configuração, não código condicional.
