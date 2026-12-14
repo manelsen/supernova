@@ -141,7 +141,7 @@ operação interna — o padrão de `sondas/maos.gleam` e da seção 4 do
 best_of:
   enabled: false          # D6: só liga depois da E4
   candidates: 3           # D1
-  margin: 0.15            # D8 (aberta): desempata só com Δ < margin (aberta): desempata só com Δ < margin
+  margin: 0.15            # D8 (aberta): desempata só com Δ < margin
   generation_timeout_ms: 60000
   decision_timeout_ms: 20000
   decider:
