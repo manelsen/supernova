@@ -845,7 +845,44 @@ pub fn capabilities_answer_the_tools_by_role_test() {
   trecho(membro, "- file_system: liberada") |> should.be_true()
   trecho(admin, "- safe_shell: liberada") |> should.be_true()
 
-  // Neither text shows a credential value: the missing field is named, nothing
-  // else.
-  trecho(membro, "123:abc") |> should.be_false()
+  // The text with a real secret in the configuration: the field is named, the
+  // value never is. Built from a config that carries one, so the assertion can
+  // fail.
+  let com_segredo =
+    router.capabilities_text(
+      telegram_on_token(Some("123:abc")),
+      "telegram",
+      config.default_capabilities_config().member,
+      "membro",
+    )
+  trecho(com_segredo, "123:abc") |> should.be_false()
+  trecho(com_segredo, "- telegram: operacional") |> should.be_true()
+}
+
+// A member reads the channel they are talking on, not the state of the
+// deployment: which other channels are switched on, and which secret each one
+// misses, is not theirs to see (RFC-extensoes, E5-01).
+pub fn capabilities_hide_the_other_channels_from_a_member_test() {
+  let cfg = config.default_config()
+  let membro =
+    router.capabilities_text(
+      cfg,
+      "telegram",
+      config.default_capabilities_config().member,
+      "membro",
+    )
+  let admin =
+    router.capabilities_text(
+      cfg,
+      "telegram",
+      config.default_capabilities_config().admin,
+      "admin",
+    )
+
+  trecho(membro, "- telegram:") |> should.be_true()
+  trecho(membro, "whatsapp") |> should.be_false()
+  trecho(membro, "SUPERNOVA_WHATSAPP") |> should.be_false()
+
+  trecho(admin, "- whatsapp:") |> should.be_true()
+  trecho(admin, "- matrix:") |> should.be_true()
 }
