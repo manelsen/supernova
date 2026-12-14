@@ -4,6 +4,7 @@
 
 import gleam/dict
 import gleam/float
+import gleam/list
 import gleam/string
 import gleeunit/should
 import supernova/best_of/pure
@@ -141,11 +142,17 @@ fn ask(transport: decision.Transport, texts: List(String)) -> decision.Answers {
 pub fn the_tie_break_cancels_a_judge_that_prefers_the_first_position_test() {
   let first = candidate(0, "primeira")
   let second = candidate(1, "segunda")
-  let transport = biased(0.9)
-  let forward = ask(transport, [first.text, second.text])
-  let reverse = ask(transport, [second.text, first.text])
-  pure.tie_break(first, second, forward, reverse)
-  |> should.equal(first)
+  // Every strength of the same bias, including the ones whose arithmetic does
+  // not land exactly on a half in binary (0,1 and 0,3 do not in decimal): the
+  // comparison is between the two probabilities themselves, so the cancelled
+  // bias lands on the tie whatever the numbers are.
+  list.each([0.1, 0.3, 0.7, 0.9], fn(probability) {
+    let transport = biased(probability)
+    let forward = ask(transport, [first.text, second.text])
+    let reverse = ask(transport, [second.text, first.text])
+    pure.tie_break(first, second, forward, reverse)
+    |> should.equal(first)
+  })
 }
 
 /// A judge that really prefers the second answer says 0,2 with it in front and

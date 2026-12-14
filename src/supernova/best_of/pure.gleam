@@ -112,9 +112,14 @@ pub fn tie_break(
   forward: decision.Answers,
   reverse: decision.Answers,
 ) -> types.Candidate {
-  let behind = 1.0 -. probability_of(reverse, first_option)
-  let in_front = probability_of(forward, first_option) /. 2.0 +. behind /. 2.0
-  case in_front <. 0.5 {
+  // The average of the two orders is `(in front + (1 - behind)) / 2`, and
+  // asking whether that is below one half is asking whether the first position
+  // scored worse in front than it did behind: `front < behind`. Comparing the
+  // two probabilities directly says the same thing without a sum and two
+  // halvings, so no rounding can move a cancelled bias off the tie.
+  let front = probability_of(forward, first_option)
+  let behind = probability_of(reverse, first_option)
+  case front <. behind {
     True -> second
     False -> first
   }
