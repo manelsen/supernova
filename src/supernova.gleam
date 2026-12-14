@@ -264,6 +264,7 @@ fn start_services(
   tool_limits.configure(tool_limits.from_seconds(cfg.tools.timeouts))
   use _ <- result.try(prompt_log.validate(cfg))
   use _ <- result.try(config.validate_recall(cfg))
+  use _ <- result.try(config.validate_best_of(cfg))
   closed_group_global.set_clock(clock)
 
   // Start Session Supervisor

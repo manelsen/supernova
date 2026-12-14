@@ -12,6 +12,7 @@
 
 import envoy
 import gleam/dict.{type Dict}
+import gleam/float
 import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
@@ -480,6 +481,12 @@ pub fn validate_recall(config: Config) -> Result(Nil, String) {
 
 /// The environment variable that holds the key for `provider`.
 pub fn recall_key_env(provider: String) -> String {
+  decision_key_env(provider)
+}
+
+/// The environment variable that holds the key of a decision provider: what
+/// the memory and the Best-of-3 both read.
+pub fn decision_key_env(provider: String) -> String {
   case provider {
     "gemini" -> "SUPERNOVA_GEMINI_API_KEY"
     _ -> "SUPERNOVA_PERPLEXITY_API_KEY"
@@ -490,6 +497,132 @@ fn recall_key_missing(provider: String) -> String {
   "conversation.recall.enabled needs "
   <> recall_key_env(provider)
   <> " (a paid API key: excerpts of conversations are sent to it)"
+}
+
+/// Who judges the candidates of the Best-of-3 (PRD-D2): a decision model of
+/// another vendor than the generator, with the key and the models it speaks.
+pub type DeciderConfig {
+  DeciderConfig(
+    /// "perplexity" (default) or "gemini".
+    provider: String,
+    /// Overrides the provider's decision model; None keeps the default of
+    /// `decision/pure.endpoint`.
+    model: Option(String),
+    api_key: Option(String),
+  )
+}
+
+/// Three generations and a decision model choosing the one of least risk
+/// (docs/rfc/RFC-best-of-3.md, 6). Off until the E4 measures it (D6).
+pub type BestOfConfig {
+  BestOfConfig(
+    enabled: Bool,
+    /// How many generations compete (D1: 3 is the point of cost and benefit).
+    candidates: Int,
+    /// A risk difference below this one is a tie and goes to the symmetric
+    /// tie-break (D8). 0 never ties, so it turns the tie-break off.
+    margin: Float,
+    generation_timeout_ms: Int,
+    decision_timeout_ms: Int,
+    decider: DeciderConfig,
+    /// Judges everything the principal failed to judge (D9). Without it, a
+    /// failure of the principal is already the turn's explicit error.
+    reserve: Option(DeciderConfig),
+  )
+}
+
+pub fn default_decider_config() -> DeciderConfig {
+  DeciderConfig(provider: "perplexity", model: None, api_key: None)
+}
+
+pub fn default_best_of_config() -> BestOfConfig {
+  BestOfConfig(
+    enabled: False,
+    candidates: 3,
+    margin: 0.15,
+    generation_timeout_ms: 60_000,
+    decision_timeout_ms: 20_000,
+    decider: default_decider_config(),
+    reserve: None,
+  )
+}
+
+/// The decision providers `decision/` speaks.
+fn known_decider(provider: String) -> Bool {
+  provider == "perplexity" || provider == "gemini"
+}
+
+/// best_of on needs a known decider per endpoint and the key of each: a
+/// reserve that cannot be called is not a reserve, and the failure would
+/// only show up in the middle of a turn.
+pub fn validate_best_of(config: Config) -> Result(Nil, String) {
+  let best_of = config.best_of
+  case best_of.enabled {
+    False -> Ok(Nil)
+    True -> {
+      use _ <- result.try(validate_decider("best_of.decider", best_of.decider))
+      use _ <- result.try(validate_candidates(best_of.candidates))
+      use _ <- result.try(validate_margin(best_of.margin))
+      case best_of.reserve {
+        None -> Ok(Nil)
+        Some(reserve) -> validate_decider("best_of.decider.reserve", reserve)
+      }
+    }
+  }
+}
+
+fn validate_decider(
+  where: String,
+  decider: DeciderConfig,
+) -> Result(Nil, String) {
+  case known_decider(decider.provider) {
+    False if decider.provider == "" ->
+      Error(where <> " needs a provider: perplexity or gemini")
+    False ->
+      Error(
+        where
+        <> ".provider must be perplexity or gemini, found "
+        <> decider.provider,
+      )
+    True -> {
+      let missing =
+        where
+        <> ".enabled needs "
+        <> decision_key_env(decider.provider)
+        <> " (a paid API key: the candidates are sent to it)"
+      case decider.api_key {
+        Some(key) ->
+          case string.trim(key) != "" {
+            True -> Ok(Nil)
+            False -> Error(missing)
+          }
+        None -> Error(missing)
+      }
+    }
+  }
+}
+
+fn validate_candidates(candidates: Int) -> Result(Nil, String) {
+  case candidates >= 2 && candidates <= 5 {
+    True -> Ok(Nil)
+    False ->
+      Error(
+        "best_of.candidates must be between 2 and 5, found "
+        <> int.to_string(candidates)
+        <> " (a best of one is not a choice)",
+      )
+  }
+}
+
+fn validate_margin(margin: Float) -> Result(Nil, String) {
+  case margin >=. 0.0 && margin <=. 1.0 {
+    True -> Ok(Nil)
+    False ->
+      Error(
+        "best_of.margin is a difference of risk, between 0 and 1, found "
+        <> float.to_string(margin),
+      )
+  }
 }
 
 /// How messages are routed (PRD-P).
@@ -599,6 +732,8 @@ pub type Config {
     instance_budget: InstanceBudgetConfig,
     /// Conversation history kept per person and chat
     conversation: ConversationConfig,
+    /// Three generations and a decider, off by default (PRD-best-of-3)
+    best_of: BestOfConfig,
     /// How messages are routed
     routing: RoutingConfig,
     /// Periodic reflection configuration
@@ -671,6 +806,7 @@ pub fn default_config() -> Config {
     pricing: default_pricing_config(),
     instance_budget: default_instance_budget_config(),
     conversation: default_conversation_config(),
+    best_of: default_best_of_config(),
     routing: default_routing_config(),
     reflection: default_reflection_config(),
     drift: default_drift_config(),
@@ -1500,6 +1636,63 @@ fn decode_recall(conversation: yay.Node) -> RecallConfig {
   }
 }
 
+fn decode_best_of(root: yay.Node) -> BestOfConfig {
+  let default = default_best_of_config()
+  case yay.select_sugar(root, "best_of") {
+    Ok(node) -> {
+      let #(decider, reserve) = case yay.select_sugar(node, "decider") {
+        Ok(decider) -> decode_decider(decider)
+        Error(_) -> #(default.decider, None)
+      }
+      BestOfConfig(
+        enabled: get_bool_or(node, "enabled", default.enabled),
+        candidates: get_int_or(node, "candidates", default.candidates),
+        margin: get_float_or(node, "margin", default.margin),
+        generation_timeout_ms: int.max(
+          get_int_or(
+            node,
+            "generation_timeout_ms",
+            default.generation_timeout_ms,
+          ),
+          1,
+        ),
+        decision_timeout_ms: int.max(
+          get_int_or(node, "decision_timeout_ms", default.decision_timeout_ms),
+          1,
+        ),
+        decider: decider,
+        reserve: reserve,
+      )
+    }
+    Error(_) -> default
+  }
+}
+
+fn decode_decider(node: yay.Node) -> #(DeciderConfig, Option(DeciderConfig)) {
+  let decider =
+    DeciderConfig(
+      ..default_decider_config(),
+      provider: option.unwrap(
+        get_optional_string(node, "provider"),
+        default_decider_config().provider,
+      ),
+      model: get_optional_string(node, "model"),
+    )
+  // D9 names it `best_of.decider.reserve`, and a configured reserve with no
+  // provider is not the principal by accident: the empty provider fails the
+  // validation, which names it.
+  let reserve = case yay.select_sugar(node, "reserve") {
+    Ok(reserve) ->
+      Some(DeciderConfig(
+        provider: option.unwrap(get_optional_string(reserve, "provider"), ""),
+        model: get_optional_string(reserve, "model"),
+        api_key: None,
+      ))
+    Error(_) -> None
+  }
+  #(decider, reserve)
+}
+
 fn decode_routing(root: yay.Node) -> RoutingConfig {
   let default = default_routing_config()
   case yay.select_sugar(root, "routing") {
@@ -1590,6 +1783,7 @@ fn decode_config(root: yay.Node) -> Result(Config, ConfigError) {
   let pricing = decode_pricing(root)
   let instance_budget = decode_instance_budget(root)
   let conversation = decode_conversation(root)
+  let best_of = decode_best_of(root)
   let reflection = decode_reflection(root)
   let drift = decode_drift(root)
   let data_dir = get_string_or(root, "data_dir", "data")
@@ -1626,6 +1820,7 @@ fn decode_config(root: yay.Node) -> Result(Config, ConfigError) {
     pricing: pricing,
     instance_budget: instance_budget,
     conversation: conversation,
+    best_of: best_of,
     routing: decode_routing(root),
     reflection: reflection,
     drift: drift,
@@ -1941,11 +2136,31 @@ pub fn apply_env_overrides(config: Config) -> Config {
         ),
       ),
     ),
+    best_of: BestOfConfig(
+      ..config.best_of,
+      decider: decider_with_env_key(config.best_of.decider),
+      reserve: case config.best_of.reserve {
+        None -> None
+        Some(reserve) -> Some(decider_with_env_key(reserve))
+      },
+    ),
     routing: config.routing,
     reflection: config.reflection,
     drift: config.drift,
     data_dir: data_dir,
     tools: config.tools,
+  )
+}
+
+/// The decider's key from the environment of its provider, when the yaml did
+/// not bring one.
+fn decider_with_env_key(decider: DeciderConfig) -> DeciderConfig {
+  DeciderConfig(
+    ..decider,
+    api_key: option.or(
+      get_env(decision_key_env(decider.provider)),
+      decider.api_key,
+    ),
   )
 }
 

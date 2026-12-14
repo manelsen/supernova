@@ -145,16 +145,16 @@ operação interna — o padrão de `sondas/maos.gleam` e da seção 4 do
 ```yaml
 best_of:
   enabled: false          # D6: só liga depois da E4
-  candidates: 3           # D1
+  candidates: 3           # D1, e de 2 a 5: um best-of-1 não é escolha
   margin: 0.15            # D8: desempata só com Δ < margin; 0 desliga
   generation_timeout_ms: 60000
   decision_timeout_ms: 20000
-  decider:
-    provider: perplexity  # ou subq; D2
-    model: pplx-decider-v1.3
+  decider:                # D2: de outro fornecedor que o gerador
+    provider: perplexity  # ou gemini: os dois que `decision/` fala (§3)
+    model: pplx-decider-v1.3   # opcional; sem ele, o padrão do provedor
     reserve:              # D9: julga quando o principal falha; sem ele, a
-      provider: subq      # falha do principal já é erro explícito
-      model: savant-decider
+      provider: gemini    # falha do principal já é erro explícito
+      model: gemini-decision-1
 ```
 
 Sem a chave do decisor principal, o boot recusa `enabled: true` com uma mensagem
@@ -162,7 +162,9 @@ que diz qual variável falta — como já acontece com o `recall` da memória. O
 mesmo vale para o reserva: um `reserve` configurado cuja chave ou provedor não
 existe também recusa o boot, porque um reserva que não pode ser chamado não é
 reserva e a falha só apareceria no turno. Sem `reserve` configurado, a falha do
-principal já é o erro explícito da D9.
+principal já é o erro explícito da D9. Um provedor que `decision/` não fala,
+`candidates` fora de 2 a 5 e `margin` fora de 0 a 1 também recusam o boot: são
+erros que não se corrigem no meio de uma conversa.
 
 ## 7. Medida
 
