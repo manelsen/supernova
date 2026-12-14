@@ -111,6 +111,7 @@ pub fn recall_series(
 fn failure(error: types.DecisionError) -> String {
   case error {
     types.TimedOut -> "timeout"
+    types.Denied(_) -> "denied"
     types.Blocked(_) -> "blocked"
     types.HttpError(..) -> "http"
     types.Unreachable(_) -> "unreachable"

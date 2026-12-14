@@ -12,12 +12,31 @@ import gleam/dynamic/decode
 import gleam/int
 import gleam/json
 import gleam/list
+import gleam/option.{type Option}
 import gleam/result
 import gleam/string
 import supernova/decision/types
 
 /// Who answers, with which key and models.
 pub fn endpoint(provider: types.Provider, api_key: String) -> types.Endpoint {
+  endpoint_with_model(provider, api_key, option.None)
+}
+
+/// The same endpoint with the decision model the configuration asked for;
+/// None keeps the provider's default.
+pub fn endpoint_with_model(
+  provider: types.Provider,
+  api_key: String,
+  model: Option(String),
+) -> types.Endpoint {
+  let default = endpoint_of(provider, api_key)
+  case model {
+    option.None -> default
+    option.Some(name) -> types.Endpoint(..default, decision_model: name)
+  }
+}
+
+fn endpoint_of(provider: types.Provider, api_key: String) -> types.Endpoint {
   case provider {
     types.Perplexity ->
       types.Endpoint(
@@ -76,6 +95,7 @@ pub fn embed_usd_per_million(provider: types.Provider) -> Float {
 pub fn error_summary(error: types.DecisionError) -> String {
   case error {
     types.TimedOut -> "timed out"
+    types.Denied(reason) -> "denied: " <> reason
     types.Blocked(reason) -> "blocked by the safety filter: " <> reason
     types.HttpError(status, summary) ->
       "HTTP " <> int.to_string(status) <> ": " <> summary

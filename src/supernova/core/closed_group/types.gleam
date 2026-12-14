@@ -4,6 +4,7 @@
 //// message before the LLM sees it.
 
 import gleam/option.{type Option}
+import supernova/best_of/types as best_of_types
 import supernova/config
 import supernova/core/access/actor as access_actor
 import supernova/core/alerts/group_actor as alerts_actor
@@ -51,6 +52,8 @@ pub type Ambiente {
     /// Whether a group chat/server is authorized; `Error` when the access
     /// actor cannot answer.
     chat_authorized_result: fn(String) -> Result(Bool, Nil),
+    /// The Best-of-3, when the boot turned it on (PRD-best-of-3, D6).
+    best_of: fn() -> Option(best_of_types.Settings),
   )
 }
 

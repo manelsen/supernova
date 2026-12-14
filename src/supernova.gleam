@@ -28,6 +28,7 @@ import supernova/agenda/runtime as agenda_runtime
 import supernova/agenda/schedule as agenda_schedule
 import supernova/agenda/sweeper as agenda_sweeper
 import supernova/aprovacao/servico as aprovacao_servico
+import supernova/best_of/boot as best_of_boot
 import supernova/casca/closed_group_global
 import supernova/casca/fenix
 import supernova/casca/fenix_recado
@@ -65,6 +66,7 @@ import supernova/core/syscall/actor as syscall_actor
 import supernova/core/tool_dispatch
 import supernova/core/tool_limits
 import supernova/core/workspace_policy/actor as workspace_policy_actor
+import supernova/decision/client as decision_client
 import supernova/health/server as health_server
 import supernova/llm/catalog
 import supernova/llm/circuit_breaker/actor as cb_actor
@@ -264,6 +266,7 @@ fn start_services(
   tool_limits.configure(tool_limits.from_seconds(cfg.tools.timeouts))
   use _ <- result.try(prompt_log.validate(cfg))
   use _ <- result.try(config.validate_recall(cfg))
+  use _ <- result.try(config.validate_best_of(cfg))
   closed_group_global.set_clock(clock)
 
   // Start Session Supervisor
@@ -707,6 +710,12 @@ pub fn start_closed_group_supervisor_with_clock(
   clock: fn() -> Int,
 ) -> Result(static_supervisor.Supervisor, String) {
   closed_group_global.set_config(cfg)
+  // The Best-of-3, when `best_of.enabled`: built here so the executor holds no
+  // key and no transport (PRD-best-of-3, D6).
+  case best_of_boot.settings(cfg, decision_client.hackney_transport()) {
+    Some(settings) -> closed_group_global.set_best_of(settings)
+    None -> Nil
+  }
   closed_group_global.set_clock(clock)
 
   use _ <- result.try(

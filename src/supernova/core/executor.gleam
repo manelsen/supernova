@@ -17,6 +17,9 @@ import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/string
+import supernova/best_of/actor as best_of_actor
+import supernova/best_of/metrics as best_of_metrics
+import supernova/best_of/types as best_of_types
 import supernova/core/budget_policy/actor as budget_actor
 import supernova/core/budget_policy/types as budget_types
 import supernova/core/checkpoint/actor as checkpoint_actor
@@ -32,6 +35,9 @@ import supernova/core/tool_limits
 import supernova/core/tool_runner
 import supernova/core/tool_slots
 import supernova/core/turn_outcome
+import supernova/decision/client as decision_client
+import supernova/decision/pure as decision_pure
+import supernova/decision/types as decision_types
 import supernova/llm/circuit_breaker/actor as cb_actor
 import supernova/llm/circuit_breaker/global as cb_global
 import supernova/llm/client
@@ -710,18 +716,403 @@ fn run_provider_call(
     Some(call_id) -> call_id
     None -> next_call_id(depth)
   }
-  run_provider_attempt(
-    context,
-    config,
-    view,
-    tools,
-    depth,
-    start,
-    limit > 0,
-    base_call_id,
-    1,
-    ambiente:,
-  )
+  // The Best-of-3 multiplies the opening call of a run (PRD-best-of-3, E3):
+  // three independent answers to the same prompt, and the winner carries on.
+  // The later rounds already hold the winner's tool results, and generate
+  // three times over them would only buy the same answer three times.
+  case ambiente.best_of(), depth {
+    Some(settings), 0 ->
+      run_best_of_call(
+        context,
+        config,
+        view,
+        tools,
+        depth,
+        start,
+        base_call_id,
+        settings,
+        ambiente:,
+      )
+    _, _ ->
+      run_provider_attempt(
+        context,
+        config,
+        view,
+        tools,
+        depth,
+        start,
+        limit > 0,
+        base_call_id,
+        1,
+        ambiente:,
+      )
+  }
+}
+
+/// Three generations of the same prompt, one judgement each, and the winner's
+/// response to carry on with (PRD-best-of-3, E3-02; RFC, 5).
+///
+/// A candidate that fails, times out or is refused does not end the turn:
+/// two of them still compete, and one of them is today's single call. When all
+/// of them fail, the turn has nothing to deliver and says so.
+fn run_best_of_call(
+  context: RunContext,
+  config: provider.ProviderConfig,
+  view: context_window.View,
+  tools: List(provider.ToolDefinition),
+  depth: Int,
+  start: Int,
+  base_call_id: String,
+  settings: best_of_types.Settings,
+  ambiente ambiente: cg_types.Ambiente,
+) -> Result(provider.ChatResponse, ExecutorError) {
+  let generate =
+    generate_candidate(
+      context,
+      config,
+      view,
+      tools,
+      depth,
+      start,
+      base_call_id,
+      ambiente:,
+    )
+  // Whoever the deadline cut left an admission open: settle it here, with the
+  // call id that generation was admitted under (AGENTS.md: every call is
+  // charged).
+  let killed_generation = fn(index: Int) {
+    report_llm_failure(context, generation_call_id(base_call_id, index))
+  }
+  case
+    best_of_actor.generate_in_parallel(
+      settings.candidates,
+      settings.generation_timeout_ms,
+      current_timestamp,
+      generate,
+      killed_generation,
+    )
+  {
+    Error(failure) -> {
+      // No candidate at all is its own outcome: counting it as `single` would
+      // report a failed turn as a saved one, and the E4 compares outcomes.
+      best_of_metrics.turn("no_candidate")
+      case failure {
+        // Every generation was refused by admission: the call never happened,
+        // so the turn says denied instead of blaming the network.
+        best_of_types.Denied(reasons) ->
+          Error(PolicyDenied(message: string.join(reasons, "; ")))
+        _ -> Error(LLMError(provider.NetworkError(failure_summary(failure))))
+      }
+    }
+    Ok([single]) -> {
+      // One survivor is today's turn: nothing to choose, nothing to judge.
+      best_of_metrics.turn("single")
+      Ok(single.1)
+    }
+    Ok(candidates) ->
+      judge_candidates(context, candidates, settings, base_call_id)
+  }
+}
+
+/// One generation, admitted and charged on its own: three calls, three call
+/// ids, three reservations (PRD-D5). A failure is not retried here — a retry
+/// would duplicate a candidate — it is dropped by the actor, and the others
+/// compete.
+///
+/// The circuit breaker and the fallback are untouched: the call goes through
+/// `with_llm_span`, which asks `cb_global.check_and_call` for permission and
+/// records the success or the failure of each generation. What this function
+/// skips is the *retry*, on purpose, not the breaker.
+fn generate_candidate(
+  context: RunContext,
+  config: provider.ProviderConfig,
+  view: context_window.View,
+  tools: List(provider.ToolDefinition),
+  depth: Int,
+  start: Int,
+  base_call_id: String,
+  ambiente ambiente: cg_types.Ambiente,
+) -> fn(Int) -> Result(provider.ChatResponse, best_of_types.GenerationFailure) {
+  fn(index) {
+    let call_id = generation_call_id(base_call_id, index)
+    case
+      admit_llm(
+        context,
+        call_id,
+        config.name,
+        config.default_model,
+        view.prompt_tokens,
+      )
+    {
+      Error(reason) -> {
+        // A denial is its own thing: the call never happened, and the turn
+        // must not report it as a provider that failed.
+        best_of_metrics.candidate("blocked")
+        Error(best_of_types.Refused(reason))
+      }
+      Ok(Nil) ->
+        case
+          with_llm_span(config.name, config.default_model, depth, fn() {
+            prompt_log.record(
+              context.principal_id,
+              context.purpose,
+              view.messages,
+              ambiente:,
+            )
+            client.chat(view.messages, config, tools)
+          })
+        {
+          Ok(response) -> {
+            let elapsed = current_timestamp() - start
+            record_llm_latency(config.name, config.default_model, elapsed)
+            record_llm_usage(
+              context,
+              config,
+              view.messages,
+              response,
+              tools,
+              call_id,
+            )
+            best_of_metrics.candidate("ok")
+            Ok(response)
+          }
+          Error(err) -> {
+            settle_failed_attempt(
+              context,
+              call_id,
+              config,
+              view.prompt_tokens,
+              err,
+            )
+            record_llm_error(
+              config.name,
+              config.default_model,
+              error_type_name(err),
+            )
+            best_of_metrics.candidate(candidate_label(err))
+            Error(best_of_types.Failed(err))
+          }
+        }
+    }
+  }
+}
+
+/// Judge every candidate and deliver the one of least risk. The judgement is
+/// admitted and charged like any other call, and a decider that fails is
+/// counted by name: the reserve taking over is a `principal` failure (PRD-D9).
+fn decision_call_id(
+  base_call_id: String,
+  decider: best_of_types.Decider,
+  key: String,
+) -> String {
+  base_call_id <> ":d:" <> decider_name(decider) <> ":" <> key
+}
+
+fn generation_call_id(base_call_id: String, index: Int) -> String {
+  base_call_id <> ":b" <> int.to_string(index + 1)
+}
+
+fn judge_candidates(
+  context: RunContext,
+  candidates: List(#(best_of_types.Candidate, provider.ChatResponse)),
+  settings: best_of_types.Settings,
+  base_call_id: String,
+) -> Result(provider.ChatResponse, ExecutorError) {
+  let judge = fn(
+    decider: best_of_types.Decider,
+    key: String,
+    questions: List(decision_types.Question),
+    input: String,
+  ) -> Result(decision_types.Answers, decision_types.DecisionError) {
+    case endpoint_of(settings, decider) {
+      None ->
+        Error(decision_types.HttpError(
+          status: 0,
+          summary: "nenhum decisor-reserva configurado",
+        ))
+      Some(endpoint) ->
+        ask_decider(
+          context,
+          settings,
+          endpoint,
+          questions,
+          input,
+          decision_call_id(base_call_id, decider, key),
+          decider,
+        )
+    }
+  }
+  // A judgement the deadline cut left an admission open: settle it, as with a
+  // generation.
+  // A judgement the deadline cut leaves its reservation open; it is released,
+  // not charged, for the same reason as a generation: no double settlement, and
+  // no charge for a call we cannot know was billed.
+  let killed_decider = fn(decider: best_of_types.Decider, key: String) {
+    // A judgement cut by the deadline is a failed judgement, and a principal
+    // timeout is the failure D9 exists for: the metric has to see it.
+    best_of_metrics.decider_failed(decider_name(decider))
+    report_llm_failure(context, decision_call_id(base_call_id, decider, key))
+  }
+  case
+    best_of_actor.choose(
+      candidates,
+      settings.margin,
+      settings.decision_timeout_ms,
+      current_timestamp,
+      judge,
+      killed_decider,
+      option.is_some(settings.reserve),
+    )
+  {
+    Ok(outcome) -> {
+      best_of_metrics.turn(chosen_by_name(outcome.chosen_by))
+      list.each(outcome.ranking, fn(entry) {
+        best_of_metrics.risk(
+          entry.0.index == outcome.winner.index,
+          entry.1.total,
+        )
+      })
+      Ok(outcome.response)
+    }
+    Error(best_of_types.Denied(reasons)) ->
+      // Every judgement was refused by admission: a denial, not a bad gateway.
+      Error(PolicyDenied(message: string.join(reasons, "; ")))
+    Error(best_of_types.JudgeFailed(reasons)) -> {
+      // Both deciders failed: no candidate is delivered (PRD-D9).
+      best_of_metrics.turn("decider_failed")
+      Error(
+        LLMError(provider.APIError(
+          502,
+          "ninguém julgou os candidatos: " <> string.join(reasons, "; "),
+        )),
+      )
+    }
+    Error(best_of_types.NoCandidate(reasons)) ->
+      Error(
+        LLMError(provider.APIError(
+          502,
+          "nada a entregar: " <> string.join(reasons, "; "),
+        )),
+      )
+  }
+}
+
+fn ask_decider(
+  context: RunContext,
+  settings: best_of_types.Settings,
+  endpoint: decision_types.Endpoint,
+  questions: List(decision_types.Question),
+  input: String,
+  call_id: String,
+  decider: best_of_types.Decider,
+) -> Result(decision_types.Answers, decision_types.DecisionError) {
+  let provider_name = decision_pure.provider_name(endpoint.provider)
+  case
+    admit_llm(
+      context,
+      call_id,
+      provider_name,
+      endpoint.decision_model,
+      decision_pure.estimate_tokens(input),
+    )
+  {
+    Error(reason) -> {
+      best_of_metrics.decider_failed(decider_name(decider))
+      // A denial is not a provider failure: the call never happened.
+      Error(decision_types.Denied(reason))
+    }
+    Ok(Nil) ->
+      case
+        decision_client.decide(
+          settings.transport,
+          endpoint,
+          input,
+          questions,
+          settings.decision_timeout_ms,
+        )
+      {
+        Ok(answers) -> {
+          charge_decision(
+            context,
+            call_id,
+            provider_name,
+            endpoint.decision_model,
+            answers.input_tokens,
+          )
+          Ok(answers)
+        }
+        Error(error) -> {
+          best_of_metrics.decider_failed(decider_name(decider))
+          report_llm_failure(context, call_id)
+          Error(error)
+        }
+      }
+  }
+}
+
+fn failure_summary(failure: best_of_types.Failure) -> String {
+  let reasons = case failure {
+    best_of_types.NoCandidate(reasons) -> reasons
+    best_of_types.Denied(reasons) -> reasons
+    best_of_types.JudgeFailed(reasons) -> reasons
+  }
+  "nenhum candidato voltou: " <> string.join(reasons, "; ")
+}
+
+fn endpoint_of(
+  settings: best_of_types.Settings,
+  decider: best_of_types.Decider,
+) -> Option(decision_types.Endpoint) {
+  case decider {
+    best_of_types.Principal -> Some(settings.decider)
+    best_of_types.Reserve -> settings.reserve
+  }
+}
+
+/// The label `best_of_decider_failed_total` carries (PRD-D9).
+fn decider_name(decider: best_of_types.Decider) -> String {
+  case decider {
+    best_of_types.Principal -> "principal"
+    best_of_types.Reserve -> "reserva"
+  }
+}
+
+/// The label `best_of_turns_total` carries (RFC, 7).
+fn chosen_by_name(chosen_by: best_of_types.ChosenBy) -> String {
+  case chosen_by {
+    best_of_types.LowestRisk -> "chosen"
+    best_of_types.TieBreak -> "tie_break"
+  }
+}
+
+/// The label `best_of_candidates_total` carries for a generation that failed:
+/// a refusal by a safety filter is `blocked`, any other failure is `error`. A
+/// generation that misses the deadline is counted by the actor, which is the
+/// one that knows it arrived late.
+fn candidate_label(error: provider.LLMError) -> String {
+  case error {
+    provider.APIError(_, message) ->
+      case string.contains(string.lowercase(message), "sensitive") {
+        True -> "blocked"
+        False -> "error"
+      }
+    _ -> "error"
+  }
+}
+
+/// A decision call is charged as the tokens it billed: the judgement reads the
+/// candidates and writes probabilities, so the completion is zero here.
+fn charge_decision(
+  context: RunContext,
+  call_id: String,
+  provider_name: String,
+  model: String,
+  input_tokens: Int,
+) -> Nil {
+  case context.on_llm_usage {
+    None -> Nil
+    Some(record) -> record(call_id, provider_name, model, input_tokens, 0, 0)
+  }
 }
 
 fn run_provider_attempt(

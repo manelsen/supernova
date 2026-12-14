@@ -6,6 +6,7 @@ import exception
 import gleam/dict
 import gleam/list
 import gleam/option.{None, Some}
+import gleam/string
 import gleeunit/should
 import supernova/config
 
@@ -207,4 +208,62 @@ pub fn without_it_the_yaml_address_stays_test() {
       "telegram:\n  enabled: true\n  base_url: \"https://bot.exemplo.org\"\n",
     ))
   cfg.telegram.base_url |> should.equal(Some("https://bot.exemplo.org"))
+}
+
+// BO3 (D2, D9): one key per endpoint, read from the variable of its own
+// provider — the reserve's key is not the principal's key.
+pub fn each_decider_reads_the_variable_of_its_provider_test() {
+  use <- with_env([
+    #("SUPERNOVA_PERPLEXITY_API_KEY", "sk-pplx"),
+    #("SUPERNOVA_GEMINI_API_KEY", "sk-gemini"),
+  ])
+  let cfg =
+    config.apply_env_overrides(yaml(
+      "best_of:\n"
+      <> "  enabled: true\n"
+      <> "  decider:\n"
+      <> "    provider: perplexity\n"
+      <> "    reserve:\n"
+      <> "      provider: gemini\n",
+    ))
+  cfg.best_of.decider.api_key |> should.equal(Some("sk-pplx"))
+  cfg.best_of.reserve
+  |> should.equal(
+    Some(config.DeciderConfig(
+      provider: "gemini",
+      model: None,
+      api_key: Some("sk-gemini"),
+    )),
+  )
+  config.validate_best_of(cfg) |> should.equal(Ok(Nil))
+}
+
+pub fn without_its_own_variable_an_endpoint_has_no_key_test() {
+  use <- with_env([#("SUPERNOVA_GEMINI_API_KEY", "sk-gemini")])
+  let cfg =
+    config.apply_env_overrides(yaml(
+      "best_of:\n"
+      <> "  enabled: true\n"
+      <> "  decider:\n"
+      <> "    provider: perplexity\n"
+      <> "    reserve:\n"
+      <> "      provider: gemini\n",
+    ))
+  // The reserve has its key; the principal does not, and the boot says which
+  // variable is missing instead of failing in the middle of a turn.
+  cfg.best_of.reserve
+  |> should.equal(
+    Some(config.DeciderConfig(
+      provider: "gemini",
+      model: None,
+      api_key: Some("sk-gemini"),
+    )),
+  )
+  case config.validate_best_of(cfg) {
+    Ok(_) -> should.fail()
+    Error(message) -> {
+      should.be_true(string.contains(message, "SUPERNOVA_PERPLEXITY_API_KEY"))
+      should.be_false(string.contains(message, "SUPERNOVA_GEMINI_API_KEY"))
+    }
+  }
 }

@@ -6,6 +6,7 @@
 
 import gleam/list
 import gleam/option.{type Option, None, Some}
+import supernova/best_of/types as best_of_types
 import supernova/config
 import supernova/core/access/actor as access_actor
 import supernova/core/alerts/group_actor as alerts_actor
@@ -52,6 +53,8 @@ const clock_key = "supernova_global_cg_clock"
 const sender_key = "supernova_global_cg_sender"
 
 const enforced_key = "supernova_global_cg_enforced"
+
+const best_of_key = "supernova_global_cg_best_of"
 
 pub fn set_config(config: config.Config) -> Nil {
   global_put(config_key, config)
@@ -100,6 +103,21 @@ pub fn set_alert_sender(sender: fn(String, String) -> Nil) -> Nil {
 /// Mark the runtime as production-enforced. When set, missing handles deny.
 pub fn set_enforced(enforced: Bool) -> Nil {
   global_put(enforced_key, enforced)
+}
+
+/// The Best-of-3 settings, built at boot from `best_of`. Publishing them here
+/// keeps the keys and the transport out of the executor.
+pub fn set_best_of(settings: best_of_types.Settings) -> Nil {
+  global_put(best_of_key, settings)
+}
+
+pub fn get_best_of() -> Option(best_of_types.Settings) {
+  get_typed(best_of_key)
+}
+
+/// Forget the Best-of-3 settings (tests restore the previous state with it).
+pub fn clear_best_of() -> Nil {
+  global_erase(best_of_key)
 }
 
 pub fn is_enforced() -> Bool {
@@ -221,6 +239,7 @@ pub fn ambiente() -> types.Ambiente {
     enforced: is_enforced,
     now: now,
     chat_authorized_result: chat_authorized_result,
+    best_of: get_best_of,
   )
 }
 
@@ -239,6 +258,7 @@ pub fn clear_runtime() -> Nil {
     clock_key,
     sender_key,
     enforced_key,
+    best_of_key,
   ]
   |> list.each(global_erase)
   global_erase(enforced_key)

@@ -140,6 +140,18 @@ fn mock_network_fail_once(key: String) -> Bool
 @external(erlang, "supernova_mock_ffi", "record_prompt")
 fn record_prompt(prompt: String) -> Nil
 
+@external(erlang, "supernova_mock_ffi", "candidate_index")
+fn mock_candidate_index(key: String) -> Int
+
+@external(erlang, "supernova_mock_ffi", "clear_candidates")
+fn clear_candidates() -> Nil
+
+/// Start the counter of the mock's candidates over: three parallel
+/// generations of one Best-of-3 turn then answer differently.
+pub fn clear_mock_candidates() -> Nil {
+  clear_candidates()
+}
+
 fn mock_delay(content: String) -> Option(Int) {
   case string.split_once(content, "[mock-delay-ms=") {
     Ok(#(_, rest)) ->
@@ -212,6 +224,96 @@ fn mock_chat_success(
 }
 
 fn mock_chat_answer(
+  messages: List(provider.ChatMessage),
+  config: provider.ProviderConfig,
+  tools: List(provider.ToolDefinition),
+) -> Result(provider.ChatResponse, provider.LLMError) {
+  case mock_candidate(messages) {
+    Some(result) -> result
+    None -> mock_chat_answer_plain(messages, config, tools)
+  }
+}
+
+/// `[mock-candidatos]` and `[mock-candidatos-ferramenta]`: the Best-of-3
+/// tests need three different answers to the same prompt, so each call takes
+/// the next index of a counter. With `-ferramenta`, the k-th candidate asks
+/// for the tool `teste_k`, which is how a test tells whose tools ran.
+fn mock_candidate(
+  messages: List(provider.ChatMessage),
+) -> Option(Result(provider.ChatResponse, provider.LLMError)) {
+  case latest_user_content(messages) {
+    None -> None
+    Some(content) ->
+      case string.contains(content, "[mock-candidatos") {
+        False -> None
+        True -> Some(candidate_answer(content, messages))
+      }
+  }
+}
+
+fn candidate_answer(
+  content: String,
+  messages: List(provider.ChatMessage),
+) -> Result(provider.ChatResponse, provider.LLMError) {
+  let with_tool = string.contains(content, "[mock-candidatos-ferramenta")
+  let index = mock_candidate_index(turn_key(content))
+  case string.contains(content, "[mock-candidatos-falha") && index == 1 {
+    // `[mock-candidatos-falha]`: the first generation fails and the other two
+    // still compete, which is what the turn must survive.
+    True -> Error(provider.APIError(503, "mock candidate down"))
+    False -> {
+      let name = "candidato " <> int.to_string(index)
+      // With a tool reported already, the second round answers and the turn
+      // ends: only the winner's tool call ever reached the executor.
+      case with_tool && list.any(messages, fn(m) { m.role == "tool" }) {
+        True -> Ok(plain("pronto"))
+        False ->
+          Ok(provider.ChatResponse(
+            role: "assistant",
+            content: name,
+            tool_calls: case with_tool {
+              False -> None
+              True ->
+                Some([
+                  provider.ToolCall(
+                    id: "call_teste_" <> int.to_string(index),
+                    name: "teste_" <> int.to_string(index),
+                    arguments: "{}",
+                  ),
+                ])
+            },
+            reasoning_content: None,
+            usage: None,
+          ))
+      }
+    }
+  }
+}
+
+/// The turn's key: what follows `[mock-candidatos` up to `]`, colon included,
+/// so `[mock-candidatos:a]` and `[mock-candidatos:b]` never share a counter.
+fn turn_key(content: String) -> String {
+  case string.split_once(content, "[mock-candidatos") {
+    Ok(#(_, rest)) ->
+      case string.split_once(rest, "]") {
+        Ok(#(key, _)) -> key
+        Error(Nil) -> ""
+      }
+    Error(Nil) -> ""
+  }
+}
+
+fn plain(content: String) -> provider.ChatResponse {
+  provider.ChatResponse(
+    role: "assistant",
+    content: content,
+    tool_calls: None,
+    reasoning_content: None,
+    usage: None,
+  )
+}
+
+fn mock_chat_answer_plain(
   messages: List(provider.ChatMessage),
   config: provider.ProviderConfig,
   tools: List(provider.ToolDefinition),

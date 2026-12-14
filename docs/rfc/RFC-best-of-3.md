@@ -119,6 +119,18 @@ case config.best_of.enabled {
 }
 ```
 
+Só a **primeira** chamada do turno se multiplica: as rodadas seguintes já
+levam o resultado das ferramentas do vencedor, e gerar três respostas sobre elas
+compraria três vezes a mesma coisa. `depth == 0` é o critério no executor.
+
+Cada etapa do julgamento tem o seu `decision_timeout_ms`: as três notas do
+principal, as três do reserva e o desempate (as duas ordens de um decisor
+dividem um prazo, porque são uma decisão só). O reserva é **alternativa** ao
+principal, não continuação dele — com um prazo só, um estouro do principal
+gastaria o prazo inteiro e o reserva nasceria morto, que é justamente a falha
+que a D9 existe para socorrer. O pior caso é quatro vezes o prazo, e cada etapa
+só começa quando a anterior falhou.
+
 `best_of.run` faz, nesta ordem:
 
 1. admite e dispara as três gerações com o **mesmo** prompt — o mesmo prefixo
@@ -145,16 +157,16 @@ operação interna — o padrão de `sondas/maos.gleam` e da seção 4 do
 ```yaml
 best_of:
   enabled: false          # D6: só liga depois da E4
-  candidates: 3           # D1
+  candidates: 3           # D1, e de 2 a 5: um best-of-1 não é escolha
   margin: 0.15            # D8: desempata só com Δ < margin; 0 desliga
   generation_timeout_ms: 60000
   decision_timeout_ms: 20000
-  decider:
-    provider: perplexity  # ou subq; D2
-    model: pplx-decider-v1.3
+  decider:                # D2: de outro fornecedor que o gerador
+    provider: perplexity  # ou gemini: os dois que `decision/` fala (§3)
+    model: pplx-decider-v1.3   # opcional; sem ele, o padrão do provedor
     reserve:              # D9: julga quando o principal falha; sem ele, a
-      provider: subq      # falha do principal já é erro explícito
-      model: savant-decider
+      provider: gemini    # falha do principal já é erro explícito
+      model: gemini-decision-1
 ```
 
 Sem a chave do decisor principal, o boot recusa `enabled: true` com uma mensagem
@@ -162,7 +174,9 @@ que diz qual variável falta — como já acontece com o `recall` da memória. O
 mesmo vale para o reserva: um `reserve` configurado cuja chave ou provedor não
 existe também recusa o boot, porque um reserva que não pode ser chamado não é
 reserva e a falha só apareceria no turno. Sem `reserve` configurado, a falha do
-principal já é o erro explícito da D9.
+principal já é o erro explícito da D9. Um provedor que `decision/` não fala,
+`candidates` fora de 2 a 5 e `margin` fora de 0 a 1 também recusam o boot: são
+erros que não se corrigem no meio de uma conversa.
 
 ## 7. Medida
 
@@ -170,10 +184,19 @@ Métricas novas, no mesmo formato das de hoje:
 
 | Métrica | Tipo | Labels |
 |---|---|---|
-| `best_of_turns_total` | counter | `outcome` (`chosen`, `tie_break`, `single`, `decider_failed`) — `decider_failed` só quando principal e reserva falham; turno salvo pelo reserva conta `chosen` ou `tie_break` |
+| `best_of_turns_total` | counter | `outcome` (`chosen`, `tie_break`, `single`, `no_candidate`, `decider_failed`) — `decider_failed` só quando principal e reserva falham; turno salvo pelo reserva conta `chosen` ou `tie_break` |
 | `best_of_candidates_total` | counter | `result` (`ok`, `error`, `timeout`, `blocked`) |
 | `best_of_decider_failed_total` | counter | `decisor` (`principal`, `reserva`) — D9 |
 | `best_of_risk` | histogram | `winner` (`true`, `false`) |
+
+Quem conta o quê: a geração que volta conta `ok` ou `error` (e `blocked` quando
+o provedor recusa por filtro), e quem conta `timeout` é o ator, que é o único a
+saber que a candidata chegou depois do prazo — uma geração que volta atrasada
+fica com o seu `ok` e com o `timeout`, porque ela foi chamada e não competiu.
+`best_of_risk` observa cada candidata julgada, com `winner` dizendo qual foi
+entregue. `best_of_decider_failed_total` conta a chamada de julgamento que
+falhou, com o nome de quem foi chamado, então o reserva assumindo aparece como
+`decisor="principal"` e a falha do reserva como `decisor="reserva"`.
 
 O painel ganha os três. O relatório da E4 compara risco médio, turnos com
 alguma falha e custo por turno entre `best_of.enabled: false` e `true`, no

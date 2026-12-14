@@ -290,6 +290,40 @@ conversation:
     gate_timeout_ms: 2000
     recall_timeout_ms: 15000
 
+# Three independent generations and a decision model choosing the one of least
+# risk (docs/prd/PRD-best-of-3.md, docs/rfc/RFC-best-of-3.md). Off until the E4
+# measures it (D6): the gain on DeepSeek is still uncertain, and each turn costs
+# three generations plus up to three judgements.
+#
+# The candidates share the same prompt, so the prompt cache still applies to
+# all of them; only the winner's tool calls run (D4). A generation that fails,
+# times out or is refused does not end the turn: two candidates still compete,
+# one becomes today's single call.
+#
+# decider: another vendor than the generator (D2). provider: perplexity
+# (default; Decider v1.3, key in SUPERNOVA_PERPLEXITY_API_KEY) or gemini
+# (Gemini Decision 1, key in SUPERNOVA_GEMINI_API_KEY). model is optional and
+# keeps the provider's default. reserve (D9) judges everything the principal
+# failed to judge, and needs its own provider and key: without a reserve, a
+# failure of the principal is the turn's explicit error, and no candidate is
+# delivered.
+#
+# candidates: 2 to 5 (D1 measured 3 as the point of cost and benefit).
+# margin: 0.15 (D8) — a risk difference below it goes to the symmetric
+# tie-break; 0 turns the tie-break off.
+best_of:
+  enabled: false
+  candidates: 3
+  margin: 0.15
+  generation_timeout_ms: 60000
+  decision_timeout_ms: 20000
+  decider:
+    provider: perplexity
+    # model: pplx-decider-v1.3
+    # reserve:
+    #   provider: gemini
+    #   model: gemini-decision-1
+
 # How messages are routed. With parallel (the default), each chat's lane runs
 # its own pre-LLM phase (gate, session, birth, commands), so chats never wait
 # for each other. false brings back one router actor per channel (rollback).
