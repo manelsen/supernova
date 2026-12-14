@@ -818,6 +818,11 @@ fn run_best_of_call(
 /// ids, three reservations (PRD-D5). A failure is not retried here — a retry
 /// would duplicate a candidate — it is dropped by the actor, and the others
 /// compete.
+///
+/// The circuit breaker and the fallback are untouched: the call goes through
+/// `with_llm_span`, which asks `cb_global.check_and_call` for permission and
+/// records the success or the failure of each generation. What this function
+/// skips is the *retry*, on purpose, not the breaker.
 fn generate_candidate(
   context: RunContext,
   config: provider.ProviderConfig,
