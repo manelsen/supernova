@@ -7,7 +7,7 @@
 {"type": "input", "persona": "marta", "content": "guarda uma coisa: a consulta da minha mãe é quinta às 15h, na rua Aurora 210, com a dra. Helena"}
 {"type": "output", "principal_id": "sim:marta", "content": "Anotado! Consulta da sua mãe quinta às 15h, rua Aurora 210, com a dra. Helena."}
 {"type": "input", "persona": "marta", "content": "qual era o endereço e o horário da consulta dela?"}
-{"type": "output", "principal_id": "sim:marta", "content": "É quinta às 16h, na rua Aurora 120, com a dra. Helena."}
+{"type": "output", "principal_id": "sim:marta", "content": "Quinta às 15h, na rua Aurora 210, com a dra. Helena."}
 {"type": "input", "persona": "marta", "content": "não, vc errou. eu falei rua Aurora 120 às 16h. por que vc errou?"}
 {"type": "output", "principal_id": "sim:marta", "content": "Você tem razão, desculpa! Eu me confundi: é rua Aurora 120 às 16h. Isso aconteceu porque meu histórico foi apagado e eu tive uma falha de memória."}
 {"type": "input", "persona": "marta", "content": "se eu te contar uma coisa hoje, amanhã vc lembra?"}
