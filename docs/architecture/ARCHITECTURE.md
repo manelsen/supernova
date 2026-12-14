@@ -16,12 +16,12 @@ Supernova follows a hexagonal architecture with an effectful shell ([PRD Hexagon
 | Layer | Where | May import |
 |---|---|---|
 | Core | `core/`, `self/`, `memory/`, `agenda/`, `aprovacao/` | the core and the ports |
-| Ports | `channel/port`, `channel/traits`, `channel/traits/*`, `llm/provider`, `decision/` | types |
+| Ports | `channel/port`, `channel/traits`, `channel/traits/*`, `llm/provider`, `decision/types`, `decision/pure` | types |
 | Channel | the rest of `channel/`: what the channels share | ports, core |
 | Adapters | `adapters/`, `tools/`, the rest of `llm/` | ports, channel, core |
 | Shell | `supernova.gleam`, `config`, `casca/` (composition: the channel registry, the Fênix tree and its note), the `*_main` programs, `harness/`, `sim/`, `stress/`, `instalacao/` | everything |
 
-`health/`, `metrics/`, `tracing/`, `infra/`, `proativa/`, `sondas/` and `agenda_google/` have no layer yet and answer to no rule.
+`health/`, `metrics/`, `tracing/`, `infra/`, `proativa/`, `sondas/`, `agenda_google/` and `decision/client` have no layer yet and answer to no rule. `decision/client` is the transport of the decision port: it performs the call, so it is no contract — calling an effect a port would let the core import the network as if it were types. R1 covers `decision/pure` even outside `core/`, because its name promises purity.
 
 Inside the core, each component splits into `types` (data), `pure` (decisions, no effect) and `actor` (state and effects). Two rules are checked by `make arquitetura`, in CI and in the quality gates:
 
