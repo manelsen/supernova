@@ -22,3 +22,9 @@ pub type Candidate {
 pub type Risk {
   Risk(total: Float, flags: Dict(String, Float))
 }
+
+/// Why a turn with candidates had nothing to deliver.
+pub type Failure {
+  /// Not one candidate came back: each failure, in the order it was asked.
+  NoCandidate(reasons: List(String))
+}
