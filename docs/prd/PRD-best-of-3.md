@@ -183,6 +183,19 @@ relatório pede o passo seguinte, que é o aceite da E4:
   comparação com o mundo real fica para a primeira semana com a chave ligada,
   olhando `best_of_turns_total` e `best_of_risk` no painel. Se esses dois
   números desmentirem a bancada, a sombra volta como decisão nova.
+- **D11. Duas latências, e só uma é inegociável.** Fechada em 14/12, por decisão
+  do mantenedor: "existem duas latências — até o Thinking e do Thinking ao
+  resultado". O `typing` do canal é o Thinking, e é ele que diz à pessoa que algo
+  está acontecendo; por isso o primeiro segmento é **inegociável** (p95 até 1 s,
+  da mensagem que entra ao indicador que sai) e o segundo é flexível — medido e
+  publicado, sem portão próprio, porque a pessoa já sabe que está sendo
+  atendida. O critério da E4-03 **não muda**: p95 do total com até 3 s a mais que
+  a resposta única, e fallback abaixo de 5%. Medir só o total esconderia a espera
+  que o Thinking existe para eliminar. O indicador do Telegram **expira**
+  (~5 s) e o turno pode durar bem mais: o sinal tem que ser reaceso enquanto o
+  turno roda, senão o segmento 1 fica dentro do limite e a pessoa volta a ficar
+  sem sinal no meio da espera. Reacender é parte da fiação da E4-03, não um
+  detalhe do adaptador.
 
 ## 4. Épicos e histórias
 
@@ -271,8 +284,10 @@ sombra, saiu de pauta pela D10):
    nas duas configurações, a nota da rubrica, o custo por turno (medido pelo
    ledger) e a latência; na configuração ligada traz também o risco médio e o
    que aconteceu em cada turno (`best_of_turns_total`).
-2. **O tempo no canal**: da mensagem da pessoa à primeira resposta útil, com
-   até 3 s a mais no p95 e menos de 5% de fallback.
+2. **O tempo no canal**, em dois segmentos (D11): da mensagem da pessoa ao
+   indicador de digitação — inegociável, p95 até 1 s — e do indicador à primeira
+   resposta útil, medido e relatado. O total mantém o critério: até 3 s a mais no
+   p95 e menos de 5% de fallback.
 3. **Só-o-vencedor-age**: o cenário simulado em que só as ferramentas do
    vencedor rodam (D4).
 
@@ -282,8 +297,8 @@ Só depois disto o mantenedor decide ligar (D6).
 duas configurações, a nota da rubrica e o custo medido pelo ledger — a nota é o
 que permite comparar, porque é a única medida que existe dos dois lados; o tempo
 no canal
-sai com as duas medidas dentro dos números acima (p95 até 3 s a mais, fallback
-abaixo de 5%); e o cenário de ferramentas prova que só o vencedor age.
+sai com as três medidas (p95 do indicador até 1 s, p95 do total até 3 s a mais, e
+fallback abaixo de 5%); e o cenário de ferramentas prova que só o vencedor age.
 
 **História E4-01:** o cenário e a rubrica. Commit:
 `feat(harness): o cenário de fidelidade do Best-of-3`
