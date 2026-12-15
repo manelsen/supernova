@@ -22,15 +22,14 @@ pub fn the_two_waits_are_measured_apart_test() {
 
 /// Um turno que travou antes de dar sinal de vida não tem primeiro segmento:
 /// reportá-lo como zero milissegundos faria o turno travado parecer rápido, que
-/// é o contrário do que a métrica existe para contar.
+/// é o contrário do que a métrica existe para contar. E também não tem segundo:
+/// "do indicador à resposta" sem indicador é outra coisa, e a mesma label não
+/// pode significar duas.
 pub fn a_turn_without_the_indicator_reports_no_typing_segment_test() {
   let marks =
     turn_latency.Marks(inbound: 1000, typing: None, answer: Some(9000))
   turn_latency.segments(marks)
-  |> should.equal([
-    turn_latency.Segment("answer", 8000),
-    turn_latency.Segment("total", 8000),
-  ])
+  |> should.equal([turn_latency.Segment("total", 8000)])
 }
 
 /// E um turno que ainda não entregou nada não tem total: medir o que não

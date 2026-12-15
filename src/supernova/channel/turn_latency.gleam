@@ -39,10 +39,12 @@ pub fn segments(marks: Marks) -> List(Segment) {
     None -> []
     Some(typing) -> [Segment("typing", typing - marks.inbound)]
   }
+  // O segundo segmento é, por definição da D11, do indicador à resposta. Sem
+  // indicador ele não existe: medi-lo desde a mensagem daria a mesma label dois
+  // significados, e comparar p95 de coisas diferentes não diz nada.
   let answer = case marks.typing, marks.answer {
     Some(typing), Some(answer) -> [Segment("answer", answer - typing)]
-    None, Some(answer) -> [Segment("answer", answer - marks.inbound)]
-    _, None -> []
+    _, _ -> []
   }
   let total = case marks.answer {
     None -> []
