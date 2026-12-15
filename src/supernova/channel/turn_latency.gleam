@@ -53,6 +53,41 @@ pub fn segments(marks: Marks) -> List(Segment) {
   list.append(list.append(typing, answer), total)
 }
 
+/// What one delivery tells the meter about a turn.
+///
+/// A reply that carries no `inbound_at` does not belong to a turn of a person:
+/// an approval request, an agenda notice or a system note has no wait to
+/// measure. Reporting nothing is not the same as reporting zero — a turn that
+/// never began must not make the p95 look fast.
+///
+/// `typing` is the instant the indicator went out, and it exists only for the
+/// channels that have one: where there is no indicator there is no first
+/// segment, and "indicator to answer" would be a different wait wearing the
+/// same label.
+pub fn marks_for_send(
+  inbound_at inbound_at: Option(Int),
+  typing typing: Option(Int),
+  answer answer: Int,
+) -> Option(Marks) {
+  case inbound_at {
+    None -> None
+    Some(inbound) ->
+      Some(Marks(inbound: inbound, typing: typing, answer: Some(answer)))
+  }
+}
+
+/// Record what a delivery measured, when it measured anything.
+pub fn record_delivery(
+  inbound_at inbound_at: Option(Int),
+  typing typing: Option(Int),
+  answer answer: Int,
+) -> Nil {
+  case marks_for_send(inbound_at:, typing:, answer:) {
+    Some(marks) -> record_segments(marks)
+    None -> Nil
+  }
+}
+
 /// Record every segment this turn produced.
 pub fn record_segments(marks: Marks) -> Nil {
   list.each(segments(marks), fn(segment) {

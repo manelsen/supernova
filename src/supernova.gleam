@@ -588,6 +588,7 @@ fn send_private(
           typing: False,
           edit_message_id: None,
           interactive: None,
+          inbound_at: None,
           media: [],
         )
       registry.send(channel_reg, speaker.channel, reply)

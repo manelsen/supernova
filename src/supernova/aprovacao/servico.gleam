@@ -88,6 +88,7 @@ pub fn private_reply(
           typing: False,
           edit_message_id: None,
           interactive: interactive,
+          inbound_at: None,
           media: [],
         ),
       ))

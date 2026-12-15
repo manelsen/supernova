@@ -33,6 +33,7 @@ import supernova/aprovacao/servico as aprovacao_servico
 import supernova/channel/apagar_mensagem
 import supernova/channel/capabilities as channel_capabilities
 import supernova/channel/catalog as channel_catalog
+import supernova/channel/channel_kit
 import supernova/channel/inbound_media
 import supernova/channel/media_reading
 import supernova/channel/port
@@ -2429,6 +2430,7 @@ fn interaction_denial_reply(
     typing: False,
     edit_message_id: None,
     interactive: None,
+    inbound_at: None,
     media: [],
   )
 }
@@ -2748,6 +2750,7 @@ fn interaction_reply(
     typing: False,
     edit_message_id: edit_message_id,
     interactive: interactive,
+    inbound_at: None,
     media: [],
   )
 }
@@ -2766,7 +2769,14 @@ fn start_streamed_message_reply(
   // their budget, capability and ledger checks before any content is sent:
   // the base reply only carries the typing indicator, and the spawned
   // worker emits the final content (or the policy refusal) as an event.
-  let base_reply = port.reply(to: msg, content: "") |> port.with_typing(True)
+  // The wait the person feels starts now, not when the adapter picks the reply
+  // up (PRD-best-of-3, D11). The stamp travels on the reply because the
+  // adapter is the only side that knows when the indicator and the content
+  // actually go out.
+  let base_reply =
+    port.reply(to: msg, content: "")
+    |> port.with_typing(True)
+    |> port.with_inbound_at(channel_kit.current_timestamp())
   // The turn counts among the agent's turns in flight before it runs, so an
   // /esquecer that comes after waits for it (and one in progress makes it
   // wait). The router waits for that, so no /esquecer slips in between.

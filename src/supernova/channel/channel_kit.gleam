@@ -17,6 +17,7 @@ import supernova/channel/coalescer/pure as coalescer_pure
 import supernova/channel/inbox
 import supernova/channel/media_reading
 import supernova/channel/port
+import supernova/channel/turn_latency
 import supernova/channel/voice
 import supernova/core/agent_identity
 import supernova/core/closed_group/types as cg_types
@@ -1072,6 +1073,38 @@ fn await_final(
     Ok(port.StreamFailure(error)) -> Error(error)
     Error(Nil) -> Error(port.SendFailed("stream timed out"))
   }
+}
+
+/// Deliver a reply and, if it belongs to a turn of a person, measure it
+/// (PRD-best-of-3, D11).
+///
+/// The three instants come from two sides: the arrival from the router, which
+/// stamps it on the reply, and the indicator and the delivery from here, the
+/// only place that talks to the channel. A reply without a stamp is not a turn
+/// — an approval request or an agenda notice — and reports nothing, because
+/// reporting zero would make the p95 of the people who did wait look better
+/// than it is. A delivery that failed reports nothing either: the content
+/// never arrived, so there is no answer to time.
+pub fn measured_send(
+  channel: String,
+  reply: port.ChannelReply,
+  deliver: fn() -> Result(Nil, port.ChannelError),
+) -> Result(Nil, port.ChannelError) {
+  let typing = case channel_supports_typing(channel) && reply.typing {
+    True -> Some(current_timestamp())
+    False -> None
+  }
+  let result = deliver()
+  case result {
+    Ok(_) ->
+      turn_latency.record_delivery(
+        inbound_at: reply.inbound_at,
+        typing: typing,
+        answer: current_timestamp(),
+      )
+    Error(_) -> Nil
+  }
+  result
 }
 
 pub fn send_chunked_replies(

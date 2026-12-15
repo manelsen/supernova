@@ -170,6 +170,13 @@ pub type ChannelReply {
     interactive: Option(ChannelInteractiveReply),
     /// Optional media attachments associated with the reply.
     media: List(ChannelMedia),
+    /// When the message this reply answers arrived, in milliseconds on the
+    /// clock the channel uses (PRD-best-of-3, D11). It is what lets the
+    /// adapter measure the two waits of the turn where they actually happen:
+    /// the router stamps it on the way in, and a reply without it is not a
+    /// turn of a person — an approval request or an agenda notice has no wait
+    /// to measure, and measuring it as zero would make the p95 lie.
+    inbound_at: Option(Int),
   )
 }
 
@@ -252,6 +259,7 @@ pub fn reply(to msg: ChannelMessage, content content: String) -> ChannelReply {
     typing: False,
     edit_message_id: None,
     interactive: None,
+    inbound_at: None,
     media: [],
   )
 }
@@ -269,6 +277,7 @@ pub fn reply_thread(
     typing: False,
     edit_message_id: None,
     interactive: None,
+    inbound_at: None,
     media: [],
   )
 }
@@ -287,6 +296,7 @@ pub fn reply_with_interactions(
     typing: False,
     edit_message_id: None,
     interactive: Some(interactive),
+    inbound_at: None,
     media: [],
   )
 }
@@ -305,6 +315,7 @@ pub fn reply_thread_with_interactions(
     typing: False,
     edit_message_id: None,
     interactive: Some(interactive),
+    inbound_at: None,
     media: [],
   )
 }
@@ -317,6 +328,13 @@ pub fn with_thread(reply: ChannelReply, thread_id: String) -> ChannelReply {
 /// Request a typing indicator before the adapter sends the reply.
 pub fn with_typing(reply: ChannelReply, typing: Bool) -> ChannelReply {
   ChannelReply(..reply, typing: typing)
+}
+
+/// Stamp the reply with the instant the person's message arrived (PRD-best-of-3,
+/// D11): the wait the person feels starts at the router, and only the adapter
+/// knows when the indicator and the content go out.
+pub fn with_inbound_at(reply: ChannelReply, inbound_at: Int) -> ChannelReply {
+  ChannelReply(..reply, inbound_at: Some(inbound_at))
 }
 
 /// Request that the adapter edits an existing message.

@@ -33,6 +33,7 @@ pub fn reply(channel_id: String, id: Int) -> port.ChannelReply {
     typing: False,
     edit_message_id: None,
     interactive: Some(pedido.buttons(request(id))),
+    inbound_at: None,
     media: [],
   )
 }

@@ -60,3 +60,83 @@ pub fn the_segments_reach_the_panel_with_their_names_test() {
   |> string.contains("turn_latency_seconds_count{segment=\"total\"} 1")
   |> should.be_true()
 }
+
+// ---------------------------------------------------------------------------
+// O que uma entrega diz ao medidor (E4-03)
+// ---------------------------------------------------------------------------
+
+/// Uma resposta que não pertence a um turno de pessoa — o pedido de aprovação,
+/// o recado da agenda — não tem espera para medir. E "não medido" não é o mesmo
+/// que "zero": se ela observasse algo, o p95 do indicador misturaria turnos com
+/// coisas que ninguém esperou.
+pub fn a_send_outside_a_turn_measures_nothing_test() {
+  turn_latency.marks_for_send(
+    inbound_at: None,
+    typing: Some(1400),
+    answer: 6600,
+  )
+  |> should.equal(None)
+}
+
+/// No Telegram e no Discord o indicador sai antes do conteúdo, na mesma
+/// entrega: os três instantes chegam juntos, e o segundo segmento é a espera
+/// que o Thinking existe para cobrir.
+pub fn a_send_with_the_indicator_carries_the_three_instants_test() {
+  turn_latency.marks_for_send(
+    inbound_at: Some(1000),
+    typing: Some(1400),
+    answer: 6600,
+  )
+  |> should.equal(
+    Some(turn_latency.Marks(
+      inbound: 1000,
+      typing: Some(1400),
+      answer: Some(6600),
+    )),
+  )
+}
+
+/// Canal sem indicador: só existe o total. O primeiro segmento não vira zero
+/// porque não houve indicador nenhum, e o segundo não existe por definição.
+pub fn a_send_without_the_indicator_measures_only_the_total_test() {
+  turn_latency.marks_for_send(
+    inbound_at: Some(1000),
+    typing: None,
+    answer: 4000,
+  )
+  |> should.equal(
+    Some(turn_latency.Marks(inbound: 1000, typing: None, answer: Some(4000))),
+  )
+}
+
+/// A entrega de um turno medido chega ao painel; a de fora dele não cria série.
+pub fn only_a_measured_turn_reaches_the_panel_test() {
+  let assert Ok(metrics) = metrics_actor.start()
+  metrics_global.set_metrics(metrics)
+
+  turn_latency.record_delivery(
+    inbound_at: None,
+    typing: Some(1400),
+    answer: 6600,
+  )
+  metrics_actor.get_metrics(metrics)
+  |> string.contains("turn_latency_seconds")
+  |> should.be_false()
+
+  turn_latency.record_delivery(
+    inbound_at: Some(1000),
+    typing: Some(1400),
+    answer: 6600,
+  )
+  let exposed = metrics_actor.get_metrics(metrics)
+  metrics_global.clear_metrics()
+  exposed
+  |> string.contains("turn_latency_seconds_count{segment=\"typing\"} 1")
+  |> should.be_true()
+  exposed
+  |> string.contains("turn_latency_seconds_count{segment=\"answer\"} 1")
+  |> should.be_true()
+  exposed
+  |> string.contains("turn_latency_seconds_count{segment=\"total\"} 1")
+  |> should.be_true()
+}

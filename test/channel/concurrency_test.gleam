@@ -378,6 +378,7 @@ pub fn late_terminal_keeps_lane_until_content_is_delivered_test() {
         typing: False,
         edit_message_id: None,
         interactive: None,
+        inbound_at: None,
         media: [],
       ),
     ),

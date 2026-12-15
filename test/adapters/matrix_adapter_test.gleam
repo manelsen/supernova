@@ -124,6 +124,7 @@ pub fn send_text_reply_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -143,6 +144,7 @@ pub fn send_threaded_reply_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -163,6 +165,7 @@ pub fn send_explicit_thread_id_takes_precedence_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -182,6 +185,7 @@ pub fn send_edit_reply_test() {
       typing: False,
       edit_message_id: option.Some("$message-to-edit:matrix.example.org"),
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -201,6 +205,7 @@ pub fn send_to_dm_channel_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
