@@ -191,7 +191,11 @@ relatório pede o passo seguinte, que é o aceite da E4:
   publicado, sem portão próprio, porque a pessoa já sabe que está sendo
   atendida. O critério da E4-03 **não muda**: p95 do total com até 3 s a mais que
   a resposta única, e fallback abaixo de 5%. Medir só o total esconderia a espera
-  que o Thinking existe para eliminar.
+  que o Thinking existe para eliminar. O indicador do Telegram **expira**
+  (~5 s) e o turno pode durar bem mais: o sinal tem que ser reaceso enquanto o
+  turno roda, senão o segmento 1 fica dentro do limite e a pessoa volta a ficar
+  sem sinal no meio da espera. Reacender é parte da fiação da E4-03, não um
+  detalhe do adaptador.
 
 ## 4. Épicos e histórias
 
