@@ -189,6 +189,7 @@ Métricas novas, no mesmo formato das de hoje:
 | `best_of_decider_failed_total` | counter | `decisor` (`principal`, `reserva`) — D9 |
 | `best_of_risk` | histogram | `winner` (`true`, `false`) |
 | `best_of_discarded_tool_calls_total` | counter | `tool` — as ferramentas que as candidatas perdedoras propuseram e não rodaram (D4, E4-04) |
+| `turn_latency_seconds` | histogram | `segment` (`typing`, `answer`, `total`) — as duas esperas da D11 e a soma |
 
 Quem conta o quê: a geração que volta conta `ok` ou `error` (e `blocked` quando
 o provedor recusa por filtro), e quem conta `timeout` é o ator, que é o único a
@@ -205,6 +206,22 @@ diferentes e só a da vencedora executa deixa as outras duas contadas, por nome.
 Se o número ficar em zero enquanto os turnos escolhem, ninguém propôs ação; se
 aparecer, as propostas foram jogadas fora sem efeito, que é exatamente a
 promessa.
+
+`turn_latency_seconds` precisa de três instantes, e eles nascem em dois lugares
+diferentes. O da chegada nasce no roteador, que é quem recebe a mensagem: ele
+carimba a resposta com `inbound_at`, e o carimbo atravessa a porta no próprio
+`ChannelReply`, porque é essa a única estrutura que vai do roteador ao adaptador.
+O do indicador e o da entrega nascem no adaptador, que é o único a saber quando
+o `typing` sai e quando o conteúdo chega ao canal. Um `ChannelReply` sem
+`inbound_at` não é um turno medido — pedido de aprovação, aviso de agenda e
+recado de sistema não têm espera de pessoa para medir — e por isso não observa
+nada: a ausência do carimbo é o que separa "não medido" de "medido como zero",
+e um turno travado nunca deve aparecer rápido.
+
+O instante da entrega é o fim da entrega, não o primeiro caractere: num canal
+que fatia a resposta em partes, ele é o fim da última parte. É o lado
+pessimista do critério da E4-03, e é de propósito — se o total cabe no limite
+medido assim, cabe em qualquer outra leitura.
 
 A comparação entre as duas configurações da E4 **não** sai daqui: com
 `best_of.enabled: false` não há julgamento, então `best_of_risk` e

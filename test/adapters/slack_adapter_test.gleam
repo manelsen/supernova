@@ -134,6 +134,7 @@ pub fn build_text_reply_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -151,6 +152,7 @@ pub fn build_thread_reply_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -198,6 +200,7 @@ pub fn build_interactive_reply_payload_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.Some(interactive),
+      inbound_at: option.None,
       media: [],
     )
 
@@ -222,6 +225,7 @@ pub fn build_chunked_reply_payloads_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -252,6 +256,7 @@ pub fn progress_mode_uses_native_stream_for_dm_threads_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -269,6 +274,7 @@ pub fn progress_mode_falls_back_for_channel_threads_without_recipient_context_te
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -286,6 +292,7 @@ pub fn build_stream_start_payload_preserves_thread_ts_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -309,6 +316,7 @@ pub fn build_stream_start_payload_requires_thread_target_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -418,6 +426,7 @@ pub fn progress_mode_uses_fallback_without_thread_context_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -437,6 +446,7 @@ pub fn build_interactive_text_block_payload_test() {
       interactive: option.Some(
         port.interactive_reply([port.text_block("*Markdown text*")]),
       ),
+      inbound_at: option.None,
       media: [],
     )
 
@@ -465,6 +475,7 @@ pub fn build_select_block_uses_default_placeholder_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.Some(interactive),
+      inbound_at: option.None,
       media: [],
     )
 

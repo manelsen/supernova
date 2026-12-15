@@ -15,6 +15,7 @@ pub fn split_reply_short_content_test() {
       typing: True,
       edit_message_id: None,
       interactive: None,
+      inbound_at: None,
       media: [],
     )
 
@@ -34,6 +35,7 @@ pub fn split_reply_adds_continuation_without_breaking_words_test() {
       typing: False,
       edit_message_id: None,
       interactive: None,
+      inbound_at: None,
       media: [],
     )
 
@@ -68,6 +70,7 @@ pub fn split_reply_reopens_fenced_markdown_blocks_test() {
       typing: False,
       edit_message_id: None,
       interactive: None,
+      inbound_at: None,
       media: [],
     )
 

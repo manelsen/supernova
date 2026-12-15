@@ -102,6 +102,7 @@ pub fn build_reply_payload_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -122,6 +123,7 @@ pub fn build_thread_reply_payload_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 

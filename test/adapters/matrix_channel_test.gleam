@@ -23,6 +23,7 @@ fn reply(content: String) -> port.ChannelReply {
     typing: False,
     edit_message_id: None,
     interactive: None,
+    inbound_at: None,
     media: [],
   )
 }

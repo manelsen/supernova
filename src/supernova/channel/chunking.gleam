@@ -91,6 +91,7 @@ fn split_reply_contents_loop(
             True -> reply.media
             False -> []
           },
+          inbound_at: None,
         )
 
       [chunk_reply, ..split_reply_contents_loop(rest, reply, total, index + 1)]

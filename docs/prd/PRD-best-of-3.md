@@ -195,7 +195,11 @@ relatório pede o passo seguinte, que é o aceite da E4:
   (~5 s) e o turno pode durar bem mais: o sinal tem que ser reaceso enquanto o
   turno roda, senão o segmento 1 fica dentro do limite e a pessoa volta a ficar
   sem sinal no meio da espera. Reacender é parte da fiação da E4-03, não um
-  detalhe do adaptador.
+  detalhe do adaptador. Quem mede não é o roteador em volta da chamada de envio
+  (isso mediria "o adaptador aceitou", não "o indicador saiu"), e sim o
+  adaptador, no ponto em que ele fala com o canal; por isso o instante da
+  chegada viaja no próprio `ChannelReply`, do roteador ao adaptador. O topo
+  desta medição é o primeiro segmento; o segundo é informativo.
 
 ## 4. Épicos e histórias
 

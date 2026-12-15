@@ -1014,22 +1014,24 @@ fn discord_send(
   hooks: start_hooks.StartHooks,
 ) -> fn(port.ChannelReply) -> Result(Nil, port.ChannelError) {
   fn(reply: port.ChannelReply) {
-    let replies = chunking.split_reply(reply, chunking.discord_max_length)
+    channel_kit.measured_send("discord", reply, fn() {
+      let replies = chunking.split_reply(reply, chunking.discord_max_length)
 
-    case hooks.outbound_records {
-      Some(recorder) ->
-        channel_kit.record_reply_for_test(recorder, "discord", replies)
-      None ->
-        channel_kit.send_chunked_replies(replies, fn(part) {
-          // An answer to a button edits the message that held it (D5).
-          let sent = case part.edit_message_id {
-            Some(message_id) ->
-              discord_edit_message(rest_client, part, message_id)
-            None -> discord_send_message(rest_client, part)
-          }
-          result.replace(sent, Nil)
-        })
-    }
+      case hooks.outbound_records {
+        Some(recorder) ->
+          channel_kit.record_reply_for_test(recorder, "discord", replies)
+        None ->
+          channel_kit.send_chunked_replies(replies, fn(part) {
+            // An answer to a button edits the message that held it (D5).
+            let sent = case part.edit_message_id {
+              Some(message_id) ->
+                discord_edit_message(rest_client, part, message_id)
+              None -> discord_send_message(rest_client, part)
+            }
+            result.replace(sent, Nil)
+          })
+      }
+    })
   }
 }
 
@@ -1043,19 +1045,21 @@ fn discord_stream_send(
   ) {
     let keepalive_ms =
       channel_kit.normalize_typing_keepalive_ms(hooks.typing_keepalive_ms)
-    case hooks.outbound_records {
-      Some(recorder) ->
-        channel_kit.record_stream_for_test(
-          recorder,
-          "discord",
-          base_reply,
-          events,
-          keepalive_ms,
-          hooks.stream_timeout_ms,
-        )
-      None ->
-        stream_discord_reply(rest_client, base_reply, events, keepalive_ms)
-    }
+    channel_kit.measured_send("discord", base_reply, fn() {
+      case hooks.outbound_records {
+        Some(recorder) ->
+          channel_kit.record_stream_for_test(
+            recorder,
+            "discord",
+            base_reply,
+            events,
+            keepalive_ms,
+            hooks.stream_timeout_ms,
+          )
+        None ->
+          stream_discord_reply(rest_client, base_reply, events, keepalive_ms)
+      }
+    })
   }
 }
 

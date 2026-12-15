@@ -461,6 +461,7 @@ fn discord_reply(content: String) -> port.ChannelReply {
     typing: False,
     edit_message_id: None,
     interactive: None,
+    inbound_at: None,
     media: [],
   )
 }
@@ -474,6 +475,7 @@ fn telegram_reply(content: String) -> port.ChannelReply {
     typing: False,
     edit_message_id: None,
     interactive: None,
+    inbound_at: None,
     media: [],
   )
 }
@@ -1039,6 +1041,7 @@ pub fn start_channels_streams_slack_dm_reply_with_native_progress_test() {
       typing: False,
       edit_message_id: None,
       interactive: None,
+      inbound_at: None,
       media: [],
     )
 
@@ -1109,6 +1112,7 @@ pub fn slack_native_stream_reopens_when_the_reply_changes_test() {
       typing: False,
       edit_message_id: None,
       interactive: None,
+      inbound_at: None,
       media: [],
     )
   let _ =
@@ -1166,6 +1170,7 @@ pub fn start_channels_streams_slack_channel_reply_with_fallback_updates_test() {
       typing: False,
       edit_message_id: None,
       interactive: None,
+      inbound_at: None,
       media: [],
     )
 
@@ -2499,6 +2504,7 @@ pub fn send_stream_matrix_complete_without_updates_records_final_edit_test() {
       typing: False,
       edit_message_id: None,
       interactive: None,
+      inbound_at: None,
       media: [],
     )
   let events = process.new_subject()
@@ -2545,6 +2551,7 @@ pub fn send_stream_slack_native_propagates_stream_failure_test() {
       typing: False,
       edit_message_id: None,
       interactive: None,
+      inbound_at: None,
       media: [],
     )
   let events = process.new_subject()
@@ -2628,6 +2635,7 @@ fn stream_test_reply(content: String) -> port.ChannelReply {
     typing: False,
     edit_message_id: None,
     interactive: None,
+    inbound_at: None,
     media: [],
   )
 }

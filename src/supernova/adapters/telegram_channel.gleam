@@ -830,17 +830,19 @@ fn telegram_send(
   hooks: start_hooks.StartHooks,
 ) -> fn(port.ChannelReply) -> Result(Nil, port.ChannelError) {
   fn(reply: port.ChannelReply) {
-    let replies = chunking.split_reply(reply, chunking.telegram_max_length)
+    channel_kit.measured_send("telegram", reply, fn() {
+      let replies = chunking.split_reply(reply, chunking.telegram_max_length)
 
-    case hooks.outbound_records {
-      Some(recorder) ->
-        channel_kit.record_reply_for_test(recorder, "telegram", replies)
-      None ->
-        channel_kit.send_chunked_replies(replies, send_telegram_part(
-          telegram_config,
-          _,
-        ))
-    }
+      case hooks.outbound_records {
+        Some(recorder) ->
+          channel_kit.record_reply_for_test(recorder, "telegram", replies)
+        None ->
+          channel_kit.send_chunked_replies(replies, send_telegram_part(
+            telegram_config,
+            _,
+          ))
+      }
+    })
   }
 }
 
@@ -854,19 +856,26 @@ fn telegram_stream_send(
   ) {
     let keepalive_ms =
       channel_kit.normalize_typing_keepalive_ms(hooks.typing_keepalive_ms)
-    case hooks.outbound_records {
-      Some(recorder) ->
-        channel_kit.record_stream_for_test(
-          recorder,
-          "telegram",
-          base_reply,
-          events,
-          keepalive_ms,
-          hooks.stream_timeout_ms,
-        )
-      None ->
-        stream_telegram_reply(telegram_config, base_reply, events, keepalive_ms)
-    }
+    channel_kit.measured_send("telegram", base_reply, fn() {
+      case hooks.outbound_records {
+        Some(recorder) ->
+          channel_kit.record_stream_for_test(
+            recorder,
+            "telegram",
+            base_reply,
+            events,
+            keepalive_ms,
+            hooks.stream_timeout_ms,
+          )
+        None ->
+          stream_telegram_reply(
+            telegram_config,
+            base_reply,
+            events,
+            keepalive_ms,
+          )
+      }
+    })
   }
 }
 

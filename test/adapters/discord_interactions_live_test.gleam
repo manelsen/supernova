@@ -97,6 +97,7 @@ pub fn button_is_acknowledged_before_the_turn_ends_test() {
           typing: False,
           edit_message_id: None,
           interactive: None,
+          inbound_at: None,
           media: [],
         )
       }),
@@ -130,6 +131,7 @@ pub fn answer_to_a_button_edits_its_message_test() {
           typing: False,
           edit_message_id: interaction.event.source_message_id,
           interactive: None,
+          inbound_at: None,
           media: [],
         )
       }),

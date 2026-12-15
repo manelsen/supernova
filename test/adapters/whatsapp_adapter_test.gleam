@@ -182,6 +182,7 @@ pub fn build_text_reply_plan_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -215,6 +216,7 @@ pub fn build_image_reply_plan_test() {
           alt_text: option.None,
         ),
       ],
+      inbound_at: option.None,
     )
 
   should.equal(
@@ -248,6 +250,7 @@ pub fn build_audio_reply_plan_test() {
           mime_type: option.Some("audio/mpeg"),
         ),
       ],
+      inbound_at: option.None,
     )
 
   should.equal(
@@ -281,6 +284,7 @@ pub fn build_document_reply_plan_test() {
           mime_type: option.Some("application/pdf"),
         ),
       ],
+      inbound_at: option.None,
     )
 
   should.equal(
@@ -324,6 +328,7 @@ pub fn build_reply_payload_with_interactive_falls_back_to_text_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.Some(interactive),
+      inbound_at: option.None,
       media: [],
     )
 
@@ -351,6 +356,7 @@ pub fn build_reply_to_message_plan_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -379,6 +385,7 @@ pub fn build_empty_text_reply_plan_fails_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
@@ -404,6 +411,7 @@ pub fn build_image_reply_without_caption_skips_caption_field_test() {
           alt_text: option.None,
         ),
       ],
+      inbound_at: option.None,
     )
 
   should.equal(
@@ -437,6 +445,7 @@ pub fn build_document_reply_without_caption_skips_caption_field_test() {
           mime_type: option.None,
         ),
       ],
+      inbound_at: option.None,
     )
 
   should.equal(
@@ -484,6 +493,7 @@ pub fn start_adapter_send_invalid_bridge_url_returns_error_test() {
       typing: False,
       edit_message_id: option.None,
       interactive: option.None,
+      inbound_at: option.None,
       media: [],
     )
 
